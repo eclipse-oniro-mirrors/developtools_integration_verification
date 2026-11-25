@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadE10Verify - E10 删除 import",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_e10_verify.py"
+        ]
+    }
+}

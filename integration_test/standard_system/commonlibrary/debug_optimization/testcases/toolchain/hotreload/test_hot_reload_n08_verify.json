@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadN08Verify - N08 @Builder/@State 修改（@Builder / @State 内容修改）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_n08_verify.py"
+        ]
+    }
+}

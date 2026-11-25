@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadN05Verify - N05 删除函数（删除 fN05()（原返回 21））",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_n05_verify.py"
+        ]
+    }
+}

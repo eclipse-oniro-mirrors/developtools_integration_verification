@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadH11Verify - H11 LoadPatchIfNeeded 基本流程",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_h11_verify.py"
+        ]
+    }
+}

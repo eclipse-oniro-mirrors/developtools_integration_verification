@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadC06Verify - C06 IMM8 vs IMM16 字节码（类方法常量池槽位 IMM8 → IMM16）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_c06_verify.py"
+        ]
+    }
+}

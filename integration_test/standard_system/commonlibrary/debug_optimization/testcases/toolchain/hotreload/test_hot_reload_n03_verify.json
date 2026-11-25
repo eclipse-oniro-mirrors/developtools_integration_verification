@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadN03Verify - N03 表达式修改（a + b → a * b）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_n03_verify.py"
+        ]
+    }
+}

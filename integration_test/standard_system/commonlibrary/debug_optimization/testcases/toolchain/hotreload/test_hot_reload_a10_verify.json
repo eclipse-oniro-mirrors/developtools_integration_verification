@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadA10Verify - A10 删除函数后调用（删除 fOld10()（原返回 13）后调用）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_a10_verify.py"
+        ]
+    }
+}

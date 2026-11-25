@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadD14Verify - D14 页面结构修改（新增/删除 @Entry 或 @Component）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_d14_verify.py"
+        ]
+    }
+}

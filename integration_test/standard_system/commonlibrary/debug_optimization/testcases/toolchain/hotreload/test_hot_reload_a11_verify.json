@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadA11Verify - A11 全局变量初始值修改（let count = 0 → let count = 100）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_a11_verify.py"
+        ]
+    }
+}

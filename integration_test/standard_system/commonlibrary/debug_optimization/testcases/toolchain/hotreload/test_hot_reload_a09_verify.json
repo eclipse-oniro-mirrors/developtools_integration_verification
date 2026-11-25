@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadA09Verify - A09 新增函数后调用（新增 fNew09() 后调用，返回 99）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_a09_verify.py"
+        ]
+    }
+}

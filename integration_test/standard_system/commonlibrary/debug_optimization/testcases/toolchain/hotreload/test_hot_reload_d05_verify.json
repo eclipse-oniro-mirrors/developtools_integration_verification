@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadD05Verify - D05 @Link 修改（@Link 绑定值 1 → 2）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_d05_verify.py"
+        ]
+    }
+}

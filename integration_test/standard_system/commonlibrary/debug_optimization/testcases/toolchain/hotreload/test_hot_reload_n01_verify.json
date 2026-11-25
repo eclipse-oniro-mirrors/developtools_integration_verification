@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hot_reloadN01Verify - N01 函数体修改（函数体 return x → return x * x）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hot_reload_n01_verify.py"
+        ]
+    }
+}
