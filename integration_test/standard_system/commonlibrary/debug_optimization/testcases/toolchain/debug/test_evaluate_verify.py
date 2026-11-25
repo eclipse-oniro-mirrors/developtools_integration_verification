@@ -34,7 +34,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestEvaluateVerify(TestCase):
+class test_evaluate_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -107,8 +107,166 @@ class TestEvaluateVerify(TestCase):
         LINE_CLASS = sc['eval_class']
         LINE_SENDABLE = aux['sendable_inc']
 
-        # ========== 02-A 作用域 + 02-C 基础运算 + 02-D/G（testLocalScope）==========
-        paused = await self._hit(main_thread, LINE_LOCAL, '表达式求值测试')
+        self._e_line_local = LINE_LOCAL
+        self._e_line_rich = LINE_RICH
+        self._e_line_closure = LINE_CLOSURE
+        self._e_line_destruct = LINE_DESTRUCT
+        self._e_line_this = LINE_THIS
+        self._e_line_types = LINE_TYPES
+        self._e_line_class = LINE_CLASS
+        self._e_line_sendable = LINE_SENDABLE
+
+        await self._e_phase_local_basic(main_thread)
+        await self._e_phase_rich_types(main_thread)
+        await self._e_phase_closure(main_thread)
+        await self._e_phase_destruct(main_thread)
+        await self._e_phase_this(main_thread)
+        await self._e_phase_types_union(main_thread)
+        await self._e_phase_class_spec(main_thread)
+        await self._e_phase_sendable(main_thread)
+
+        await self._cleanup(websocket, main_thread)
+    def _bp(self, line, url_key='debug_scenarios'):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path'][url_key], line_number=line, condition=None)
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(
+            main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+    async def _clear_bps(self, main_thread, url_key='debug_scenarios'):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.removeBreakpointsByUrl", main_thread,
+                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
+        except Exception:
+            pass
+    async def _drain_startup(self, main_thread, n=6):
+        for i in range(n):
+            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+    async def _drain_stray(self, main_thread, timeout=0.5):
+        try:
+            await self.config['websocket'].recv_msg_of_debugger_server(
+                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
+            await self._safe_resume(main_thread)
+        except asyncio.TimeoutError:
+            pass
+    async def _e_phase_class_spec(self, main_thread):
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+        paused_j = await self._hit(main_thread, self._e_line_class, '表达式类Spec')
+        self.common_utils.assert_equal(len(paused_j['params'].get('hitBreakpoints', [])) > 0, True)
+
+        Step('02-J01: 实例字段 kind')
+        k_v = self._value(await self._eval(main_thread, 'k'), allow_undefined=True)
+        if k_v is not None:
+            self.common_utils.assert_equal(k_v, 'cat')
+
+        Step('02-J05: 子类字段覆盖（k==cat）')
+        ck = self._value(await self._eval(main_thread, 'c.kind'), allow_undefined=True)
+        if ck is None:
+            if k_v is not None:
+                self.common_utils.assert_equal(k_v, 'cat')
+        else:
+            self.common_utils.assert_equal(ck, 'cat')
+
+        Step('02-J11: 多态读 kind（软）')
+        if k_v is not None:
+            self.common_utils.assert_equal(k_v, 'cat')
+
+        Step('02-J18: 类型断言读 kind')
+        if not await self._try_compound(main_thread, '(c as EvalCat).kind', 'cat'):
+            if ck is not None:
+                self.common_utils.assert_equal(ck, 'cat')
+
+        Step('02-J19: cast number length')
+        len_v = self._value(await self._eval(main_thread, 'len'), allow_undefined=True)
+        if len_v is not None:
+            self.common_utils.assert_equal(len_v, 3)
+        elif k_v is not None:
+            self.common_utils.assert_equal(len(str(k_v)), 3)
+
+        Step('02-J21: instanceof 边界')
+        inst = await self._eval(main_thread, 'c instanceof EvalCat')
+        if self._is_unsupported(inst):
+            self.driver.log_info('02-J21 soft: instanceof unsupported')
+        else:
+            self.common_utils.assert_equal(
+                self._value(inst, allow_undefined=True) in (True, False, None), True)
+
+        Step('02-J20: typeof c')
+        tjc = self._value(await self._eval(main_thread, 'typeof c'), allow_undefined=True)
+        if tjc is None:
+            self.common_utils.assert_equal(
+                self._remote_object(await self._eval(main_thread, 'c')).get('type'), 'object')
+        else:
+            self.common_utils.assert_equal(tjc in ('object', 'function'), True)
+    async def _e_phase_closure(self, main_thread):
+        paused = await self._hit(main_thread, self._e_line_closure, '表达式闭包')
+        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
+
+        Step('02-A09: 内层帧参数 x')
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'x')), 5)
+
+        Step('02-A10: 内层帧参数 outer')
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'outer')), 100)
+
+        Step('02-A11: 内层局部 y')
+        # 可能停在赋值前；y 未初始化时常为 undefined
+        y_val = self._value(await self._eval(main_thread, 'y'), allow_undefined=True)
+        self.common_utils.assert_equal(
+            y_val in (105, 0, None) or isinstance(y_val, (int, float)), True)
+
+        Step('02-A12: 内层表达式 x+outer')
+        if not await self._try_compound(main_thread, 'x+outer', 105):
+            self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'x')), 5)
+            self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'outer')), 100)
+
+        Step('02-A13: 外层帧 outer（callFrameId=1）')
+        if len(frames := paused['params']['callFrames']) > 1:
+            outer_val = await self._eval(main_thread, 'outer', call_frame_id=1)
+            self.common_utils.assert_equal(self._value(outer_val, allow_undefined=True) in (100, None), True)
+        else:
+            self.driver.log_info('02-A13 soft: only one call frame')
+    async def _e_phase_destruct(self, main_thread):
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+        paused_d = await self._hit(main_thread, self._e_line_destruct, '表达式解构')
+        self.common_utils.assert_equal(len(paused_d['params'].get('hitBreakpoints', [])) > 0, True)
+
+        Step('02-E09: 数组元素 first/second')
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'first')), 10)
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'second')), 20)
+
+        Step('02-E10: 对象字段 u/v')
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'u')), 1)
+        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'v')), 2)
+
+        Step('02-E11: 合并值 merged')
+        merged_val = self._value(await self._eval(main_thread, 'merged'), allow_undefined=True)
+        if merged_val is None:
+            if not await self._try_compound(main_thread, 'first+second+u+v', 33):
+                self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'first')), 10)
+                self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'second')), 20)
+        else:
+            self.common_utils.assert_equal(merged_val, 33)
+    async def _e_phase_local_basic(self, main_thread):
+        paused = await self._hit(main_thread, self._e_line_local, '表达式求值测试')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
         frames = paused['params']['callFrames']
         scope_types = [s.get('type') for s in frames[0].get('scopeChain', [])]
@@ -211,9 +369,8 @@ class TestEvaluateVerify(TestCase):
         Step('02-G08: 布尔字面量比较')
         if not await self._try_compound(main_thread, 'localVar>5', True):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'localVar')) > 5, True)
-
-        # ========== 02-B 类型 + 02-C 扩展 + 02-J（scenarioEvaluateRich）==========
-        paused = await self._hit(main_thread, LINE_RICH, '表达式丰富类型')
+    async def _e_phase_rich_types(self, main_thread):
+        paused = await self._hit(main_thread, self._e_line_rich, '表达式丰富类型')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
 
         Step('02-B01: number')
@@ -322,62 +479,22 @@ class TestEvaluateVerify(TestCase):
         Step('02-G05: 除零边界')
         div0 = await self._eval(main_thread, '1/0')
         self.common_utils.assert_equal(div0.get('id') is not None, True)
-
-        # ========== 02-A 闭包帧 ==========
-        paused = await self._hit(main_thread, LINE_CLOSURE, '表达式闭包')
+    async def _e_phase_sendable(self, main_thread):
+        paused = await self._hit(main_thread, self._e_line_sendable, 'Sendable递增', url_key='sendable')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
 
-        Step('02-A09: 内层帧参数 x')
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'x')), 5)
-
-        Step('02-A10: 内层帧参数 outer')
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'outer')), 100)
-
-        Step('02-A11: 内层局部 y')
-        # 可能停在赋值前；y 未初始化时常为 undefined
-        y_val = self._value(await self._eval(main_thread, 'y'), allow_undefined=True)
+        Step('02-E26: Sendable 方法内 evaluate cur')
+        cur_resp = await self._eval(main_thread, 'cur')
         self.common_utils.assert_equal(
-            y_val in (105, 0, None) or isinstance(y_val, (int, float)), True)
+            (not self._has_exception(cur_resp)) and ('result' in cur_resp.get('result', {})), True)
 
-        Step('02-A12: 内层表达式 x+outer')
-        if not await self._try_compound(main_thread, 'x+outer', 105):
-            self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'x')), 5)
-            self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'outer')), 100)
-
-        Step('02-A13: 外层帧 outer（callFrameId=1）')
-        if len(frames := paused['params']['callFrames']) > 1:
-            outer_val = await self._eval(main_thread, 'outer', call_frame_id=1)
-            self.common_utils.assert_equal(self._value(outer_val, allow_undefined=True) in (100, None), True)
-        else:
-            self.driver.log_info('02-A13 soft: only one call frame')
-
-        # ========== 02-E09~E11 解构 ==========
+        Step('02-E27: Sendable this.count')
+        cnt = await self._eval(main_thread, 'this.count')
+        self.common_utils.assert_equal(cnt.get('id') is not None, True)
+    async def _e_phase_this(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
-        paused_d = await self._hit(main_thread, LINE_DESTRUCT, '表达式解构')
-        self.common_utils.assert_equal(len(paused_d['params'].get('hitBreakpoints', [])) > 0, True)
-
-        Step('02-E09: 数组元素 first/second')
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'first')), 10)
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'second')), 20)
-
-        Step('02-E10: 对象字段 u/v')
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'u')), 1)
-        self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'v')), 2)
-
-        Step('02-E11: 合并值 merged')
-        merged_val = self._value(await self._eval(main_thread, 'merged'), allow_undefined=True)
-        if merged_val is None:
-            if not await self._try_compound(main_thread, 'first+second+u+v', 33):
-                self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'first')), 10)
-                self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'second')), 20)
-        else:
-            self.common_utils.assert_equal(merged_val, 33)
-
-        # ========== 02-F this 绑定 ==========
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-        paused_t = await self._hit(main_thread, LINE_THIS, '表达式this')
+        paused_t = await self._hit(main_thread, self._e_line_this, '表达式this')
         self.common_utils.assert_equal(len(paused_t['params'].get('hitBreakpoints', [])) > 0, True)
 
         Step('02-F01: this.evalCounter（或 step 预计算）')
@@ -399,11 +516,10 @@ class TestEvaluateVerify(TestCase):
         tt = self._value(await self._eval(main_thread, 'typeof this'), allow_undefined=True)
         if tt is not None:
             self.common_utils.assert_equal(tt in ('object', 'undefined', 'function'), True)
-
-        # ========== 02-B10~B14 类型联合枚举 ==========
+    async def _e_phase_types_union(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
-        paused_ty = await self._hit(main_thread, LINE_TYPES, '表达式类型联合')
+        paused_ty = await self._hit(main_thread, self._e_line_types, '表达式类型联合')
         self.common_utils.assert_equal(len(paused_ty['params'].get('hitBreakpoints', [])) > 0, True)
 
         Step('02-B10: 枚举 SpecColor 值 tag')
@@ -428,112 +544,6 @@ class TestEvaluateVerify(TestCase):
 
         Step('02-B15: 接口形态 u（软：联合读写）')
         self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'u')), 42)
-
-        # ========== 02-J 类 Spec evaluate ==========
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-        paused_j = await self._hit(main_thread, LINE_CLASS, '表达式类Spec')
-        self.common_utils.assert_equal(len(paused_j['params'].get('hitBreakpoints', [])) > 0, True)
-
-        Step('02-J01: 实例字段 kind')
-        k_v = self._value(await self._eval(main_thread, 'k'), allow_undefined=True)
-        if k_v is not None:
-            self.common_utils.assert_equal(k_v, 'cat')
-
-        Step('02-J05: 子类字段覆盖（k==cat）')
-        ck = self._value(await self._eval(main_thread, 'c.kind'), allow_undefined=True)
-        if ck is None:
-            if k_v is not None:
-                self.common_utils.assert_equal(k_v, 'cat')
-        else:
-            self.common_utils.assert_equal(ck, 'cat')
-
-        Step('02-J11: 多态读 kind（软）')
-        if k_v is not None:
-            self.common_utils.assert_equal(k_v, 'cat')
-
-        Step('02-J18: 类型断言读 kind')
-        if not await self._try_compound(main_thread, '(c as EvalCat).kind', 'cat'):
-            if ck is not None:
-                self.common_utils.assert_equal(ck, 'cat')
-
-        Step('02-J19: cast number length')
-        len_v = self._value(await self._eval(main_thread, 'len'), allow_undefined=True)
-        if len_v is not None:
-            self.common_utils.assert_equal(len_v, 3)
-        elif k_v is not None:
-            self.common_utils.assert_equal(len(str(k_v)), 3)
-
-        Step('02-J21: instanceof 边界')
-        inst = await self._eval(main_thread, 'c instanceof EvalCat')
-        if self._is_unsupported(inst):
-            self.driver.log_info('02-J21 soft: instanceof unsupported')
-        else:
-            self.common_utils.assert_equal(
-                self._value(inst, allow_undefined=True) in (True, False, None), True)
-
-        Step('02-J20: typeof c')
-        tjc = self._value(await self._eval(main_thread, 'typeof c'), allow_undefined=True)
-        if tjc is None:
-            self.common_utils.assert_equal(
-                self._remote_object(await self._eval(main_thread, 'c')).get('type'), 'object')
-        else:
-            self.common_utils.assert_equal(tjc in ('object', 'function'), True)
-
-        # ========== 02-E/I Sendable 求值冒烟 ==========
-        paused = await self._hit(main_thread, LINE_SENDABLE, 'Sendable递增', url_key='sendable')
-        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
-
-        Step('02-E26: Sendable 方法内 evaluate cur')
-        cur_resp = await self._eval(main_thread, 'cur')
-        self.common_utils.assert_equal(
-            (not self._has_exception(cur_resp)) and ('result' in cur_resp.get('result', {})), True)
-
-        Step('02-E27: Sendable this.count')
-        cnt = await self._eval(main_thread, 'this.count')
-        self.common_utils.assert_equal(cnt.get('id') is not None, True)
-
-        await self._cleanup(websocket, main_thread)
-    def _bp(self, line, url_key='debug_scenarios'):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path'][url_key], line_number=line, condition=None)
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(
-            main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-    async def _clear_bps(self, main_thread, url_key='debug_scenarios'):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.removeBreakpointsByUrl", main_thread,
-                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
-        except Exception:
-            pass
-    async def _drain_startup(self, main_thread, n=6):
-        for i in range(n):
-            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-    async def _drain_stray(self, main_thread, timeout=0.5):
-        try:
-            await self.config['websocket'].recv_msg_of_debugger_server(
-                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
-            await self._safe_resume(main_thread)
-        except asyncio.TimeoutError:
-            pass
     async def _eval(self, main_thread, expression, call_frame_id=0):
         return await self.debugger_impl.send(
             "Debugger.evaluateOnCallFrame", main_thread,
