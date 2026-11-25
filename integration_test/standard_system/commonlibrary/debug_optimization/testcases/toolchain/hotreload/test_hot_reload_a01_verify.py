@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：N07 全局变量修改
-修改内容：模块级变量 g = 0 → g = 10
-语义断言：补丁前界面显示「N07: g=0」；热重载后应显示「N07: g=10」
+测试点：A01 基本函数体修改
+修改内容：return 1 → return 2
+语义断言：补丁前界面显示「A01: f01()=1」；热重载后应显示「A01: f01()=2」
 
 前置条件：
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -37,16 +37,16 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadN07Verify(TestCase):
-    CASE_ID = 'N07'
-    CASE_TITLE = 'N07 全局变量修改'
-    CASE_POINT = '全局变量修改'
-    CHANGE_DESC = '模块级变量 g = 0 → g = 10'
+class test_hot_reload_a01_verify(TestCase):
+    CASE_ID = 'A01'
+    CASE_TITLE = 'A01 基本函数体修改'
+    CASE_POINT = '基本函数体修改'
+    CHANGE_DESC = 'return 1 → return 2'
     PATCH_VARIANT = 'main'
-    ROW_ID = 'N07'
-    BUTTON_TEXT = 'N07 全局变量修改'
-    OLD_TEXT = 'N07: g=0'
-    NEW_TEXT = 'N07: g=10'
+    ROW_ID = 'A01'
+    BUTTON_TEXT = 'A01 基本函数体修改'
+    OLD_TEXT = 'A01: f01()=1'
+    NEW_TEXT = 'A01: f01()=2'
     MODE = 'replace'
     RELOAD_TIMES = 1
     def __init__(self, controllers):

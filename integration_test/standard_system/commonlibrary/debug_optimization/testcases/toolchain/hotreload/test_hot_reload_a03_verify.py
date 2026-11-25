@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：N02 局部变量修改
-修改内容：局部变量 let a = 1 → a = 2
-语义断言：补丁前界面显示「N02: f(3)=4」；热重载后应显示「N02: f(3)=5」
+测试点：A03 局部变量修改
+修改内容：新增 let temp = x + 1 并 return temp
+语义断言：补丁前界面显示「A03: f03(3)=3」；热重载后应显示「A03: f03(3)=4」
 
 前置条件：
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -37,16 +37,16 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadN02Verify(TestCase):
-    CASE_ID = 'N02'
-    CASE_TITLE = 'N02 局部变量修改'
+class test_hot_reload_a03_verify(TestCase):
+    CASE_ID = 'A03'
+    CASE_TITLE = 'A03 局部变量修改'
     CASE_POINT = '局部变量修改'
-    CHANGE_DESC = '局部变量 let a = 1 → a = 2'
+    CHANGE_DESC = '新增 let temp = x + 1 并 return temp'
     PATCH_VARIANT = 'main'
-    ROW_ID = 'N02'
-    BUTTON_TEXT = 'N02 局部变量修改'
-    OLD_TEXT = 'N02: f(3)=4'
-    NEW_TEXT = 'N02: f(3)=5'
+    ROW_ID = 'A03'
+    BUTTON_TEXT = 'A03 局部变量修改'
+    OLD_TEXT = 'A03: f03(3)=3'
+    NEW_TEXT = 'A03: f03(3)=4'
     MODE = 'replace'
     RELOAD_TIMES = 1
     def __init__(self, controllers):

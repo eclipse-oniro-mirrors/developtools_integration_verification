@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：N05 删除函数
-修改内容：删除 fN05()（原返回 21）
-语义断言：补丁前界面显示「N05: fN05()=21」；热重载后应显示「N05: fN05 已删除（调用报 ReferenceError）」
+测试点：A02 函数逻辑修改
+修改内容：return x → return x * 2
+语义断言：补丁前界面显示「A02: f02(3)=3」；热重载后应显示「A02: f02(3)=6」
 
 前置条件：
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -37,16 +37,16 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadN05Verify(TestCase):
-    CASE_ID = 'N05'
-    CASE_TITLE = 'N05 删除函数'
-    CASE_POINT = '删除函数'
-    CHANGE_DESC = '删除 fN05()（原返回 21）'
+class test_hot_reload_a02_verify(TestCase):
+    CASE_ID = 'A02'
+    CASE_TITLE = 'A02 函数逻辑修改'
+    CASE_POINT = '函数逻辑修改'
+    CHANGE_DESC = 'return x → return x * 2'
     PATCH_VARIANT = 'main'
-    ROW_ID = 'N05'
-    BUTTON_TEXT = 'N05 删除函数'
-    OLD_TEXT = 'N05: fN05()=21'
-    NEW_TEXT = 'N05: fN05 已删除（调用报 ReferenceError）'
+    ROW_ID = 'A02'
+    BUTTON_TEXT = 'A02 函数逻辑修改'
+    OLD_TEXT = 'A02: f02(3)=3'
+    NEW_TEXT = 'A02: f02(3)=6'
     MODE = 'replace'
     RELOAD_TIMES = 1
     def __init__(self, controllers):
