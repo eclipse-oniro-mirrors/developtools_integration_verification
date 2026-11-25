@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadA05Verify - A05 控制流修改（if (x > 0) 返回 x → switch 分支（x ≤ 0 返回 x * 2））",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadA05Verify.py"
+        ]
+    }
+}

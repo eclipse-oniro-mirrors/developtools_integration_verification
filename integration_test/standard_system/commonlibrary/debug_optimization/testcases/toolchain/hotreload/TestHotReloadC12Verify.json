@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC12Verify - C12 删除类（删除 class OldClass）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC12Verify.py"
+        ]
+    }
+}

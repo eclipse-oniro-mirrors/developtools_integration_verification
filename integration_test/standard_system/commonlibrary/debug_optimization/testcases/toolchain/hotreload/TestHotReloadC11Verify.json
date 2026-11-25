@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC11Verify - C11 新增类（新增 class NewClass）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC11Verify.py"
+        ]
+    }
+}

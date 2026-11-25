@@ -1,0 +1,5 @@
+{
+    "description": "Config for TestJSCrashTypeErrorVerify - TC-JS-02 uncaught TypeError jscrash stack",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestJSCrashTypeErrorVerify.py"]}
+}

@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadH14Verify - H14 CheckAndGetPatch 冷重载入口",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadH14Verify.py"
+        ]
+    }
+}

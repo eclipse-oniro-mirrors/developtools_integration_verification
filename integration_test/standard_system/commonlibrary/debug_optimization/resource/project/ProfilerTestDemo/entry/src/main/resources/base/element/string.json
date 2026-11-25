@@ -1,0 +1,20 @@
+{
+    "string": [
+        {
+            "name": "module_desc",
+            "value": "DebugTestDemo module"
+        },
+        {
+            "name": "EntryAbility_desc",
+            "value": "DebugTestDemo entry"
+        },
+        {
+            "name": "EntryAbility_label",
+            "value": "DebugTestDemo"
+        },
+        {
+            "name": "app_name",
+            "value": "DebugTestDemo"
+        }
+    ]
+}

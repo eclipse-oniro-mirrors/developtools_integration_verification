@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module O: ArkTS Spec \u8986\u76d6",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestSpecCoverageVerify.py"
+        ]
+    }
+}

@@ -1,0 +1,5 @@
+{
+    "description": "TC-AF-07 appfreeze MsgContent dump sections",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestAppFreezeDumpContentVerify.py"]}
+}

@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC07Verify - C07 新增字段（字段只有 x → 新增 y）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC07Verify.py"
+        ]
+    }
+}

@@ -1,0 +1,20 @@
+{
+    "string": [
+        {
+            "name": "module_desc",
+            "value": "ExceptionTestDemo module"
+        },
+        {
+            "name": "EntryAbility_desc",
+            "value": "ExceptionTestDemo entry"
+        },
+        {
+            "name": "EntryAbility_label",
+            "value": "ExceptionTestDemo"
+        },
+        {
+            "name": "app_name",
+            "value": "ExceptionTestDemo"
+        }
+    ]
+}

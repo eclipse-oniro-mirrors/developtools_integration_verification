@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module M: Debugger\u00d7Profiler \u4ea4\u4e92",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestCrossInteractVerify.py"
+        ]
+    }
+}

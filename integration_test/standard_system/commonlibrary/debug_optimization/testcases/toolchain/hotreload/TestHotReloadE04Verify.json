@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadE04Verify - E04 动态 import 热重载",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadE04Verify.py"
+        ]
+    }
+}

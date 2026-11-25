@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadH12Verify - H12 LoadPatchIfNeeded 无补丁",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadH12Verify.py"
+        ]
+    }
+}

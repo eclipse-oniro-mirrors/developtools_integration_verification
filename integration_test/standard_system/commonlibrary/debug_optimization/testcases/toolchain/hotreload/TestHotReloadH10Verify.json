@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadH10Verify - H10 UnloadPatch 后全局变量恢复",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadH10Verify.py"
+        ]
+    }
+}

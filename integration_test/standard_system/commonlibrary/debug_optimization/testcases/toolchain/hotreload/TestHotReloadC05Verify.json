@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC05Verify - C05 @Builder 方法修改（@Builder buildContent() Text(\"v1\") → Text(\"v2\")）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC05Verify.py"
+        ]
+    }
+}

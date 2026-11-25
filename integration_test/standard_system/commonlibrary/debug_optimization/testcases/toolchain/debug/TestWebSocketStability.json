@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module L: WebSocket \u7a33\u5b9a\u6027",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestWebSocketStability.py"
+        ]
+    }
+}

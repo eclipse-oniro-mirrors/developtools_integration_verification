@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadA12Verify - A12 全局变量当前值保留（运行中 count=50，热重载后重置为初始值 100）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadA12Verify.py"
+        ]
+    }
+}

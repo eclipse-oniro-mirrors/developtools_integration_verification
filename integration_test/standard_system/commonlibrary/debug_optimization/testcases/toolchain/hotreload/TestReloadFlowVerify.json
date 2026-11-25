@@ -1,0 +1,5 @@
+{
+    "description": "Config for TestReloadFlowVerify - hot reload and cold reload flow verification",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/hotreload/TestReloadFlowVerify.py"]}
+}

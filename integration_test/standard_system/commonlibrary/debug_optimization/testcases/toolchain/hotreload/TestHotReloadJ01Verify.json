@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadJ01Verify - J01 补丁已加载（重复加载被拒）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadJ01Verify.py"
+        ]
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "modelVersion": "6.1.0",
+  "name": "exceptiontestdemo",
+  "version": "1.0.0",
+  "description": "please describe your package",
+  "main": "",
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+  }
+}

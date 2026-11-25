@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC02Verify - C02 静态方法修改（静态方法 bar() return 1 → 2）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC02Verify.py"
+        ]
+    }
+}

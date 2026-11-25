@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module H: Worker/TaskPool",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestWorkerVerify.py"
+        ]
+    }
+}

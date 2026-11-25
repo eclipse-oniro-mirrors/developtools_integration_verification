@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC10Verify - C10 修改接口实现（implements IB → implements IC（编译侧拒绝））",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC10Verify.py"
+        ]
+    }
+}

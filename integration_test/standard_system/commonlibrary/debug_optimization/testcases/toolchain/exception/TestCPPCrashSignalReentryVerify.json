@@ -1,0 +1,5 @@
+{
+    "description": "TC-CP-13 SIGSEGV reentry protection",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestCPPCrashSignalReentryVerify.py"]}
+}

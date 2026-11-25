@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadN07Verify - N07 全局变量修改（模块级变量 g = 0 → g = 10）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadN07Verify.py"
+        ]
+    }
+}

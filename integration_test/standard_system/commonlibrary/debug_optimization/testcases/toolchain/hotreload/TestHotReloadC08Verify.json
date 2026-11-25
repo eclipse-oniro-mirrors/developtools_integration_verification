@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadC08Verify - C08 删除字段（删除字段 y）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadC08Verify.py"
+        ]
+    }
+}

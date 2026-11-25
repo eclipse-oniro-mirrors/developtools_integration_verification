@@ -1,0 +1,5 @@
+{
+    "description": "TC-NJ-02 JSON.parse SyntaxError jscrash",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestNJJsonParseVerify.py"]}
+}

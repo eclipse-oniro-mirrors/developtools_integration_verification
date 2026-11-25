@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadD09Verify - D09 backgroundColor 修改（backgroundColor '#FFFF0000' → '#FF008000'）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadD09Verify.py"
+        ]
+    }
+}

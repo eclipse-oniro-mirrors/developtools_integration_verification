@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module I: Sendable \u5bf9\u8c61\u8c03\u8bd5",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestSendableVerify.py"
+        ]
+    }
+}

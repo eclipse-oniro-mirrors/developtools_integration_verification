@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module J: \u8de8\u6a21\u5757\u8c03\u8bd5",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/TestCrossModuleVerify.py"
+        ]
+    }
+}

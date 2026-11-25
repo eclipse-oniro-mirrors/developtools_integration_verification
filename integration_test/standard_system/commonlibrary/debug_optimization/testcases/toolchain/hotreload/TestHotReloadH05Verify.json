@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadH05Verify - H05 LoadPatch 内存缓冲加载",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadH05Verify.py"
+        ]
+    }
+}

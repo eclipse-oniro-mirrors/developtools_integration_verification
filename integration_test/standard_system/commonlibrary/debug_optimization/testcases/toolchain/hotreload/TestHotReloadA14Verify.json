@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadA14Verify - A14 模块顶层语句修改（顶层 console.log(\"v1\") → console.log(\"v2\")）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadA14Verify.py"
+        ]
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "app": {
+    "signingConfigs": [
+      {
+        "name": "default",
+        "type": "HarmonyOS",
+        "material": {
+          "certpath": "C:\\Users\\shiti\\.ohos\\config\\default_HotreloadTestDemo_bGdwOsDgdtVg-TEpeIeWG-1cm2nAhrNYcMNx5ykCGaY=.cer",
+          "keyAlias": "debugKey",
+          "keyPassword": "0000001A1B0C27BC3EEAF40E580BB580DAE990E6DD188304C34BA6254E7347C8D54281956BAFDB3BC5F3",
+          "profile": "C:\\Users\\shiti\\.ohos\\config\\default_HotreloadTestDemo_bGdwOsDgdtVg-TEpeIeWG-1cm2nAhrNYcMNx5ykCGaY=.p7b",
+          "signAlg": "SHA256withECDSA",
+          "storeFile": "C:\\Users\\shiti\\.ohos\\config\\default_HotreloadTestDemo_bGdwOsDgdtVg-TEpeIeWG-1cm2nAhrNYcMNx5ykCGaY=.p12",
+          "storePassword": "0000001A07E69CB0EEC0E4975F82850F9EEF4B4BFB8F04D2CFB0AFD850AE3B05309A0A9C25618B75B47C"
+        }
+      }
+    ],
+    "products": [
+      {
+        "name": "default",
+        "signingConfig": "default",
+        "compatibleSdkVersion": "5.0.0(12)",
+        "runtimeOS": "HarmonyOS",
+        "targetSdkVersion": "6.0.2(22)"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "name": "entry",
+      "srcPath": "./entry",
+      "targets": [
+        {
+          "name": "default",
+          "applyToProducts": [
+            "default"
+          ]
+        }
+      ]
+    }
+  ]
+}
