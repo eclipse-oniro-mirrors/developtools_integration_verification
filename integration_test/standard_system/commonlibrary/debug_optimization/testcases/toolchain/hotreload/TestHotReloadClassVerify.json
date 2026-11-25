@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadClassVerify - 维度「类修改」：类、方法、构造器、字段、继承与接口",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadClassVerify.py"
+        ]
+    }
+}
