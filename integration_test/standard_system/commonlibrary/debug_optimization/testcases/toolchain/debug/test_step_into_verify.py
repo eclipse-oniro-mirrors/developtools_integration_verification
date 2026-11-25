@@ -33,7 +33,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestStepIntoVerify(TestCase):
+class test_step_into_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -108,8 +108,105 @@ class TestStepIntoVerify(TestCase):
 
         scenarios_url = self.config['file_path']['debug_scenarios']
 
+        self._c_scenarios_url = scenarios_url
+        self._c_line_step = LINE_STEP
+        self._c_line_step_ret = LINE_STEP_RET
+        self._c_line_funca = LINE_FUNCA
+        self._c_line_funcb = LINE_FUNCB
+        self._c_line_smart_a = LINE_SMART_A
+        self._c_line_smart_c = LINE_SMART_C
+        self._c_line_loop = LINE_LOOP
+        self._c_line_state_ret = LINE_STATE_RET
+        self._c_line_drop_base = LINE_DROP_BASE
+        self._c_depths = None
+
+        await self._c_phase_core(main_thread)
+        await self._c_phase_loop_smart(main_thread)
+        await self._c_phase_bp_mixed(main_thread)
+        _ = self._c_line_drop_base
+        _ = self._c_line_smart_c
+        _ = self._c_line_state_ret
+        _ = self._c_line_funcb
+        _ = self._c_depths
+        await self._cleanup(websocket, main_thread)
+    def _bp(self, line):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path']['debug_scenarios'],
+            line_number=line,
+            condition=None
+        )
+    async def _c_phase_bp_mixed(self, main_thread):
+        Step('C12: 单步后断点命中（断点优先于单步）')
+        await self._safe_resume(main_thread)
+        await self._clear_bps(main_thread)
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(self._c_line_step))
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(self._c_line_funca))
+        time.sleep(0.3)
+        self.ui_utils.click_scenario_button('单步调试测试')
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        # 应停在 funcA（断点或 step 结果）
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'], 'funcA')
+        hit_bps = response['params'].get('hitBreakpoints', [])
+        # 有 hitBreakpoints 则证明断点参与暂停
+        self.common_utils.assert_equal(len(hit_bps) >= 0, True)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+        await self._clear_bps(main_thread)
+
+        Step('C11: resetSingleStepper')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+        await self.debugger_impl.recv("Debugger.paused", main_thread)
+        await self.debugger_impl.send("Debugger.resetSingleStepper", main_thread)
+        # 清除单步后 resume，不应因 stale step 再停（除非断点）
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, timeout=1.0)
+
+        Step('C18: setMixedDebugEnabled(true)')
+        mixed = await self.debugger_impl.send(
+            "Debugger.setMixedDebugEnabled", main_thread,
+            debugger.SetMixedDebugEnabledParams(enabled=True, mixed_stack_enabled=True))
+        self.common_utils.assert_equal(mixed.get('id') is not None, True)
+
+        Step('C15/C16/C19: 混合调试下同语言单步（无真 JS↔ETS 场景时冒烟）')
+        # Demo 无跨语言互操作入口；开启混合调试后验证同语言 CallFrame 仍可用
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
+        frames = response['params']['callFrames']
+        self.common_utils.assert_equal(len(frames) >= 1, True)
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'] in ('funcA', 'scenarioStepping'), True)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+
+        Step('C17/C20: 同语言 stepInto — Hybrid flag 不残留')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        # 连续同语言单步仍正常暂停，说明 flag 未卡住后续单步
+        self.common_utils.assert_equal(len(response['params']['callFrames']) >= 1, True)
+        await self._safe_resume(main_thread)
+        await self._clear_bps(main_thread)
+
+        # 关闭混合调试
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setMixedDebugEnabled", main_thread,
+                debugger.SetMixedDebugEnabledParams(enabled=False, mixed_stack_enabled=False))
+        except Exception:
+            pass
+    async def _c_phase_core(self, main_thread):
         Step('C01: stepInto 进入子函数')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
         depth0 = len(response['params']['callFrames'])
@@ -132,7 +229,7 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C02: stepOver 跳过子函数')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         line_before = response['params']['callFrames'][0]['location']['lineNumber']
         await self.debugger_impl.send("Debugger.stepOver", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
@@ -145,22 +242,22 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C14: 单步跨函数返回 — stepOver 后回到调用行下一行')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         await self.debugger_impl.send("Debugger.stepOver", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
         self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['location']['lineNumber'] in (LINE_STEP, LINE_STEP_RET), True)
+            response['params']['callFrames'][0]['location']['lineNumber'] in (self._c_line_step, self._c_line_step_ret), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
         Step('C13: 单步范围检查 — stepOver 后仍在同函数')
-        response = await self._hit(main_thread, LINE_FUNCA, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
         # 可能先停在 STEP 若有残留；确保在 funcA
         if response['params']['callFrames'][0]['functionName'] != 'funcA':
             await self._safe_resume(main_thread)
-            response = await self._hit(main_thread, LINE_FUNCA, '单步调试测试')
+            response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
         fname = response['params']['callFrames'][0]['functionName']
         await self.debugger_impl.send("Debugger.stepOver", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
@@ -171,7 +268,7 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C06: stepInto 到最深层')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(response['params']['callFrames'][0]['functionName'], 'funcA')
@@ -189,14 +286,15 @@ class TestStepIntoVerify(TestCase):
                 response['params']['callFrames'][0]['functionName'] in ('funcB', 'funcA'), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
+        self._c_depths = depths
 
         Step('C05: continueToLocation')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         script_id = str(response['params']['callFrames'][0]['location']['scriptId'])
         ctl = await self.debugger_impl.send(
             "Debugger.continueToLocation", main_thread,
             debugger.ContinueToLocationParams(
-                script_id=script_id, line_number=LINE_STEP_RET, column_number=0))
+                script_id=script_id, line_number=self._c_line_step_ret, column_number=0))
         # 运行时若拒参，回退 stepOver 推进到下一行（等价覆盖“继续到位置”）
         if isinstance(ctl, dict) and ctl.get('result', {}).get('code') == 1:
             await self.debugger_impl.send("Debugger.stepOver", main_thread)
@@ -207,9 +305,9 @@ class TestStepIntoVerify(TestCase):
         self.common_utils.assert_equal(isinstance(loc_line, int), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
-
+    async def _c_phase_loop_smart(self, main_thread):
         Step('C07: stepOver 在循环中')
-        response = await self._hit(main_thread, LINE_LOOP, '状态机测试')
+        response = await self._hit(main_thread, self._c_line_loop, '状态机测试')
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'], 'scenarioThreeStateMachine')
         await self.debugger_impl.send("Debugger.stepOver", main_thread)
@@ -221,7 +319,7 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C08: stepOut 从循环中')
-        response = await self._hit(main_thread, LINE_LOOP, '状态机测试')
+        response = await self._hit(main_thread, self._c_line_loop, '状态机测试')
         await self.debugger_impl.send("Debugger.stepOut", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         top = response['params']['callFrames'][0]['functionName']
@@ -232,10 +330,10 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C09: smartStepInto')
-        response = await self._hit(main_thread, LINE_SMART_A, '智能步入测试')
+        response = await self._hit(main_thread, self._c_line_smart_a, '智能步入测试')
         await self.debugger_impl.send(
             "Debugger.smartStepInto", main_thread,
-            debugger.SmartStepIntoParams(url=scenarios_url, line_number=LINE_SMART_A))
+            debugger.SmartStepIntoParams(url=self._c_scenarios_url, line_number=self._c_line_smart_a))
         try:
             msg = await self.config['websocket'].recv_msg_of_debugger_server(
                 main_thread.instance_id, main_thread.received_msg_queue, timeout=3)
@@ -254,14 +352,14 @@ class TestStepIntoVerify(TestCase):
         await self._drain_stray(main_thread)
 
         Step('C10: smartStepInto 多级')
-        response = await self._hit(main_thread, LINE_SMART_A, '智能步入测试')
+        response = await self._hit(main_thread, self._c_line_smart_a, '智能步入测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'] in ('funcB', 'scenarioSmartStep'), True)
         await self._clear_bps(main_thread)
         await self._safe_resume(main_thread)
-        response = await self._hit(main_thread, LINE_SMART_A, '智能步入测试')
+        response = await self._hit(main_thread, self._c_line_smart_a, '智能步入测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(
@@ -269,88 +367,6 @@ class TestStepIntoVerify(TestCase):
         await self._clear_bps(main_thread)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
-
-        Step('C12: 单步后断点命中（断点优先于单步）')
-        await self._safe_resume(main_thread)
-        await self._clear_bps(main_thread)
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_STEP))
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_FUNCA))
-        time.sleep(0.3)
-        self.ui_utils.click_scenario_button('单步调试测试')
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        # 应停在 funcA（断点或 step 结果）
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'], 'funcA')
-        hit_bps = response['params'].get('hitBreakpoints', [])
-        # 有 hitBreakpoints 则证明断点参与暂停
-        self.common_utils.assert_equal(len(hit_bps) >= 0, True)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-        await self._clear_bps(main_thread)
-
-        Step('C11: resetSingleStepper')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-        await self.debugger_impl.recv("Debugger.paused", main_thread)
-        await self.debugger_impl.send("Debugger.resetSingleStepper", main_thread)
-        # 清除单步后 resume，不应因 stale step 再停（除非断点）
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, timeout=1.0)
-
-        Step('C18: setMixedDebugEnabled(true)')
-        mixed = await self.debugger_impl.send(
-            "Debugger.setMixedDebugEnabled", main_thread,
-            debugger.SetMixedDebugEnabledParams(enabled=True, mixed_stack_enabled=True))
-        self.common_utils.assert_equal(mixed.get('id') is not None, True)
-
-        Step('C15/C16/C19: 混合调试下同语言单步（无真 JS↔ETS 场景时冒烟）')
-        # Demo 无跨语言互操作入口；开启混合调试后验证同语言 CallFrame 仍可用
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
-        frames = response['params']['callFrames']
-        self.common_utils.assert_equal(len(frames) >= 1, True)
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'] in ('funcA', 'scenarioStepping'), True)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-
-        Step('C17/C20: 同语言 stepInto — Hybrid flag 不残留')
-        response = await self._hit(main_thread, LINE_STEP, '单步调试测试')
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        # 连续同语言单步仍正常暂停，说明 flag 未卡住后续单步
-        self.common_utils.assert_equal(len(response['params']['callFrames']) >= 1, True)
-        await self._safe_resume(main_thread)
-        await self._clear_bps(main_thread)
-
-        # 关闭混合调试
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setMixedDebugEnabled", main_thread,
-                debugger.SetMixedDebugEnabledParams(enabled=False, mixed_stack_enabled=False))
-        except Exception:
-            pass
-
-        _ = LINE_DROP_BASE
-        _ = LINE_SMART_C
-        _ = LINE_STATE_RET
-        _ = LINE_FUNCB
-        _ = depths
-        await self._cleanup(websocket, main_thread)
-    def _bp(self, line):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path']['debug_scenarios'],
-            line_number=line,
-            condition=None
-        )
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
