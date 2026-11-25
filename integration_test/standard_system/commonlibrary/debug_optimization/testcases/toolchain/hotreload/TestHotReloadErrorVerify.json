@@ -1,0 +1,15 @@
+{
+    "description": "Config for TestHotReloadErrorVerify - 流程维度「错误处理」（面板无独立行，以基本功能页 A01 为观测量）：重复加载、base 未执行、补丁文件缺失等拒绝语义",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/TestHotReloadErrorVerify.py"
+        ]
+    }
+}
