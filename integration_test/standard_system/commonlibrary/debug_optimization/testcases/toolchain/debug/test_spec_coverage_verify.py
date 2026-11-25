@@ -34,7 +34,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestSpecCoverageVerify(TestCase):
+class test_spec_coverage_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -153,7 +153,7 @@ class TestSpecCoverageVerify(TestCase):
         await self._safe_resume(main_thread)
 
         for oid in ('O20', 'O21', 'O22', 'O23', 'O24'):
-            await self._soft(oid, f'{oid} soft: 见 TestAsyncStackVerify / TestWorkerVerify')
+            await self._soft(oid, f'{oid} soft: 见 test_async_stack_verify / test_worker_verify')
 
         Step('O25: if-else then 分支')
         paused = await self._hit(main_thread, self._lines['o25_then'], 'if-else分支')
@@ -184,14 +184,14 @@ class TestSpecCoverageVerify(TestCase):
         paused = await self._hit(main_thread, self._lines['o28_fin'], 'try-finally')
         await self._safe_resume(main_thread)
 
-        await self._soft('O29', 'O29 soft: 见 TestExceptionVerify F05/F16')
+        await self._soft('O29', 'O29 soft: 见 test_exception_verify F05/F16')
 
         for oid in ('O30', 'O31', 'O32'):
             await self._soft(oid, f'{oid} soft: 无 label/do-while/for-head Demo')
 
         await self._soft('O33', 'O33 soft: 模块顶层见 K ScriptParsed')
         await self._soft('O34', 'O34 soft: 无 namespace merge Demo')
-        await self._soft('O35', 'O35 soft: 跨模块见 TestCrossModuleVerify J02')
+        await self._soft('O35', 'O35 soft: 跨模块见 test_cross_module_verify J02')
         await self._soft('O36', 'O36 soft: 无 re-export 链 Demo')
 
         Step('O37: 枚举值')
