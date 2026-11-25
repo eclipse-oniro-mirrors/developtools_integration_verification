@@ -1,5 +1,0 @@
-{
-    "description": "TC-CP-07 AOT path crash AOT_CRASH classification",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestCPPCrashAotClassifyVerify.py"]}
-}

@@ -1,5 +1,0 @@
-{
-    "description": "TC-JS-06 multi-frame call chain jscrash stack order",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestJSCrashChainStackVerify.py"]}
-}

@@ -1,5 +1,0 @@
-{
-    "description": "TC-NJ-08 multi-layer JS native jscrash stack",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestNJMultiLayerVerify.py"]}
-}

@@ -1,0 +1,5 @@
+{
+    "description": "TC-NJ-06/09 NAPI throw TypeError and native method frame",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_nj_napi_type_error_verify.py"]}
+}

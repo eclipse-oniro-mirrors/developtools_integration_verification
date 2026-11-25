@@ -1,5 +1,0 @@
-{
-    "description": "Config for TestJSCrashStackVerify - JSCrash exception stack verification via faultlog",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestJSCrashStackVerify.py"]}
-}

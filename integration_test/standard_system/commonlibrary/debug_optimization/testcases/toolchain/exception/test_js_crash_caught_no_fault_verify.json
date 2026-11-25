@@ -1,0 +1,5 @@
+{
+    "description": "TC-JS-10 try-catch no jscrash faultlog",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_js_crash_caught_no_fault_verify.py"]}
+}

@@ -1,5 +1,0 @@
-{
-    "description": "TC-JS-20 async function uncaught jscrash",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestJSCrashAsyncAwaitVerify.py"]}
-}

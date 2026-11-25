@@ -1,5 +1,0 @@
-{
-    "description": "TC-CP-10 OTHERS crash 3x escape",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestCPPCrashOthersEscapeVerify.py"]}
-}

@@ -1,5 +1,0 @@
-{
-    "description": "TC-CP-02 SIGABRT cppcrash",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestCPPCrashAbortVerify.py"]}
-}

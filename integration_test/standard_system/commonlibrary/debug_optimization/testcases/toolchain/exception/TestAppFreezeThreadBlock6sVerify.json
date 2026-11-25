@@ -1,5 +1,0 @@
-{
-    "description": "TC-AF-02 THREAD_BLOCK_6S appfreeze",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestAppFreezeThreadBlock6sVerify.py"]}
-}

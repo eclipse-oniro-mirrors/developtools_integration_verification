@@ -1,0 +1,5 @@
+{
+    "description": "TC-CP-01 SIGSEGV null deref cppcrash",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_cpp_crash_segv_verify.py"]}
+}

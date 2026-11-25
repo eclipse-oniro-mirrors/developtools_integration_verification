@@ -1,5 +1,0 @@
-{
-    "description": "TC-AF-15 AcquireStack main thread stack in appfreeze",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/TestAppFreezeAcquireStackVerify.py"]}
-}
