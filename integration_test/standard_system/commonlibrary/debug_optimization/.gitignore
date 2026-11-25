@@ -6,6 +6,7 @@ __pycache__/
 resource/project/*/entry/build/
 resource/project/*/.hvigor/
 resource/project/*/.idea/
+resource/project/**/.idea/
 
 # Quickfix local artifacts
 resource/hqf/HotreloadTestDemo.hqf
