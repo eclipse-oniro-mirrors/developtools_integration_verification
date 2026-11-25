@@ -113,7 +113,7 @@
 | `H06` | LoadPatch cold patch 路径 | base 常量池未缓存 | A01 变为 `A01: f01()=2` |
 | `H09` | UnloadPatch 后方法恢复 | 加载 -> UnloadPatch -> 恢复 base | 进程存活 + 面板语义保持 v1 |
 | `H10` | UnloadPatch 后全局变量恢复 | 加载 -> UnloadPatch -> 变量恢复 | 同上 |
-| `H11` | LoadPatchIfNeeded 基本流程 | 文件首次访问且有补丁 | A01 变为 `A01: f01()=2` |
+| `H11` | LoadPatchIfNeeded 基本流程 | 文件第一次访问且有补丁 | A01 变为 `A01: f01()=2` |
 | `H12` | LoadPatchIfNeeded 无补丁 | 有补丁目录但当前文件无补丁 | A01 保持 `A01: f01()=1` |
 | `H14` | CheckAndGetPatch 冷重载入口 | 冷重载模式返回 patch 方法 | 进程存活 + 面板仍可读 |
 | `J09` | 补丁方法抛异常 | 补丁方法 throw -> 异常归因 true | 进程不崩，面板仍可交互 |

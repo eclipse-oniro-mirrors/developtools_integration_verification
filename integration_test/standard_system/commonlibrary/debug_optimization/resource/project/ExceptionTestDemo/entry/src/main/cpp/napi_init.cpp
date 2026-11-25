@@ -17,10 +17,12 @@
 #include <csignal>
 #include <unistd.h>
 
+static constexpr int kCrashWriteValue = 42;
+
 static void CrashSegvNullptr()
 {
     volatile int *p = nullptr;
-    *p = 42;
+    *p = kCrashWriteValue;
 }
 
 static napi_value TriggerSegv(napi_env env, napi_callback_info info)
@@ -35,7 +37,7 @@ static napi_value TriggerAbort(napi_env env, napi_callback_info info)
 {
     (void)env;
     (void)info;
-    abort();
+    raise(SIGABRT);
     return nullptr;
 }
 

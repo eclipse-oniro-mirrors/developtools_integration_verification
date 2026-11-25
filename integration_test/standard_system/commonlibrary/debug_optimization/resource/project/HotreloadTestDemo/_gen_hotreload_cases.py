@@ -52,7 +52,7 @@ JSON_TEMPLATE = '''{{
 HEADER = '''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -347,13 +347,16 @@ def py_for_row(row):
         times=1,
     )
     text = text.replace('{change_dup!r}', repr(change))
-    text += resolve + setup_start + '''
+    text += setup_start + '''
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
-
+'''
+    text += TAIL
+    text += resolve
+    text += '''
     # ------------------------------------------------------------------ 断言封装
     def _text_visible(self, text):
         return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
@@ -382,7 +385,6 @@ def py_for_row(row):
         self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
         time.sleep(1)
 '''
-    text += TAIL
     return text
 
 
@@ -416,13 +418,16 @@ def py_for_flow(item):
     )
     text = text.replace('{change_dup!r}', repr(change))
     text = text.replace('    BUTTON_TEXT = {button!r}'.format(button=''), "    BUTTON_TEXT = ''")
-    text += resolve + setup_start + '''
+    text += setup_start + '''
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
-
+'''
+    text += TAIL
+    text += resolve
+    text += '''
     # ------------------------------------------------------------------ 断言封装
     def _text_visible(self, text):
         return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
@@ -450,7 +455,6 @@ def py_for_flow(item):
         self.ui_utils.click_button_by_text('A01 基本函数体修改')
         time.sleep(1)
 '''
-    text += TAIL
     return text
 
 
@@ -478,7 +482,7 @@ def py_for_reject(case_id, point, change, mode, semantic):
         times=1,
     )
     text = text.replace('{change_dup!r}', repr(change))
-    text += resolve + setup_start + '''
+    text += setup_start + '''
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
