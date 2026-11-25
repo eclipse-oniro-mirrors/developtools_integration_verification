@@ -13,9 +13,8 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
-TC-AF-03: onBackground 阻塞 → LIFECYCLE_TIMEOUT appfreeze
 """
+
 
 from pathlib import Path
 import sys
@@ -30,8 +29,8 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestAppFreezeLifecycleTimeoutVerify(TestCase):
-
+class test_app_freeze_dump_content_verify(TestCase):
+    """TC-AF-07: appfreeze MsgContent 各 dump 段存在"""
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -41,7 +40,18 @@ class TestAppFreezeLifecycleTimeoutVerify(TestCase):
         self.config = {
             'bundle_name': 'com.example.exceptiontest',
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
-            'button_text': '生命周期阻塞',
+            'button_text': '阻塞6s',
+            # 设计文档段名与 OpenHarmony 7.1 faultlog 实际字段可能不一致，按别名匹配
+            'dump_marker_groups': {
+                'MainHandler': ['MainHandler', 'mainHandler dump', 'Main handler dump',
+                                'History event queue'],
+                'MainStack': ['MainStackDump', 'Dump main thread stack', 'Catche stack trace'],
+                'HeapInfo': ['HeapInfo', 'MainHeap', 'SharedHeap'],
+                'GCInfo': ['GCInfo', 'GC Status'],
+                'ProcessLifeTime': ['ProcessLifeTime', 'Process life time'],
+                'ProcStatm': ['ProcStatm', 'Process Memory'],
+            },
+            'min_groups_found': 4,
         }
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
@@ -61,34 +71,23 @@ class TestAppFreezeLifecycleTimeoutVerify(TestCase):
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        Step('退后台并标记 onForeground 阻塞，再拉起触发 LIFECYCLE_TIMEOUT')
-        self.ui_utils.open_appfreeze_panel()
-        self.ui_utils.click_button_by_text(self.config['button_text'])
-        time.sleep(1)
-        Step('退到桌面再 start Ability，在 onForeground 中阻塞')
-        self.driver.shell('uitest uiInput keyEvent Home')
-        time.sleep(2)
-        self.common_utils.wait_watchdog_ready()
-        self.driver.start_app(
-            package_name=self.config['bundle_name'], page_name='EntryAbility')
-        faultlog_path = None
-        elapsed = 0
-        while elapsed < 90:
-            if self.common_utils.has_faultlog('appfreeze', self.config['bundle_name']):
-                faultlog_path = self.common_utils.find_faultlog(
-                    'appfreeze', self.config['bundle_name'])
-                break
-            time.sleep(3)
-            elapsed += 3
-        if not faultlog_path:
-            raise AssertionError('No appfreeze faultlog within 90s (TC-AF-03 lifecycle block)')
-        content = self.common_utils.read_faultlog(faultlog_path)
-        reason = self.common_utils.extract_section(content, 'Reason') or content
-        lifecycle_ok = 'LIFECYCLE' in content.upper()
-        thread_ok = 'THREAD_BLOCK' in content
-        if not lifecycle_ok and not thread_ok:
-            raise AssertionError(f'Expected LIFECYCLE or THREAD_BLOCK, got: {reason[:400]!r}')
-        if lifecycle_ok:
-            self.driver.log_info('TC-AF-03 passed with LIFECYCLE_TIMEOUT')
-        else:
-            self.driver.log_info('TC-AF-03 passed (THREAD_BLOCK on lifecycle hook, device variant)')
+        self.ui_utils.open_appfreeze_and_trigger(
+            self.config['button_text'], self.common_utils)
+        content = self.common_utils.read_faultlog(
+            self.common_utils.wait_for_faultlog('appfreeze', self.config['bundle_name'], timeout_sec=90))
+        haystack = content
+        found_groups = []
+        missing_groups = []
+        for group_name, markers in self.config['dump_marker_groups'].items():
+            if any(m in haystack for m in markers):
+                found_groups.append(group_name)
+            else:
+                missing_groups.append(group_name)
+        min_need = self.config['min_groups_found']
+        if len(found_groups) < min_need:
+            raise AssertionError(
+                f'Expected>={min_need} dump groups, got {found_groups}, missing {missing_groups}; '
+                f'sample: {content[:600]!r}')
+        if missing_groups:
+            self.driver.log_info(f'Optional dump groups absent on device: {missing_groups}')
+        self.driver.log_info(f'TC-AF-07 passed, dump groups: {found_groups}')

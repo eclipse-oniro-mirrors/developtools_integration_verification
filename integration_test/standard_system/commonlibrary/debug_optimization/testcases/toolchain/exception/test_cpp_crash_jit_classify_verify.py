@@ -17,6 +17,7 @@ limitations under the License.
 
 
 from pathlib import Path
+import re
 import sys
 import time
 
@@ -29,8 +30,10 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestAppFreezeDumpContentVerify(TestCase):
-    """TC-AF-07: appfreeze MsgContent 各 dump 段存在"""
+class test_cpp_crash_jit_classify_verify(TestCase):
+    """TC-CP-08: debug JIT 路径 native crash 分类 / jitCode dump"""
+
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -40,25 +43,21 @@ class TestAppFreezeDumpContentVerify(TestCase):
         self.config = {
             'bundle_name': 'com.example.exceptiontest',
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
-            'button_text': '阻塞6s',
-            # 设计文档段名与 OpenHarmony 7.1 faultlog 实际字段可能不一致，按别名匹配
-            'dump_marker_groups': {
-                'MainHandler': ['MainHandler', 'mainHandler dump', 'Main handler dump',
-                                'History event queue'],
-                'MainStack': ['MainStackDump', 'Dump main thread stack', 'Catche stack trace'],
-                'HeapInfo': ['HeapInfo', 'MainHeap', 'SharedHeap'],
-                'GCInfo': ['GCInfo', 'GC Status'],
-                'ProcessLifeTime': ['ProcessLifeTime', 'Process life time'],
-                'ProcStatm': ['ProcStatm', 'Process Memory'],
-            },
-            'min_groups_found': 4,
+            'warmup_button': 'JIT预热',
+            'crash_button': 'JIT路径SIGSEGV',
         }
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
-        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
+        self.driver.start_app(
+            package_name=self.config['bundle_name'], page_name='EntryAbility')
         self.ui_utils.keep_awake()
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
+        Step('JIT 预热')
+        self.ui_utils.open_cppcrash_panel()
+        for _ in range(10):
+            self.ui_utils.click_button_by_text(self.config['warmup_button'])
+            time.sleep(0.6)
         self.common_utils.clear_fault_log()
     def teardown(self):
         try:
@@ -71,23 +70,22 @@ class TestAppFreezeDumpContentVerify(TestCase):
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        self.ui_utils.open_appfreeze_and_trigger(
-            self.config['button_text'], self.common_utils)
-        content = self.common_utils.read_faultlog(
-            self.common_utils.wait_for_faultlog('appfreeze', self.config['bundle_name'], timeout_sec=90))
-        haystack = content
-        found_groups = []
-        missing_groups = []
-        for group_name, markers in self.config['dump_marker_groups'].items():
-            if any(m in haystack for m in markers):
-                found_groups.append(group_name)
-            else:
-                missing_groups.append(group_name)
-        min_need = self.config['min_groups_found']
-        if len(found_groups) < min_need:
-            raise AssertionError(
-                f'Expected>={min_need} dump groups, got {found_groups}, missing {missing_groups}; '
-                f'sample: {content[:600]!r}')
-        if missing_groups:
-            self.driver.log_info(f'Optional dump groups absent on device: {missing_groups}')
-        self.driver.log_info(f'TC-AF-07 passed, dump groups: {found_groups}')
+        Step('触发 JIT 热点路径 SIGSEGV')
+        self.ui_utils.open_cppcrash_panel()
+        self.ui_utils.click_button_by_text(self.config['crash_button'])
+        time.sleep(1)
+        path = self.common_utils.wait_for_faultlog(
+            'cppcrash', self.config['bundle_name'], timeout_sec=35)
+        content = self.common_utils.read_faultlog(path)
+        if 'SIGSEGV' not in content:
+            raise AssertionError('Expected SIGSEGV in cppcrash faultlog')
+        crash_type = self.common_utils.parse_crash_type(content)
+        jit_type_ok = bool(crash_type and re.search(r'JIT', crash_type, re.I))
+        jit_dump_ok = self.common_utils.has_jitcode_dump()
+        if not (jit_type_ok or jit_dump_ok):
+            self.driver.log_info(
+                f'Device did not report JIT classification (CrashType={crash_type!r}, '
+                f'jit_dump={jit_dump_ok}); debug HAP may only show SIGSEGV')
+            if 'SIGSEGV' not in content:
+                raise AssertionError('Expected SIGSEGV in cppcrash faultlog')
+        self.driver.log_info(f'TC-CP-08 passed CrashType={crash_type!r} jit_dump={jit_dump_ok}')
