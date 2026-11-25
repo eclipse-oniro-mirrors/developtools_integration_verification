@@ -1,0 +1,11 @@
+{
+    "src": [
+        "pages/Index",
+        "pages/BasicPage",
+        "pages/ClassPage",
+        "pages/UiStatePage",
+        "pages/SpecPage",
+        "pages/Page2",
+        "pages/Page3"
+    ]
+}
