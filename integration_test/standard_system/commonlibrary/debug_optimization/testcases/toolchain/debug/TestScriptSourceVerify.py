@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -61,7 +61,6 @@ class TestScriptSourceVerify(TestCase):
         }
         self._lines: dict[str, int] = {}
         self._script_by_url: dict[str, str] = {}
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -78,7 +77,11 @@ class TestScriptSourceVerify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
-
+    def teardown(self):
+        Step('6.关闭应用')
+        self.driver.stop_app(self.config['bundle_name'])
+        Step('7.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -88,131 +91,6 @@ class TestScriptSourceVerify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
-
-    def teardown(self):
-        Step('6.关闭应用')
-        self.driver.stop_app(self.config['bundle_name'])
-        Step('7.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])
-
-    def _find_line(self, text: str, pattern: str) -> int | None:
-        for i, line in enumerate(text.splitlines()):
-            if re.search(pattern, line):
-                return i
-        return None
-
-    def _compiled_ts(self, *parts: str) -> Path:
-        base = (
-            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
-            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
-            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets'
-        )
-        p = base.joinpath(*parts)
-        if p.is_file():
-            return p
-        ets = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets'
-        return ets.joinpath(*[x.replace('.ts', '.ets') for x in parts])
-
-    def _resolve_lines(self):
-        sc = dbg_st.resolve_scenario_lines(resource_path)
-        wk = dbg_st.resolve_worker_lines(resource_path)
-        self._lines = {
-            'k07': sc['k07'],
-            'worker_acc': wk['worker_acc'],
-        }
-        self.driver.log_info(f'ScriptSource lines: {self._lines}')
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        """Consume late break-on-start (e.g. Index.ts) before CDP request/response pairs."""
-        await self._safe_resume(main_thread)
-        for _ in range(rounds):
-            try:
-                sp = await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                url = sp.get('params', {}).get('url', '')
-                sid = sp.get('params', {}).get('scriptId')
-                if url and sid is not None:
-                    self._script_by_url[url] = str(sid)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                await self._safe_resume(main_thread)
-            except Exception:
-                break
-
-    async def _drain_startup(self, main_thread, n=6) -> list[dict]:
-        parsed_list: list[dict] = []
-        for i in range(n):
-            sp = await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            parsed_list.append(sp)
-            url = sp.get('params', {}).get('url', '')
-            sid = sp.get('params', {}).get('scriptId')
-            if url and sid is not None:
-                self._script_by_url[url] = str(sid)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        return parsed_list
-
-    async def _safe_resume(self, main_thread):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-
-    async def _try_recv_method(self, main_thread, method: str, timeout=3.0):
-        end = time.time() + timeout
-        while time.time() < end:
-            try:
-                msg = await asyncio.wait_for(
-                    self.debugger_impl.websocket.recv_msg_of_debugger_server(
-                        main_thread.instance_id, main_thread.received_msg_queue),
-                    timeout=min(0.35, end - time.time()))
-                data = json.loads(msg)
-                if data.get('method') == method:
-                    return data
-            except Exception:
-                await asyncio.sleep(0.05)
-        return None
-
-    async def _clear_bps(self, main_thread, url_key: str = 'debug_scenarios'):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.removeBreakpointsByUrl", main_thread,
-                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
-        except Exception:
-            pass
-
-    async def _hit_k07(self, main_thread):
-        await dbg_st.ensure_running(
-            self.debugger_impl, self.config['websocket'], main_thread, seconds=0.4)
-        for _ in range(6):
-            try:
-                self.ui_utils._scroll_debug_list('down')
-                time.sleep(0.12)
-            except Exception:
-                pass
-        scenarios_url = self.config['file_path']['debug_scenarios']
-        bp = debugger.SetBreakpointByUrlParams(
-            url=scenarios_url, line_number=self._lines['k07'], condition=None)
-        return await dbg_st.set_and_hit_ui(
-            self.debugger_impl, self.config['websocket'], self.ui_utils,
-            main_thread, bp, '脚本源码目标', scenarios_url)
-
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        await self._safe_resume(main_thread)
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(
-            main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-
     async def test(self, websocket):
         self._resolve_lines()
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
@@ -356,3 +234,111 @@ class TestScriptSourceVerify(TestCase):
         await self._safe_resume(main_thread)
 
         await self._cleanup(websocket, main_thread)
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        await self._safe_resume(main_thread)
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(
+            main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+    async def _clear_bps(self, main_thread, url_key: str = 'debug_scenarios'):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.removeBreakpointsByUrl", main_thread,
+                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
+        except Exception:
+            pass
+    def _compiled_ts(self, *parts: str) -> Path:
+        base = (
+            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
+            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
+            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets'
+        )
+        p = base.joinpath(*parts)
+        if p.is_file():
+            return p
+        ets = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets'
+        return ets.joinpath(*[x.replace('.ts', '.ets') for x in parts])
+    async def _drain_startup(self, main_thread, n=6) -> list[dict]:
+        parsed_list: list[dict] = []
+        for i in range(n):
+            sp = await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            parsed_list.append(sp)
+            url = sp.get('params', {}).get('url', '')
+            sid = sp.get('params', {}).get('scriptId')
+            if url and sid is not None:
+                self._script_by_url[url] = str(sid)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        return parsed_list
+    def _find_line(self, text: str, pattern: str) -> int | None:
+        for i, line in enumerate(text.splitlines()):
+            if re.search(pattern, line):
+                return i
+        return None
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        """Consume late break-on-start (e.g. Index.ts) before CDP request/response pairs."""
+        await self._safe_resume(main_thread)
+        for _ in range(rounds):
+            try:
+                sp = await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                url = sp.get('params', {}).get('url', '')
+                sid = sp.get('params', {}).get('scriptId')
+                if url and sid is not None:
+                    self._script_by_url[url] = str(sid)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                await self._safe_resume(main_thread)
+            except Exception:
+                break
+    async def _hit_k07(self, main_thread):
+        await dbg_st.ensure_running(
+            self.debugger_impl, self.config['websocket'], main_thread, seconds=0.4)
+        for _ in range(6):
+            try:
+                self.ui_utils._scroll_debug_list('down')
+                time.sleep(0.12)
+            except Exception:
+                pass
+        scenarios_url = self.config['file_path']['debug_scenarios']
+        bp = debugger.SetBreakpointByUrlParams(
+            url=scenarios_url, line_number=self._lines['k07'], condition=None)
+        return await dbg_st.set_and_hit_ui(
+            self.debugger_impl, self.config['websocket'], self.ui_utils,
+            main_thread, bp, '脚本源码目标', scenarios_url)
+    def _resolve_lines(self):
+        sc = dbg_st.resolve_scenario_lines(resource_path)
+        wk = dbg_st.resolve_worker_lines(resource_path)
+        self._lines = {
+            'k07': sc['k07'],
+            'worker_acc': wk['worker_acc'],
+        }
+        self.driver.log_info(f'ScriptSource lines: {self._lines}')
+    async def _safe_resume(self, main_thread):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+    async def _try_recv_method(self, main_thread, method: str, timeout=3.0):
+        end = time.time() + timeout
+        while time.time() < end:
+            try:
+                msg = await asyncio.wait_for(
+                    self.debugger_impl.websocket.recv_msg_of_debugger_server(
+                        main_thread.instance_id, main_thread.received_msg_queue),
+                    timeout=min(0.35, end - time.time()))
+                data = json.loads(msg)
+                if data.get('method') == method:
+                    return data
+            except Exception:
+                await asyncio.sleep(0.05)
+        return None
