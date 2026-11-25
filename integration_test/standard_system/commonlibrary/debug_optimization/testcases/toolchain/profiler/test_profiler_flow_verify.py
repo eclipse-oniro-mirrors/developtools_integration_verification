@@ -29,7 +29,7 @@ from cdp import profiler, heap_profiler
 from implement_api import debugger_api, runtime_api, profiler_api, heap_profiler_api
 
 
-class TestProfilerFlowVerify(TestCase):
+class test_profiler_flow_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -88,19 +88,19 @@ class TestProfilerFlowVerify(TestCase):
         await self.debugger_impl.send("Debugger.enable", main_thread)
         await self.runtime_impl.send("Runtime.runIfWaitingForDebugger", main_thread)
  #######################################################################
- # CPU Profiler: enable ?setSamplingInterval ?start ?sample ?stop
+ # CPU 性能采样: enable ?setSamplingInterval ?start ?sample ?stop
  #######################################################################
-        Step('CPU Profiler: enable')
+        Step('CPU 性能采样: enable')
         await self.profiler_impl.send("Profiler.enable", main_thread)
-        Step('CPU Profiler: setSamplingInterval(1000)')
+        Step('CPU 性能采样: setSamplingInterval(1000)')
         sampling_params = profiler.SamplingInterval(1000)
         await self.profiler_impl.send("Profiler.setSamplingInterval", main_thread, sampling_params)
-        Step('CPU Profiler: start')
+        Step('CPU 性能采样: start')
         await self.profiler_impl.send("Profiler.start", main_thread)
-        Step('CPU Profiler: trigger scenario and wait for sampling')
+        Step('CPU 性能采样: trigger scenario and wait for sampling')
         self.driver.touch(BY.text('CPU Profiler'))
         time.sleep(3)
-        Step('CPU Profiler: stop and verify profile')
+        Step('CPU 性能采样: stop and verify profile')
         stop_response = await self.profiler_impl.send("Profiler.stop", main_thread)
         if not ('profile' in stop_response['result']):
             raise AssertionError('No profile in Profiler.stop response')
@@ -114,13 +114,13 @@ class TestProfilerFlowVerify(TestCase):
         if not (len(profile['timeDeltas']) > 0):
             raise AssertionError('TimeDeltas list is empty')
  #######################################################################
- # Heap Profiler: enable ?takeHeapSnapshot ?disable
+ # 堆性能采样: enable ?takeHeapSnapshot ?disable
  #######################################################################
-        Step('Heap Profiler: enable')
+        Step('堆性能采样: enable')
         await self.heap_profiler_impl.send("HeapProfiler.enable", main_thread)
-        Step('Heap Profiler: takeHeapSnapshot')
+        Step('堆性能采样: takeHeapSnapshot')
         await self.heap_profiler_impl.send("HeapProfiler.takeHeapSnapshot", main_thread)
-        Step('Heap Profiler: disable')
+        Step('堆性能采样: disable')
         await self.heap_profiler_impl.send("HeapProfiler.disable", main_thread)
  #######################################################################
  # cleanup

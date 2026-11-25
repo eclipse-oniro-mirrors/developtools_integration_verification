@@ -1,0 +1,5 @@
+{
+    "description": "Config for test_profiler_flow_verify - CPU profiler and heap profiler flow verification",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/profiler/test_profiler_flow_verify.py"]}
+}
