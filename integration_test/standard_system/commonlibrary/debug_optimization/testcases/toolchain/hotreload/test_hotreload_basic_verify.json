@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hotreload_basic_verify - 维度「基本功能」：函数、全局变量、模块顶层语句的增删改",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hotreload_basic_verify.py"
+        ]
+    }
+}

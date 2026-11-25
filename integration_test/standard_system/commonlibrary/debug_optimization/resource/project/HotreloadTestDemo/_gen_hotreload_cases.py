@@ -21,13 +21,13 @@ testcases/toolchain/hotreload/ 下（不套子目录）；一个 py 内只有一
 process() 里按编号顺序用 Step('<编号> …') 串联该维度的全部测试点。
 
 维度划分（与面板 HotreloadScenarios.moduleKeys() 一致，文件名/界面都不带 A/C/D 这类字母）：
-    基本功能         TestHotReloadBasicVerify       A01–A14
-    类修改           TestHotReloadClassVerify       C01–C12
-    页面UI与状态     TestHotReloadUiStateVerify     D01–D14（无 D12）
-    官网规格         TestHotReloadSpecVerify        N01–N08
-    跨模块与 import  TestHotReloadCrossModuleVerify E03/E04/E09/E10
-    LoadPatch 流程   TestHotReloadLoadPatchVerify   H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14
-    错误处理         TestHotReloadErrorVerify       J01/J02/J03/J04/J07
+    基本功能         test_hotreload_basic_verify       A01–A14
+    类修改           test_hotreload_class_verify       C01–C12
+    页面UI与状态     test_hotreload_ui_state_verify     D01–D14（无 D12）
+    官网规格         test_hotreload_spec_verify        N01–N08
+    跨模块与 import  test_hotreload_cross_module_verify E03/E04/E09/E10
+    LoadPatch 流程   test_hotreload_load_patch_verify   H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14
+    错误处理         test_hotreload_error_verify       J01/J02/J03/J04/J07
 
 断言手段：CLI 返回串（bm quickfix -a/-r 的 stdout）+ hilog（`hilog -r` 清缓冲后 `hilog -x`
 过滤 BMS/Quickfix 关键字，取真实 errcode 与 patchVersion）+ faultlog（本应用 jscrash/cppcrash
@@ -52,25 +52,25 @@ OUT_DIR = ROOT / 'testcases' / 'toolchain' / 'hotreload'
 # 面板维度页：slug 与 HotreloadScenarios.moduleSlugOf / modulePageOf 一致
 MODULES = [
     {'key': 'A', 'slug': 'basic', 'title': '基本功能', 'page': 'BasicPage',
-     'cls': 'TestHotReloadBasicVerify', 'kind': 'rows', 'times': 1,
+     'cls': 'test_hotreload_basic_verify', 'kind': 'rows', 'times': 1,
      'intro': '函数、全局变量、模块顶层语句的增删改'},
     {'key': 'C', 'slug': 'class', 'title': '类修改', 'page': 'ClassPage',
-     'cls': 'TestHotReloadClassVerify', 'kind': 'rows', 'times': 1,
+     'cls': 'test_hotreload_class_verify', 'kind': 'rows', 'times': 1,
      'intro': '类、方法、构造器、字段、继承与接口'},
     {'key': 'D', 'slug': 'ui', 'title': '页面UI与状态', 'page': 'UiStatePage',
-     'cls': 'TestHotReloadUiStateVerify', 'kind': 'rows', 'times': 1,
+     'cls': 'test_hotreload_ui_state_verify', 'kind': 'rows', 'times': 1,
      'intro': '@State / @Builder 等装饰器与页面 UI 状态'},
     {'key': 'N', 'slug': 'spec', 'title': '官网规格', 'page': 'SpecPage',
-     'cls': 'TestHotReloadSpecVerify', 'kind': 'rows', 'times': 1,
+     'cls': 'test_hotreload_spec_verify', 'kind': 'rows', 'times': 1,
      'intro': '官网规格（热重载侧）：函数体、局部类型、全局变量'},
     {'key': 'E', 'slug': 'basic', 'title': '跨模块与 import', 'page': 'BasicPage',
-     'cls': 'TestHotReloadCrossModuleVerify', 'kind': 'flow', 'times': 1,
+     'cls': 'test_hotreload_cross_module_verify', 'kind': 'flow', 'times': 1,
      'intro': 'HAR/HSP 同时热重载、动态 import、增删 import（补丁生效以 A01 为观测点）'},
     {'key': 'H', 'slug': 'basic', 'title': 'LoadPatch 流程', 'page': 'BasicPage',
-     'cls': 'TestHotReloadLoadPatchVerify', 'kind': 'load', 'times': 1,
+     'cls': 'test_hotreload_load_patch_verify', 'kind': 'load', 'times': 1,
      'intro': 'LoadPatch / UnloadPatch / LoadPatchIfNeeded 各加载路径'},
     {'key': 'J', 'slug': 'basic', 'title': '错误处理', 'page': 'BasicPage',
-     'cls': 'TestHotReloadErrorVerify', 'kind': 'reject', 'times': 1,
+     'cls': 'test_hotreload_error_verify', 'kind': 'reject', 'times': 1,
      'intro': '重复加载、base 未执行、补丁文件缺失等拒绝语义'},
 ]
 
@@ -170,8 +170,9 @@ TEMPLATE = '''#!/usr/bin/env python3
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 文件名沿用本仓用例 TestXxxVerify.py 的既有命名（测试框架要求文件名与类名一致），
-# 模块名因此不是 snake_case，须在模块文档字符串之前显式关闭该命名检查。
+# 用例文件名遵循 snake_case（test_<维度>_verify.py）。xdevice 按文件名 import 模块、
+# 再按同名取类（devicetest/utils/util.py 的 import_from_file 用 getattr(module, 文件名)），
+# 因此类名只能与文件名同名、同为小写，须在模块文档字符串之前显式关闭该命名检查。
 # pylint: disable=invalid-name
 
 """@@CLS@@ —— 维度「@@TITLE@@」热重载验证（一个 module 一个测试文件）

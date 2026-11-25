@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hotreload_cross_module_verify - 流程维度「跨模块与 import」（面板无独立行，以基本功能页 A01 为观测量）：HAR/HSP 同时热重载、动态 import、增删 import（补丁生效以 A01 为观测点）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hotreload_cross_module_verify.py"
+        ]
+    }
+}

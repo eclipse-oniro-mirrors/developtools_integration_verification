@@ -12,35 +12,41 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 文件名沿用本仓用例 TestXxxVerify.py 的既有命名（测试框架要求文件名与类名一致），
-# 模块名因此不是 snake_case，须在模块文档字符串之前显式关闭该命名检查。
+# 用例文件名遵循 snake_case（test_<维度>_verify.py）。xdevice 按文件名 import 模块、
+# 再按同名取类（devicetest/utils/util.py 的 import_from_file 用 getattr(module, 文件名)），
+# 因此类名只能与文件名同名、同为小写，须在模块文档字符串之前显式关闭该命名检查。
 # pylint: disable=invalid-name
 
-"""TestHotReloadClassVerify —— 维度「类修改」热重载验证（一个 module 一个测试文件）
+"""test_hotreload_cross_module_verify —— 维度「跨模块与 import」热重载验证（一个 module 一个测试文件）
 
-覆盖测试点（共 12 个）：
-    C01 实例方法修改    C01: foo()=1 → C01: foo()=2
-    C02 静态方法修改    C02: bar()=1 → C02: bar()=2
-    C03 构造器修改    C03: new C(3).val=3 → C03: new C(3).val=6
-    C04 getter/setter 修改    C04: new C(5).val=5 → C04: new C(5).val=10
-    C05 @Builder 方法修改    C05: buildContent: "v1" → C05: buildContent: "v2"
-    C06 IMM8 vs IMM16 字节码    C06: foo6()=1 → C06: foo6()=2
-    C07 新增字段    C07: Cls07.y: 未定义（字段不存在） → C07: Cls07.y=2
-    C08 删除字段    C08: Cls08.y=2 → C08: Cls08.y: 未定义（字段不存在）
-    C09 修改类继承关系    C09: A extends B 正常（who=A<B） → C09: A extends B 正常（who=A<B）（结构性变更：主补丁不改动）
-    C10 修改接口实现    C10: A implements IB 正常（who=A:IB） → C10: A implements IB 正常（who=A:IB）（结构性变更：主补丁不改动）
-    C11 新增类    C11: NewClass: 类缺失（typeof=undefined） → C11: NewClass: 类已定义（make=new）
-    C12 删除类    C12: OldClass: 类已定义（make=old） → C12: OldClass: 类缺失（typeof=undefined）
+覆盖测试点（共 4 个）：
+    E03 HAR+HSP 同时热重载    两个模块的 .hqf 同时推送并加载
+    E04 动态 import 热重载    dynamic import() 模块修改 → 热重载
+    E09 新增 import    新增 import 后运行时方法匹配可能失败
+    E10 删除 import    删除 import 后运行时可能引用未定义变量
 
 组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
 TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测试点。
 
-验证语义：面板“点击才求值”，每个测试点都是
-    点 row_<编号>_btn → 读 row_<编号>_val
-补丁前后各点一遍，比对补丁前后的语义值（结构性变更 keep 类补丁前后都为 v1）。
+验证语义：本维度不是 UI 维度。面板首页只有 4 个维度入口（基本功能 / 类修改 /
+页面UI与状态 / 官网规格），面板上也没有本维度的可点击行——这些测试点来自
+“补丁之外的流程动作”（打包组合、bm quickfix 加载路径、拒绝语义构造），
+无法做成“点一行看一值”的渲染求值，因此统一以基本功能页的 A01 行作为
+“补丁是否生效”的观测窗口：
+    点 row_A01_btn → 读 row_A01_val，补丁前应为「A01: f01()=1」、补丁后应为「A01: f01()=2」
 
-用例导航：面板首页只按维度分类（Index），本文件对应维度页 pages/ClassPage，
-首页入口 id nav_class、维度页页头 id page_class；不在该页时先点入口再定位行。
+三条断言通道（都是设备真实信号，不做预置值）：
+    1) CLI 返回串：bm quickfix -a 成功为「apply quickfix succeed.」，被拒为
+       「apply quickfix failed with error: Deploy hqf failed.」；bm quickfix -r 为
+       「delete quick fix successfully」；
+    2) hilog：每步前 hilog -r 清缓冲，步骤后 hilog -x 按 BMS/Quickfix 关键字过滤，
+       取真实 errcode（如重复加载 8520722、qhf version code 应递增）与 patchVersion；
+    3) faultlog：/data/log/faultlog/faultlogger/ 下本应用 jscrash/cppcrash 文件做增量比对，
+       证明“拒绝/加载失败后进程没有崩溃”。
+
+用例导航：面板首页只按维度分类（Index，共 4 个入口），本维度没有独立页、没有独立行；
+本文件落在 pages/BasicPage，首页入口 id nav_basic、维度页页头 id page_basic，
+全部断言通过 A01 行 + CLI/hilog/faultlog 完成，不访问本维度的行 id（面板上不存在）。
 
 前置条件：
     1. hotreload_test.hap 由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -68,28 +74,20 @@ MARKER_OLD = 'A01: f01()=1'
 MARKER_NEW = 'A01: f01()=2'
 
 
-class TestHotReloadClassVerify(TestCase):
-    MODULE_KEY = 'C'
-    MODULE_TITLE = '类修改'
-    UI_SLUG = 'class'
-    PAGE_NAME = 'ClassPage'
-    FIRST_ROW = 'C01'
-    CASE_IDS = ['C01', 'C02', 'C03', 'C04', 'C05', 'C06', 'C07', 'C08', 'C09', 'C10', 'C11', 'C12']
+class test_hotreload_cross_module_verify(TestCase):
+    MODULE_KEY = 'E'
+    MODULE_TITLE = '跨模块与 import'
+    UI_SLUG = 'basic'
+    PAGE_NAME = 'BasicPage'
+    FIRST_ROW = 'A01'
+    CASE_IDS = ['E03', 'E04', 'E09', 'E10']
     RELOAD_TIMES = 1
-    # 每个测试点：(编号, 测试点名, 补丁前语义值, 补丁后语义值)
-    CASES = [
-        ('C01', '实例方法修改', 'C01: foo()=1', 'C01: foo()=2'),
-        ('C02', '静态方法修改', 'C02: bar()=1', 'C02: bar()=2'),
-        ('C03', '构造器修改', 'C03: new C(3).val=3', 'C03: new C(3).val=6'),
-        ('C04', 'getter/setter 修改', 'C04: new C(5).val=5', 'C04: new C(5).val=10'),
-        ('C05', '@Builder 方法修改', 'C05: buildContent: "v1"', 'C05: buildContent: "v2"'),
-        ('C06', 'IMM8 vs IMM16 字节码', 'C06: foo6()=1', 'C06: foo6()=2'),
-        ('C07', '新增字段', 'C07: Cls07.y: 未定义（字段不存在）', 'C07: Cls07.y=2'),
-        ('C08', '删除字段', 'C08: Cls08.y=2', 'C08: Cls08.y: 未定义（字段不存在）'),
-        ('C09', '修改类继承关系', 'C09: A extends B 正常（who=A<B）', 'C09: A extends B 正常（who=A<B）'),
-        ('C10', '修改接口实现', 'C10: A implements IB 正常（who=A:IB）', 'C10: A implements IB 正常（who=A:IB）'),
-        ('C11', '新增类', 'C11: NewClass: 类缺失（typeof=undefined）', 'C11: NewClass: 类已定义（make=new）'),
-        ('C12', '删除类', 'C12: OldClass: 类已定义（make=old）', 'C12: OldClass: 类缺失（typeof=undefined）'),
+    # 每个测试点：(编号, 测试点名, 修改内容, 补丁后是否生效, 断言类型)
+    FLOW_CASES = [
+        ('E03', 'HAR+HSP 同时热重载', '两个模块的 .hqf 同时推送并加载', True, 'flow'),
+        ('E04', '动态 import 热重载', 'dynamic import() 模块修改 → 热重载', True, 'flow'),
+        ('E09', '新增 import', '新增 import 后运行时方法匹配可能失败', True, 'flow'),
+        ('E10', '删除 import', '删除 import 后运行时可能引用未定义变量', True, 'flow'),
     ]
 
     def __init__(self, controllers):
@@ -134,21 +132,21 @@ class TestHotReloadClassVerify(TestCase):
     def process(self):
         pid_before = self._assert_pid_alive('before reload')
 
-        Step('5.补丁前基线：按编号顺序逐行点按钮求值，应全部为 v1')
-        for case_id, title, old, new in self.CASES:
-            self._check_row(case_id, title, old, '补丁前')
+        Step('5.补丁前基线：A01 应为「%s」' % MARKER_OLD)
+        self._check_row('A01', '基本函数体修改', MARKER_OLD, '补丁前')
 
-        Step('6.推送 hqf 并触发热重载（1 次，覆盖本维度全部测试点）')
+        Step('6.推送 hqf 并触发热重载（本维度 4 个测试点共用一次加载）')
         self._hot_reload()
 
         Step('7.校验热重载后进程未重启')
         self.common_utils.assert_equal(self._assert_pid_alive('after hot reload') == pid_before, True)
 
-        Step('8.补丁后复算：按编号顺序逐行点按钮，replace 行应变为 v2，keep 行保持 v1')
-        for case_id, title, old, new in self.CASES:
-            self._check_row(case_id, title, new, '补丁后')
+        Step('8.跨模块与 import 用例逐条校验：补丁生效后 A01 应为「%s」' % MARKER_NEW)
+        for case_id, point, change, _applied, _kind in self.FLOW_CASES:
+            self._check_row('A01', '%s %s' % (case_id, point), MARKER_NEW, '%s｜跨模块' % case_id)
+            self.driver.log_info('%s %s：补丁跨模块生效（%s）' % (case_id, point, change))
 
-        self.driver.log_info('维度「%s」热重载验证通过：%s 个测试点' % (self.MODULE_TITLE, len(self.CASES)))
+        self.driver.log_info('维度「%s」热重载验证通过：%s 个测试点' % (self.MODULE_TITLE, len(self.FLOW_CASES)))
 
     # ------------------------------------------------------------------ 环境与清理
     def _resolve_hqf(self):

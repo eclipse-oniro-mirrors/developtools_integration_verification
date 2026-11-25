@@ -41,15 +41,15 @@ from patch_table import ROWS  # noqa: E402
 
 ROW_MAP = {r[0]: r for r in ROWS}
 
-# 期望的 7 个 module 文件（与 _gen_hotreload_cases.py 的 MODULES 一致）
+# 期望的 7 个 module 文件（snake_case，与 _gen_hotreload_cases.py 的 MODULES 一致）
 EXPECTED = [
-    ('TestHotReloadBasicVerify', 'A', '基本功能', 'basic', 'BasicPage'),
-    ('TestHotReloadClassVerify', 'C', '类修改', 'class', 'ClassPage'),
-    ('TestHotReloadUiStateVerify', 'D', '页面UI与状态', 'ui', 'UiStatePage'),
-    ('TestHotReloadSpecVerify', 'N', '官网规格', 'spec', 'SpecPage'),
-    ('TestHotReloadCrossModuleVerify', 'E', '跨模块与 import', 'basic', 'BasicPage'),
-    ('TestHotReloadLoadPatchVerify', 'H', 'LoadPatch 流程', 'basic', 'BasicPage'),
-    ('TestHotReloadErrorVerify', 'J', '错误处理', 'basic', 'BasicPage'),
+    ('test_hotreload_basic_verify', 'A', '基本功能', 'basic', 'BasicPage'),
+    ('test_hotreload_class_verify', 'C', '类修改', 'class', 'ClassPage'),
+    ('test_hotreload_ui_state_verify', 'D', '页面UI与状态', 'ui', 'UiStatePage'),
+    ('test_hotreload_spec_verify', 'N', '官网规格', 'spec', 'SpecPage'),
+    ('test_hotreload_cross_module_verify', 'E', '跨模块与 import', 'basic', 'BasicPage'),
+    ('test_hotreload_load_patch_verify', 'H', 'LoadPatch 流程', 'basic', 'BasicPage'),
+    ('test_hotreload_error_verify', 'J', '错误处理', 'basic', 'BasicPage'),
 ]
 
 EXPECTED_IDS = {
@@ -101,10 +101,9 @@ def collect_modules(errors):
             continue
         files[key] = py
 
-    leftovers = sorted(p.name for p in CASES.glob('TestHotReload*Verify.py')
-                       if re.match(r'TestHotReload[A-Z]\d\dVerify\.py$', p.name))
+    leftovers = sorted(p.name for p in CASES.glob('TestHotReload*.py'))
     if leftovers:
-        errors.append('残留按测试点拆分的文件：%s' % leftovers)
+        errors.append('残留旧命名（PascalCase）文件：%s' % leftovers)
     if (CASES / 'modules').exists():
         errors.append('仍存在 modules/ 子目录（应为平铺的 module 文件）')
     return files

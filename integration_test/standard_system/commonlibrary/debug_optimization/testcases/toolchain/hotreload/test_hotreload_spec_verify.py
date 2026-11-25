@@ -12,27 +12,22 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 文件名沿用本仓用例 TestXxxVerify.py 的既有命名（测试框架要求文件名与类名一致），
-# 模块名因此不是 snake_case，须在模块文档字符串之前显式关闭该命名检查。
+# 用例文件名遵循 snake_case（test_<维度>_verify.py）。xdevice 按文件名 import 模块、
+# 再按同名取类（devicetest/utils/util.py 的 import_from_file 用 getattr(module, 文件名)），
+# 因此类名只能与文件名同名、同为小写，须在模块文档字符串之前显式关闭该命名检查。
 # pylint: disable=invalid-name
 
-"""TestHotReloadBasicVerify —— 维度「基本功能」热重载验证（一个 module 一个测试文件）
+"""test_hotreload_spec_verify —— 维度「官网规格」热重载验证（一个 module 一个测试文件）
 
-覆盖测试点（共 14 个）：
-    A01 基本函数体修改    A01: f01()=1 → A01: f01()=2
-    A02 函数逻辑修改    A02: f02(3)=3 → A02: f02(3)=6
-    A03 局部变量修改    A03: f03(3)=3 → A03: f03(3)=4
-    A04 表达式修改    A04: f04(2,5)=7 → A04: f04(2,5)=10
-    A05 控制流修改    A05: f05(-3)=0 → A05: f05(-3)=-6
-    A06 连续两次热重载同一函数    A06: f06()=1 → A06: f06()=2
-    A07 新增独立函数    A07: fNew07: 符号缺失（typeof=undefined… → A07: fNew07()=42
-    A08 删除已有函数    A08: fOld08()=7 → A08: fOld08: 符号缺失（typeof=undefined…
-    A09 新增函数后调用    A09: fNew09: 符号缺失（typeof=undefined… → A09: fNew09()=99
-    A10 删除函数后调用    A10: fOld10()=13 → A10: fOld10: 符号缺失（typeof=undefined…
-    A11 全局变量初始值修改    A11: count=0 → A11: count=100
-    A12 全局变量当前值保留    A12: count=50 → A12: count=100
-    A13 新增全局变量    A13: newVar13: 符号缺失（typeof=undefined… → A13: newVar13=42
-    A14 模块顶层语句修改    A14: 顶层输出 "v1" → A14: 顶层输出 "v2"
+覆盖测试点（共 8 个）：
+    N01 函数体修改    N01: f(3)=3 → N01: f(3)=9
+    N02 局部变量修改    N02: f(3)=4 → N02: f(3)=5
+    N03 表达式修改    N03: f(2,5)=7 → N03: f(2,5)=10
+    N04 新增函数    N04: fN04: 符号缺失（typeof=undefined… → N04: fN04()=88
+    N05 删除函数    N05: fN05()=21 → N05: fN05: 符号缺失（typeof=undefined…
+    N06 新增局部类型    N06: fN06()=无局部类型 → N06: fN06()=局部类型 Point 可创建（x=1）
+    N07 全局变量修改    N07: g=0 → N07: g=10
+    N08 @Builder/@State 修改    N08: @Builder/@State 内容="默认" → N08: @Builder/@State 内容="修改后"
 
 组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
 TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测试点。
@@ -41,8 +36,8 @@ TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测�
     点 row_<编号>_btn → 读 row_<编号>_val
 补丁前后各点一遍，比对补丁前后的语义值（结构性变更 keep 类补丁前后都为 v1）。
 
-用例导航：面板首页只按维度分类（Index），本文件对应维度页 pages/BasicPage，
-首页入口 id nav_basic、维度页页头 id page_basic；不在该页时先点入口再定位行。
+用例导航：面板首页只按维度分类（Index），本文件对应维度页 pages/SpecPage，
+首页入口 id nav_spec、维度页页头 id page_spec；不在该页时先点入口再定位行。
 
 前置条件：
     1. hotreload_test.hap 由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -70,30 +65,24 @@ MARKER_OLD = 'A01: f01()=1'
 MARKER_NEW = 'A01: f01()=2'
 
 
-class TestHotReloadBasicVerify(TestCase):
-    MODULE_KEY = 'A'
-    MODULE_TITLE = '基本功能'
-    UI_SLUG = 'basic'
-    PAGE_NAME = 'BasicPage'
-    FIRST_ROW = 'A01'
-    CASE_IDS = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14']
+class test_hotreload_spec_verify(TestCase):
+    MODULE_KEY = 'N'
+    MODULE_TITLE = '官网规格'
+    UI_SLUG = 'spec'
+    PAGE_NAME = 'SpecPage'
+    FIRST_ROW = 'N01'
+    CASE_IDS = ['N01', 'N02', 'N03', 'N04', 'N05', 'N06', 'N07', 'N08']
     RELOAD_TIMES = 1
     # 每个测试点：(编号, 测试点名, 补丁前语义值, 补丁后语义值)
     CASES = [
-        ('A01', '基本函数体修改', 'A01: f01()=1', 'A01: f01()=2'),
-        ('A02', '函数逻辑修改', 'A02: f02(3)=3', 'A02: f02(3)=6'),
-        ('A03', '局部变量修改', 'A03: f03(3)=3', 'A03: f03(3)=4'),
-        ('A04', '表达式修改', 'A04: f04(2,5)=7', 'A04: f04(2,5)=10'),
-        ('A05', '控制流修改', 'A05: f05(-3)=0', 'A05: f05(-3)=-6'),
-        ('A06', '连续两次热重载同一函数', 'A06: f06()=1', 'A06: f06()=2'),
-        ('A07', '新增独立函数', 'A07: fNew07: 符号缺失（typeof=undefined…', 'A07: fNew07()=42'),
-        ('A08', '删除已有函数', 'A08: fOld08()=7', 'A08: fOld08: 符号缺失（typeof=undefined…'),
-        ('A09', '新增函数后调用', 'A09: fNew09: 符号缺失（typeof=undefined…', 'A09: fNew09()=99'),
-        ('A10', '删除函数后调用', 'A10: fOld10()=13', 'A10: fOld10: 符号缺失（typeof=undefined…'),
-        ('A11', '全局变量初始值修改', 'A11: count=0', 'A11: count=100'),
-        ('A12', '全局变量当前值保留', 'A12: count=50', 'A12: count=100'),
-        ('A13', '新增全局变量', 'A13: newVar13: 符号缺失（typeof=undefined…', 'A13: newVar13=42'),
-        ('A14', '模块顶层语句修改', 'A14: 顶层输出 "v1"', 'A14: 顶层输出 "v2"'),
+        ('N01', '函数体修改', 'N01: f(3)=3', 'N01: f(3)=9'),
+        ('N02', '局部变量修改', 'N02: f(3)=4', 'N02: f(3)=5'),
+        ('N03', '表达式修改', 'N03: f(2,5)=7', 'N03: f(2,5)=10'),
+        ('N04', '新增函数', 'N04: fN04: 符号缺失（typeof=undefined…', 'N04: fN04()=88'),
+        ('N05', '删除函数', 'N05: fN05()=21', 'N05: fN05: 符号缺失（typeof=undefined…'),
+        ('N06', '新增局部类型', 'N06: fN06()=无局部类型', 'N06: fN06()=局部类型 Point 可创建（x=1）'),
+        ('N07', '全局变量修改', 'N07: g=0', 'N07: g=10'),
+        ('N08', '@Builder/@State 修改', 'N08: @Builder/@State 内容="默认"', 'N08: @Builder/@State 内容="修改后"'),
     ]
 
     def __init__(self, controllers):

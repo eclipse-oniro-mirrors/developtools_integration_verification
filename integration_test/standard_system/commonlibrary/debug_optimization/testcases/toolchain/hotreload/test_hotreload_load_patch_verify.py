@@ -12,11 +12,12 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 文件名沿用本仓用例 TestXxxVerify.py 的既有命名（测试框架要求文件名与类名一致），
-# 模块名因此不是 snake_case，须在模块文档字符串之前显式关闭该命名检查。
+# 用例文件名遵循 snake_case（test_<维度>_verify.py）。xdevice 按文件名 import 模块、
+# 再按同名取类（devicetest/utils/util.py 的 import_from_file 用 getattr(module, 文件名)），
+# 因此类名只能与文件名同名、同为小写，须在模块文档字符串之前显式关闭该命名检查。
 # pylint: disable=invalid-name
 
-"""TestHotReloadLoadPatchVerify —— 维度「LoadPatch 流程」热重载验证（一个 module 一个测试文件）
+"""test_hotreload_load_patch_verify —— 维度「LoadPatch 流程」热重载验证（一个 module 一个测试文件）
 
 覆盖测试点（共 12 个）：
     H01 LoadPatch 基本流程    bm quickfix -a -f patch.hqf -d → 补丁加载成功并替换方法
@@ -81,7 +82,7 @@ MARKER_OLD = 'A01: f01()=1'
 MARKER_NEW = 'A01: f01()=2'
 
 
-class TestHotReloadLoadPatchVerify(TestCase):
+class test_hotreload_load_patch_verify(TestCase):
     MODULE_KEY = 'H'
     MODULE_TITLE = 'LoadPatch 流程'
     UI_SLUG = 'basic'

@@ -12,26 +12,28 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-# 文件名沿用本仓用例 TestXxxVerify.py 的既有命名（测试框架要求文件名与类名一致），
-# 模块名因此不是 snake_case，须在模块文档字符串之前显式关闭该命名检查。
+# 用例文件名遵循 snake_case（test_<维度>_verify.py）。xdevice 按文件名 import 模块、
+# 再按同名取类（devicetest/utils/util.py 的 import_from_file 用 getattr(module, 文件名)），
+# 因此类名只能与文件名同名、同为小写，须在模块文档字符串之前显式关闭该命名检查。
 # pylint: disable=invalid-name
 
-"""TestHotReloadUiStateVerify —— 维度「页面UI与状态」热重载验证（一个 module 一个测试文件）
+"""test_hotreload_basic_verify —— 维度「基本功能」热重载验证（一个 module 一个测试文件）
 
-覆盖测试点（共 13 个）：
-    D01 @State 修改    D01: 状态 count=0 → D01: 状态 count=100
-    D02 @Builder 修改    D02: Text("v1") → D02: Text("v2")
-    D03 @Extend 修改    D03: fontSize=16 → D03: fontSize=22
-    D04 @Prop 修改    D04: Prop value="a" → D04: Prop value="b"
-    D05 @Link 修改    D05: Link 值=1 → D05: Link 值=2
-    D06 @Watch 修改    D06: Watch 回调: 0→1 → D06: Watch 回调: 0→2
-    D07 @Provide/@Consume 修改    D07: Consume 收到=0 → D07: Consume 收到=100
-    D08 @Component 参数修改    D08: decoration 圆角=0 → D08: decoration 圆角=8
-    D09 backgroundColor 修改    D09: #FFFF0000 → D09: #FF008000
-    D10 Text 内容修改    D10: Text 内容 "Click Me" → D10: Text 内容 "Click Me v2"
-    D11 已访问页面热重载    D11: Page2 标题 "v1" → D11: Page2 标题 "v2"
-    D13 未访问页面热重载    D13: Page3 内容 "v1" → D13: Page3 内容 "v2"
-    D14 页面结构修改    D14: 页面结构: 单 @Component → D14: 页面结构: 双 @Component
+覆盖测试点（共 14 个）：
+    A01 基本函数体修改    A01: f01()=1 → A01: f01()=2
+    A02 函数逻辑修改    A02: f02(3)=3 → A02: f02(3)=6
+    A03 局部变量修改    A03: f03(3)=3 → A03: f03(3)=4
+    A04 表达式修改    A04: f04(2,5)=7 → A04: f04(2,5)=10
+    A05 控制流修改    A05: f05(-3)=0 → A05: f05(-3)=-6
+    A06 连续两次热重载同一函数    A06: f06()=1 → A06: f06()=2
+    A07 新增独立函数    A07: fNew07: 符号缺失（typeof=undefined… → A07: fNew07()=42
+    A08 删除已有函数    A08: fOld08()=7 → A08: fOld08: 符号缺失（typeof=undefined…
+    A09 新增函数后调用    A09: fNew09: 符号缺失（typeof=undefined… → A09: fNew09()=99
+    A10 删除函数后调用    A10: fOld10()=13 → A10: fOld10: 符号缺失（typeof=undefined…
+    A11 全局变量初始值修改    A11: count=0 → A11: count=100
+    A12 全局变量当前值保留    A12: count=50 → A12: count=100
+    A13 新增全局变量    A13: newVar13: 符号缺失（typeof=undefined… → A13: newVar13=42
+    A14 模块顶层语句修改    A14: 顶层输出 "v1" → A14: 顶层输出 "v2"
 
 组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
 TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测试点。
@@ -40,8 +42,8 @@ TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测�
     点 row_<编号>_btn → 读 row_<编号>_val
 补丁前后各点一遍，比对补丁前后的语义值（结构性变更 keep 类补丁前后都为 v1）。
 
-用例导航：面板首页只按维度分类（Index），本文件对应维度页 pages/UiStatePage，
-首页入口 id nav_ui、维度页页头 id page_ui；不在该页时先点入口再定位行。
+用例导航：面板首页只按维度分类（Index），本文件对应维度页 pages/BasicPage，
+首页入口 id nav_basic、维度页页头 id page_basic；不在该页时先点入口再定位行。
 
 前置条件：
     1. hotreload_test.hap 由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -69,29 +71,30 @@ MARKER_OLD = 'A01: f01()=1'
 MARKER_NEW = 'A01: f01()=2'
 
 
-class TestHotReloadUiStateVerify(TestCase):
-    MODULE_KEY = 'D'
-    MODULE_TITLE = '页面UI与状态'
-    UI_SLUG = 'ui'
-    PAGE_NAME = 'UiStatePage'
-    FIRST_ROW = 'D01'
-    CASE_IDS = ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'D11', 'D13', 'D14']
+class test_hotreload_basic_verify(TestCase):
+    MODULE_KEY = 'A'
+    MODULE_TITLE = '基本功能'
+    UI_SLUG = 'basic'
+    PAGE_NAME = 'BasicPage'
+    FIRST_ROW = 'A01'
+    CASE_IDS = ['A01', 'A02', 'A03', 'A04', 'A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11', 'A12', 'A13', 'A14']
     RELOAD_TIMES = 1
     # 每个测试点：(编号, 测试点名, 补丁前语义值, 补丁后语义值)
     CASES = [
-        ('D01', '@State 修改', 'D01: 状态 count=0', 'D01: 状态 count=100'),
-        ('D02', '@Builder 修改', 'D02: Text("v1")', 'D02: Text("v2")'),
-        ('D03', '@Extend 修改', 'D03: fontSize=16', 'D03: fontSize=22'),
-        ('D04', '@Prop 修改', 'D04: Prop value="a"', 'D04: Prop value="b"'),
-        ('D05', '@Link 修改', 'D05: Link 值=1', 'D05: Link 值=2'),
-        ('D06', '@Watch 修改', 'D06: Watch 回调: 0→1', 'D06: Watch 回调: 0→2'),
-        ('D07', '@Provide/@Consume 修改', 'D07: Consume 收到=0', 'D07: Consume 收到=100'),
-        ('D08', '@Component 参数修改', 'D08: decoration 圆角=0', 'D08: decoration 圆角=8'),
-        ('D09', 'backgroundColor 修改', 'D09: #FFFF0000', 'D09: #FF008000'),
-        ('D10', 'Text 内容修改', 'D10: Text 内容 "Click Me"', 'D10: Text 内容 "Click Me v2"'),
-        ('D11', '已访问页面热重载', 'D11: Page2 标题 "v1"', 'D11: Page2 标题 "v2"'),
-        ('D13', '未访问页面热重载', 'D13: Page3 内容 "v1"', 'D13: Page3 内容 "v2"'),
-        ('D14', '页面结构修改', 'D14: 页面结构: 单 @Component', 'D14: 页面结构: 双 @Component'),
+        ('A01', '基本函数体修改', 'A01: f01()=1', 'A01: f01()=2'),
+        ('A02', '函数逻辑修改', 'A02: f02(3)=3', 'A02: f02(3)=6'),
+        ('A03', '局部变量修改', 'A03: f03(3)=3', 'A03: f03(3)=4'),
+        ('A04', '表达式修改', 'A04: f04(2,5)=7', 'A04: f04(2,5)=10'),
+        ('A05', '控制流修改', 'A05: f05(-3)=0', 'A05: f05(-3)=-6'),
+        ('A06', '连续两次热重载同一函数', 'A06: f06()=1', 'A06: f06()=2'),
+        ('A07', '新增独立函数', 'A07: fNew07: 符号缺失（typeof=undefined…', 'A07: fNew07()=42'),
+        ('A08', '删除已有函数', 'A08: fOld08()=7', 'A08: fOld08: 符号缺失（typeof=undefined…'),
+        ('A09', '新增函数后调用', 'A09: fNew09: 符号缺失（typeof=undefined…', 'A09: fNew09()=99'),
+        ('A10', '删除函数后调用', 'A10: fOld10()=13', 'A10: fOld10: 符号缺失（typeof=undefined…'),
+        ('A11', '全局变量初始值修改', 'A11: count=0', 'A11: count=100'),
+        ('A12', '全局变量当前值保留', 'A12: count=50', 'A12: count=100'),
+        ('A13', '新增全局变量', 'A13: newVar13: 符号缺失（typeof=undefined…', 'A13: newVar13=42'),
+        ('A14', '模块顶层语句修改', 'A14: 顶层输出 "v1"', 'A14: 顶层输出 "v2"'),
     ]
 
     def __init__(self, controllers):

@@ -151,13 +151,13 @@ E/H/J 这 21 个点考察的是「补丁之外的流程动作」（打包组合�
 
 | 维度 | 用例文件 | 覆盖测试点 | 面板维度页 |
 |---|---|---|---|
-| 基本功能 | `TestHotReloadBasicVerify.py/.json` | A01–A14（14） | `page_basic` |
-| 类修改 | `TestHotReloadClassVerify.py/.json` | C01–C12（12） | `page_class` |
-| 页面UI与状态 | `TestHotReloadUiStateVerify.py/.json` | D01–D14 缺 D12（13） | `page_ui` |
-| 官网规格 | `TestHotReloadSpecVerify.py/.json` | N01–N08（8） | `page_spec` |
-| 跨模块与 import | `TestHotReloadCrossModuleVerify.py/.json` | E03/E04/E09/E10（4） | `page_basic`（无独立行，观测 A01） |
-| LoadPatch 流程 | `TestHotReloadLoadPatchVerify.py/.json` | H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14（12） | `page_basic`（无独立行，观测 A01） |
-| 错误处理 | `TestHotReloadErrorVerify.py/.json` | J01/J02/J03/J04/J07（5） | `page_basic`（无独立行，观测 A01） |
+| 基本功能 | `test_hotreload_basic_verify.py/.json` | A01–A14（14） | `page_basic` |
+| 类修改 | `test_hotreload_class_verify.py/.json` | C01–C12（12） | `page_class` |
+| 页面UI与状态 | `test_hotreload_ui_state_verify.py/.json` | D01–D14 缺 D12（13） | `page_ui` |
+| 官网规格 | `test_hotreload_spec_verify.py/.json` | N01–N08（8） | `page_spec` |
+| 跨模块与 import | `test_hotreload_cross_module_verify.py/.json` | E03/E04/E09/E10（4） | `page_basic`（无独立行，观测 A01） |
+| LoadPatch 流程 | `test_hotreload_load_patch_verify.py/.json` | H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14（12） | `page_basic`（无独立行，观测 A01） |
+| 错误处理 | `test_hotreload_error_verify.py/.json` | J01/J02/J03/J04/J07（5） | `page_basic`（无独立行，观测 A01） |
 
 单个测试点在文件里是一条 `Step('<编号> <测试点名>｜<阶段>：期望「…」')`，失败时日志直接给到编号与阶段；
 `row` 类维度（基本功能/类修改/页面UI与状态/官网规格）的期望值集中在类常量 `CASES` 里，与 `patch_table.ROWS` 一一对应。
@@ -306,13 +306,13 @@ resource/project/HotreloadTestDemo/
 └── patch_src/check_hqf.py                           校验补丁是否覆盖全部 6 份被测源码
 
 testcases/toolchain/hotreload/          （平铺，无子目录）
-├── TestHotReloadBasicVerify.py/.json      基本功能 14 个测试点
-├── TestHotReloadClassVerify.py/.json      类修改 12 个
-├── TestHotReloadUiStateVerify.py/.json    页面UI与状态 13 个
-├── TestHotReloadSpecVerify.py/.json       官网规格 8 个
-├── TestHotReloadCrossModuleVerify.py/.json 跨模块与 import 4 个
-├── TestHotReloadLoadPatchVerify.py/.json  LoadPatch 流程 12 个
-├── TestHotReloadErrorVerify.py/.json      错误处理 5 个
+├── test_hotreload_basic_verify.py/.json      基本功能 14 个测试点
+├── test_hotreload_class_verify.py/.json      类修改 12 个
+├── test_hotreload_ui_state_verify.py/.json    页面UI与状态 13 个
+├── test_hotreload_spec_verify.py/.json       官网规格 8 个
+├── test_hotreload_cross_module_verify.py/.json 跨模块与 import 4 个
+├── test_hotreload_load_patch_verify.py/.json  LoadPatch 流程 12 个
+├── test_hotreload_error_verify.py/.json      错误处理 5 个
 └── （合计 68 个测试点，7 个文件，无子目录）
 ```
 
@@ -392,7 +392,7 @@ DevEco 的热重载补丁 = `diff(当前源码, IDE 上次构建产物)`，**只
 ```
 
 **这是真实踩过的坑**（2026-11-23）：一次生成的 hqf 只有 91 KB、patch abc 36 KB，`UiProbe.ets` 没进补丁，
-`TestHotReloadUiStateVerify` 在 `D01` 上报 `期望「D01: 状态 count=100」，实际 None`；设备上手工复现是
+`test_hotreload_ui_state_verify` 在 `D01` 上报 `期望「D01: 状态 count=100」，实际 None`；设备上手工复现是
 “补丁后点 D01 仍回 `count=0`”。换成 v1 跑一次 → 切 v2 → Synchronize → 重出补丁后，hqf 152 KB、patch abc 89 KB，
 `check_hqf.py` 报 6/6，全量 **7/7 通过**。
 
@@ -412,16 +412,16 @@ DevEco 的热重载补丁 = `diff(当前源码, IDE 上次构建产物)`，**只
 ```powershell
 cd <仓库根>\debug_optimization
 # 单个维度（一个文件跑完该维度全部测试点）
-python main.py run -l "toolchain/hotreload/TestHotReloadBasicVerify" -sn <sn>
+python main.py run -l "toolchain/hotreload/test_hotreload_basic_verify" -sn <sn>
 # 多个维度
-python main.py run -l "toolchain/hotreload/TestHotReloadClassVerify;toolchain/hotreload/TestHotReloadUiStateVerify" -sn <sn>
+python main.py run -l "toolchain/hotreload/test_hotreload_class_verify;toolchain/hotreload/test_hotreload_ui_state_verify" -sn <sn>
 # 报告：reports/<timestamp>/summary_report.html
 ```
 
 全量 7 个 module 一条命令跑完（顺序即上表顺序）：
 
 ```powershell
-python main.py run -l "toolchain/hotreload/TestHotReloadBasicVerify;toolchain/hotreload/TestHotReloadClassVerify;toolchain/hotreload/TestHotReloadUiStateVerify;toolchain/hotreload/TestHotReloadSpecVerify;toolchain/hotreload/TestHotReloadCrossModuleVerify;toolchain/hotreload/TestHotReloadLoadPatchVerify;toolchain/hotreload/TestHotReloadErrorVerify" -sn <sn>
+python main.py run -l "toolchain/hotreload/test_hotreload_basic_verify;toolchain/hotreload/test_hotreload_class_verify;toolchain/hotreload/test_hotreload_ui_state_verify;toolchain/hotreload/test_hotreload_spec_verify;toolchain/hotreload/test_hotreload_cross_module_verify;toolchain/hotreload/test_hotreload_load_patch_verify;toolchain/hotreload/test_hotreload_error_verify" -sn <sn>
 ```
 
 同一份命令与用例清单也由 `_gen_hotreload_cases.py` 刷到仓库根的 `hotreload_run_l_cmd.txt` / `hotreload_cases.txt`。
@@ -434,7 +434,7 @@ python main.py run -l "toolchain/hotreload/TestHotReloadBasicVerify;toolchain/ho
 - `C09`（类继承）、`C10`（接口实现）：修改类结构会被编译侧 `ClassStructureChanged` 拒绝，主补丁不改这两行，
   用例只校验“补丁前后都为 v1 + 进程存活”。
 - `H05/H09/H10/H12/H14`：仓库只有 `bm quickfix` 一条加载 CLI 入口，没有独立的 UnloadPatch/内存缓冲/按需加载入口，
-  这 5 个测试点在 `TestHotReloadLoadPatchVerify` 里按“进程存活 + 面板仍可读”的记录性断言校验（日志带 DEVICE-NOTE 语义）。
+  这 5 个测试点在 `test_hotreload_load_patch_verify` 里按“进程存活 + 面板仍可读”的记录性断言校验（日志带 DEVICE-NOTE 语义）。
 - `H02`（重复加载）：连续加载两次是真实可触发的——CLI 返回 `apply quickfix failed with error: Deploy hqf failed.`，
   hilog 里能拿到 BMS 真实错误码 `errcode 8520722`（`qhf version code <当前补丁版本> should be greater than the original <同一版本>`），
   用例同时断言返回串与 hilog 错误码。
