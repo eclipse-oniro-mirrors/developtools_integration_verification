@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -49,7 +49,6 @@ class TestHotReloadA03Verify(TestCase):
     NEW_TEXT = 'A03: f03(3)=4'
     MODE = 'replace'
     RELOAD_TIMES = 1
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -64,23 +63,6 @@ class TestHotReloadA03Verify(TestCase):
             'hqf_local_path': '',
             'hqf_remote_path': '',
         }
-
-    # ------------------------------------------------------------------ 基础设施
-
-    def _resolve_hqf(self):
-        """主补丁走 resource/hqf/HotreloadTestDemo.hqf，其余变体走 resource/hqf/patches/<variant>.hqf"""
-        if self.PATCH_VARIANT == 'main':
-            local = resource_path / 'hqf' / 'HotreloadTestDemo.hqf'
-        else:
-            local = resource_path / 'hqf' / 'patches' / ('%s.hqf' % self.PATCH_VARIANT)
-        if not local.is_file():
-            raise AssertionError(
-                '缺少补丁文件 %s。生成方式（在 debug_optimization 根目录执行）：'
-                'python resource/project/HotreloadTestDemo/patch_src/apply_patch.py -> DevEco Studio 触发 Hot Reload '
-                '-> python resource/project/HotreloadTestDemo/make_assets.py --no-build 归档' % local)
-        self.config['hqf_local_path'] = str(local)
-        self.config['hqf_remote_path'] = '/data/%s' % local.name
-
     def setup(self):
         Step('1.安装应用')
         if not Path(self.config['hap_path']).is_file():
@@ -97,42 +79,11 @@ class TestHotReloadA03Verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         Step('4.等待应用UI加载完成')
         time.sleep(3)
-
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
-
-    # ------------------------------------------------------------------ 断言封装
-    def _text_visible(self, text):
-        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
-
-    def _assert_text(self, text, present, label):
-        visible = self._text_visible(text)
-        if visible != present:
-            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
-        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
-
-    def _assert_pid_alive(self, label):
-        pid = self.common_utils.get_pid(self.config['bundle_name'])
-        self.common_utils.assert_equal(pid != 0, True)
-        self.driver.log_info('%s: pid=%s' % (label, pid))
-        return pid
-
-    def _hot_reload(self):
-        self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
-        self.common_utils.hot_reload(self.config['hqf_remote_path'])
-        time.sleep(2)
-
-    def _click_row(self):
-        if not self.ROW_ID:
-            return
-        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
-        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
-        time.sleep(1)
-
-    # ------------------------------------------------------------------ 用例主体
     def process(self):
         pid_before = self._assert_pid_alive('before reload')
 
@@ -185,3 +136,38 @@ class TestHotReloadA03Verify(TestCase):
         self._assert_text(self.OLD_TEXT, False, 'after reload old gone')
 
         self.driver.log_info('热重载用例通过：%s %s' % (self.CASE_ID, self.CASE_TITLE))
+    def _assert_pid_alive(self, label):
+        pid = self.common_utils.get_pid(self.config['bundle_name'])
+        self.common_utils.assert_equal(pid != 0, True)
+        self.driver.log_info('%s: pid=%s' % (label, pid))
+        return pid
+    def _assert_text(self, text, present, label):
+        visible = self._text_visible(text)
+        if visible != present:
+            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
+        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
+    def _click_row(self):
+        if not self.ROW_ID:
+            return
+        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
+        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
+        time.sleep(1)
+    def _hot_reload(self):
+        self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
+        self.common_utils.hot_reload(self.config['hqf_remote_path'])
+        time.sleep(2)
+    def _resolve_hqf(self):
+        """主补丁走 resource/hqf/HotreloadTestDemo.hqf，其余变体走 resource/hqf/patches/<variant>.hqf"""
+        if self.PATCH_VARIANT == 'main':
+            local = resource_path / 'hqf' / 'HotreloadTestDemo.hqf'
+        else:
+            local = resource_path / 'hqf' / 'patches' / ('%s.hqf' % self.PATCH_VARIANT)
+        if not local.is_file():
+            raise AssertionError(
+                '缺少补丁文件 %s。生成方式（在 debug_optimization 根目录执行）：'
+                'python resource/project/HotreloadTestDemo/patch_src/apply_patch.py -> DevEco Studio 触发 Hot Reload '
+                '-> python resource/project/HotreloadTestDemo/make_assets.py --no-build 归档' % local)
+        self.config['hqf_local_path'] = str(local)
+        self.config['hqf_remote_path'] = '/data/%s' % local.name
+    def _text_visible(self, text):
+        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None

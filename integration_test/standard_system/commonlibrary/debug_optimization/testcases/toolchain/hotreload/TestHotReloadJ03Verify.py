@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -49,7 +49,6 @@ class TestHotReloadJ03Verify(TestCase):
     NEW_TEXT = 'A01: f01()=2'
     MODE = 'reject_no_base'
     RELOAD_TIMES = 1
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -64,9 +63,42 @@ class TestHotReloadJ03Verify(TestCase):
             'hqf_local_path': '',
             'hqf_remote_path': '',
         }
+    def setup(self):
+        Step('1.安装应用')
+        if not Path(self.config['hap_path']).is_file():
+            raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
+        self.driver.install_app(self.config['hap_path'], '-r')
+        self._resolve_hqf()
+        Step('2.不启动应用：base ABC 未执行，用于构造 FILE_NOT_EXECUTED')
+        time.sleep(1)
+    def teardown(self):
+        Step('9.关闭应用')
+        self.driver.stop_app(self.config['bundle_name'])
+        Step('10.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
+    def process(self):
+        Step('5.应用未启动（base 未执行），直接尝试加载补丁')
 
-    # ------------------------------------------------------------------ 基础设施
-
+        self._run_reject_no_base()
+    def _assert_pid_alive(self, label):
+        pid = self.common_utils.get_pid(self.config['bundle_name'])
+        self.common_utils.assert_equal(pid != 0, True)
+        self.driver.log_info('%s: pid=%s' % (label, pid))
+        return pid
+    def _assert_text(self, text, present, label):
+        visible = self._text_visible(text)
+        if visible != present:
+            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
+        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
+    def _click_row(self):
+        if not self.ROW_ID:
+            return
+        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
+        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
+        time.sleep(1)
+    def _load_patch(self):
+        cmd = 'bm quickfix -a -f %s -d' % self.config['hqf_remote_path']
+        return self.driver.shell(cmd).strip()
     def _resolve_hqf(self):
         """拒绝类用例：只有 no_file 不需要真实补丁，其余仍用主补丁做前置/对照"""
         if self.MODE == 'reject_no_file':
@@ -78,50 +110,33 @@ class TestHotReloadJ03Verify(TestCase):
             raise AssertionError('缺少补丁文件 %s，请先归档 hqf' % local)
         self.config['hqf_local_path'] = str(local)
         self.config['hqf_remote_path'] = '/data/%s' % local.name
-
-    def setup(self):
-        Step('1.安装应用')
-        if not Path(self.config['hap_path']).is_file():
-            raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
-        self.driver.install_app(self.config['hap_path'], '-r')
-        self._resolve_hqf()
-        Step('2.不启动应用：base ABC 未执行，用于构造 FILE_NOT_EXECUTED')
+    def _run_reject_no_base(self):
+        Step('6.应用未启动（base 文件未执行）时直接加载补丁：应被拒绝')
         time.sleep(1)
+        result = self._load_patch()
+        self.driver.log_info(result)
+        if result == 'apply quickfix succeed.':
+            raise AssertionError('load before app start should be rejected (FILE_NOT_EXECUTED)')
 
-    def teardown(self):
-        Step('9.关闭应用')
-        self.driver.stop_app(self.config['bundle_name'])
-        Step('10.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])
+        Step('7.启动应用，确认未受影响')
+        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
+        time.sleep(3)
+        self.common_utils.assert_equal(self._assert_pid_alive('after start') != 0, True)
+        self._assert_text(self.OLD_TEXT, True, 'after reject no base')
+        self.driver.log_info('错误处理用例通过：base 未执行时加载被拒绝（%s）' % self.CASE_ID)
+    def _run_reject_no_file(self):
+        Step('6.加载不存在的补丁文件：应被 FILE_NOT_FOUND 拒绝')
+        missing = '/data/not_exist_%s.hqf' % self.CASE_ID.lower()
+        cmd = 'bm quickfix -a -f %s -d' % missing
+        result = self.driver.shell(cmd).strip()
+        self.driver.log_info(result)
+        if result == 'apply quickfix succeed.':
+            raise AssertionError('load missing file should be rejected (FILE_NOT_FOUND)')
 
-    # ------------------------------------------------------------------ 断言封装
-    def _text_visible(self, text):
-        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
-
-    def _assert_text(self, text, present, label):
-        visible = self._text_visible(text)
-        if visible != present:
-            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
-        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
-
-    def _assert_pid_alive(self, label):
-        pid = self.common_utils.get_pid(self.config['bundle_name'])
-        self.common_utils.assert_equal(pid != 0, True)
-        self.driver.log_info('%s: pid=%s' % (label, pid))
-        return pid
-
-    def _click_row(self):
-        if not self.ROW_ID:
-            return
-        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
-        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
-        time.sleep(1)
-
-    # ------------------------------------------------------------------ 拒绝语义
-    def _load_patch(self):
-        cmd = 'bm quickfix -a -f %s -d' % self.config['hqf_remote_path']
-        return self.driver.shell(cmd).strip()
-
+        Step('7.拒绝后应用仍存活，语义值未变')
+        self.common_utils.assert_equal(self._assert_pid_alive('after reject no file') != 0, True)
+        self._assert_text(self.OLD_TEXT, True, 'after reject no file')
+        self.driver.log_info('错误处理用例通过：缺文件加载被拒绝（%s）' % self.CASE_ID)
     def _run_reject_repeat(self):
         Step('6.第一次加载补丁：应成功')
         self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
@@ -141,37 +156,5 @@ class TestHotReloadJ03Verify(TestCase):
         self._click_row()
         self._assert_text(self.NEW_TEXT, True, 'after reject keep patched value')
         self.driver.log_info('错误处理用例通过：重复加载被拒绝（%s）' % self.CASE_ID)
-
-    def _run_reject_no_base(self):
-        Step('6.应用未启动（base 文件未执行）时直接加载补丁：应被拒绝')
-        time.sleep(1)
-        result = self._load_patch()
-        self.driver.log_info(result)
-        if result == 'apply quickfix succeed.':
-            raise AssertionError('load before app start should be rejected (FILE_NOT_EXECUTED)')
-
-        Step('7.启动应用，确认未受影响')
-        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
-        time.sleep(3)
-        self.common_utils.assert_equal(self._assert_pid_alive('after start') != 0, True)
-        self._assert_text(self.OLD_TEXT, True, 'after reject no base')
-        self.driver.log_info('错误处理用例通过：base 未执行时加载被拒绝（%s）' % self.CASE_ID)
-
-    def _run_reject_no_file(self):
-        Step('6.加载不存在的补丁文件：应被 FILE_NOT_FOUND 拒绝')
-        missing = '/data/not_exist_%s.hqf' % self.CASE_ID.lower()
-        cmd = 'bm quickfix -a -f %s -d' % missing
-        result = self.driver.shell(cmd).strip()
-        self.driver.log_info(result)
-        if result == 'apply quickfix succeed.':
-            raise AssertionError('load missing file should be rejected (FILE_NOT_FOUND)')
-
-        Step('7.拒绝后应用仍存活，语义值未变')
-        self.common_utils.assert_equal(self._assert_pid_alive('after reject no file') != 0, True)
-        self._assert_text(self.OLD_TEXT, True, 'after reject no file')
-        self.driver.log_info('错误处理用例通过：缺文件加载被拒绝（%s）' % self.CASE_ID)
-
-    def process(self):
-        Step('5.应用未启动（base 未执行），直接尝试加载补丁')
-
-        self._run_reject_no_base()
+    def _text_visible(self, text):
+        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
