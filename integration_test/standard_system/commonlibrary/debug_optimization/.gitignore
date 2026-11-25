@@ -1,2 +1,18 @@
-# Prebuilt HAP — build locally; do not commit (OAT / binary policy).
-resource/hap/*.hap
+# Python
+__pycache__/
+*.pyc
+
+# Demo build artifacts
+resource/project/*/entry/build/
+resource/project/*/.hvigor/
+resource/project/*/.idea/
+
+# Quickfix local artifacts
+resource/hqf/HotreloadTestDemo.hqf
+resource/hqf/HotreloadTestDemo.hqf.meta.json
+resource/hqf/patches/*.hqf
+resource/hqf/_legacy/
+
+# Local-only: synced from arkcompiler for reference / install — not for MR (SUBMIT_SCOPE.md)
+resource/md/
+resource/hap/

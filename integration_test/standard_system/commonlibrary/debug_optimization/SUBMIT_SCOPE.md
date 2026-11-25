@@ -1,0 +1,17 @@
+# debug_optimization 提交范围（integration 仓）
+
+自上游 `arkcompiler/debug_optimization` 同步 **`testcases/`**、**`resource/`**（`skills/integration-verify-sync/integration_verify_sync.py`）。
+
+## 不提交（仅本地对照 / 设备安装）
+
+| 路径 | 说明 |
+|------|------|
+| `resource/md/` | 完整测试设计 md（11/12/13/15 等），**不进 MR** |
+| `resource/hap/` | 预编译 HAP，本地构建或拷贝，**不进 MR**（见 `.gitignore`） |
+
+## 可提交
+
+- `testcases/**`（toolchain 用例与 json、元数据 md）
+- `resource/project/**`、`resource/hqf/**` 等（**不含**上表目录）
+
+与上游 `testcases/toolchain/XDEVICE_NAMING.md` 中 CodeCheck 范围说明一致。
