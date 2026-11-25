@@ -17,8 +17,8 @@ limitations under the License.
 TC-NJ-02: JSON.parse SyntaxError → jscrash
 """
 
-import sys
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -44,7 +44,6 @@ class TestNJJsonParseVerify(TestCase):
             'button_text': 'JSON.parse错误',
             'expected_function': 'parseInvalidJson',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -52,7 +51,16 @@ class TestNJJsonParseVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_nj_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])
@@ -64,14 +72,3 @@ class TestNJJsonParseVerify(TestCase):
         if self.config['expected_function'] not in content:
             raise AssertionError(f'Missing {self.config["expected_function"]} in stack')
         self.driver.log_info('TC-NJ-02 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

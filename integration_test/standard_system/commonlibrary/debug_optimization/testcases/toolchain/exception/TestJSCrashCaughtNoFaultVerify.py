@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -29,7 +30,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestJSCrashCaughtNoFaultVerify(TestCase):
     """TC-JS-10: try-catch 捕获后不产生 jscrash"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -41,7 +41,6 @@ class TestJSCrashCaughtNoFaultVerify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'button_text': 'catch不crash',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -52,7 +51,9 @@ class TestJSCrashCaughtNoFaultVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        self.driver.stop_app(self.config['bundle_name'])
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('进入 JSCrash 专项页并点击 catch 场景')
         self.ui_utils.open_jscrash_panel()
@@ -66,7 +67,3 @@ class TestJSCrashCaughtNoFaultVerify(TestCase):
         if self.common_utils.has_faultlog('jscrash', self.config['bundle_name']):
             raise AssertionError('jscrash faultlog should not be created for caught exception')
         self.driver.log_info('TC-JS-10 passed')
-
-    def teardown(self):
-        self.driver.stop_app(self.config['bundle_name'])
-        self.driver.uninstall_app(self.config['bundle_name'])

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -33,7 +34,6 @@ class TestJSCrashStackVerify(TestCase):
     : "未捕获异常" → scenarioUncaughtException() throw Error → JSCrash → faultlog
     验证: faultlog; StacktracescenarioUncaughtException; >0(SourceMap)
     """
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -48,7 +48,6 @@ class TestJSCrashStackVerify(TestCase):
             'expected_error_msg': 'uncaught test exception',
             'expected_function': 'scenarioUncaughtException',
         }
-
     def setup(self):
         Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -64,7 +63,14 @@ class TestJSCrashStackVerify(TestCase):
         time.sleep(3)
         Step('5.清除历史faultlog')
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        Step('16.关闭应用(进程可能已crash)')
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            self.driver.log_info('App process already terminated by crash')
+        Step('17.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         _ = self.config['pid']
 
@@ -126,12 +132,3 @@ class TestJSCrashStackVerify(TestCase):
             raise AssertionError('Expected CrashType JS in faultlog')
 
         self.driver.log_info('JSCrash异常回栈验证全部通过')
-
-    def teardown(self):
-        Step('16.关闭应用(进程可能已crash)')
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            self.driver.log_info('App process already terminated by crash')
-        Step('17.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])

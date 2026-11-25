@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -29,7 +30,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestJSCrashCustomErrorVerify(TestCase):
     """TC-JS-05: 未捕获自定义异常类 → jscrash"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -43,7 +43,6 @@ class TestJSCrashCustomErrorVerify(TestCase):
             'expected_error_msg': 'custom error message',
             'expected_function': 'scenarioUncaughtCustomError',
         }
-
     def setup(self):
         Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -55,7 +54,12 @@ class TestJSCrashCustomErrorVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('3.进入 JSCrash 专项页并触发自定义异常')
         self.ui_utils.open_jscrash_panel()
@@ -73,10 +77,3 @@ class TestJSCrashCustomErrorVerify(TestCase):
             self.common_utils.extract_section(content, 'Stacktrace')) if f['type'] == 'js']
         self.common_utils.verify_js_frames(js_frames, expected_functions=[self.config['expected_function']])
         self.driver.log_info('TC-JS-05 passed')
-
-    def teardown(self):
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

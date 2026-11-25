@@ -1,11 +1,23 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
-import sys
+
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -19,7 +31,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestCPPCrashAbortVerify(TestCase):
     """TC-CP-02: SIGABRT → cppcrash"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -32,7 +43,6 @@ class TestCPPCrashAbortVerify(TestCase):
             'button_text': 'SIGABRT退出',
             'reason_token': 'SIGABRT',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -40,18 +50,6 @@ class TestCPPCrashAbortVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
-    def process(self):
-        self.ui_utils.open_cppcrash_panel()
-        self.ui_utils.click_button_by_text(self.config['button_text'])
-        time.sleep(1)
-        path = self.common_utils.wait_for_faultlog(
-            'cppcrash', self.config['bundle_name'], timeout_sec=30)
-        content = self.common_utils.read_faultlog(path)
-        if self.config['reason_token'] not in content:
-            raise AssertionError(f'Expected {self.config["reason_token"]} in cppcrash faultlog')
-        self.driver.log_info('TC-CP-02 passed')
-
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -62,3 +60,13 @@ class TestCPPCrashAbortVerify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+    def process(self):
+        self.ui_utils.open_cppcrash_panel()
+        self.ui_utils.click_button_by_text(self.config['button_text'])
+        time.sleep(1)
+        path = self.common_utils.wait_for_faultlog(
+            'cppcrash', self.config['bundle_name'], timeout_sec=30)
+        content = self.common_utils.read_faultlog(path)
+        if self.config['reason_token'] not in content:
+            raise AssertionError(f'Expected {self.config["reason_token"]} in cppcrash faultlog')
+        self.driver.log_info('TC-CP-02 passed')

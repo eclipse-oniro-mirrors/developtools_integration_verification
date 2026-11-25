@@ -1,11 +1,23 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
-import sys
+
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -19,7 +31,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestCPPCrashSegvVerify(TestCase):
     """TC-CP-01: SIGSEGV 空指针 → cppcrash"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -32,7 +43,6 @@ class TestCPPCrashSegvVerify(TestCase):
             'button_text': 'SIGSEGV空指针',
             'reason_token': 'SIGSEGV',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -40,7 +50,16 @@ class TestCPPCrashSegvVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_cppcrash_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])
@@ -55,14 +74,3 @@ class TestCPPCrashSegvVerify(TestCase):
         if not native.strip() and '#00 pc' not in content:
             raise AssertionError('Expected NativeStack or pc lines in cppcrash faultlog')
         self.driver.log_info('TC-CP-01 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

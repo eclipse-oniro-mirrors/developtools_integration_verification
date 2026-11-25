@@ -1,12 +1,23 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
-"""TC-CP-07: AOT 路径 native crash → cppcrash 分类 AOT_CRASH"""
-import sys
+
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -20,6 +31,7 @@ from aot_pipeline import AotPipelineHelper
 
 
 class TestCPPCrashAotClassifyVerify(TestCase):
+    """TC-CP-07: AOT 路径 native crash → cppcrash 分类 AOT_CRASH"""
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
@@ -36,7 +48,6 @@ class TestCPPCrashAotClassifyVerify(TestCase):
             'warmup_button': 'AOT预热',
             'crash_button': 'AOT路径SIGSEGV',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(
@@ -47,7 +58,16 @@ class TestCPPCrashAotClassifyVerify(TestCase):
         Step('AOT 设备侧 profile + bm compile')
         self.aot.prepare_device_aot(self.ui_utils, warmup_clicks=6)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('触发 AOT 热点路径 SIGSEGV')
         self.ui_utils.open_cppcrash_panel()
@@ -68,14 +88,3 @@ class TestCPPCrashAotClassifyVerify(TestCase):
         if '.an' not in content.lower() and 'aot' not in content.lower():
             self.driver.log_info('No explicit .an frame in faultlog; device may use merged stack format')
         self.driver.log_info('TC-CP-07 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

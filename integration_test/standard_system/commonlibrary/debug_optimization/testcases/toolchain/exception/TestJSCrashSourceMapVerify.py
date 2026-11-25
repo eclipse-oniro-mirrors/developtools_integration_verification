@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -29,7 +30,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestJSCrashSourceMapVerify(TestCase):
     """TC-JS-07: jscrash SourceMap 翻译（栈顶 .ets 行号>0）"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -43,7 +43,6 @@ class TestJSCrashSourceMapVerify(TestCase):
             'expected_msg': 'source_map_test',
             'expected_function': 'scenarioSourceMapThrow',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -53,7 +52,12 @@ class TestJSCrashSourceMapVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('进入 JSCrash 专项页并触发 SourceMap 场景')
         self.ui_utils.open_jscrash_panel()
@@ -73,10 +77,3 @@ class TestJSCrashSourceMapVerify(TestCase):
             raise AssertionError(f'Invalid column: {top}')
         self.driver.log_info(f'SourceMap top frame line={top["line"]} column={top["column"]} file={top["file"]}')
         self.driver.log_info('TC-JS-07 passed')
-
-    def teardown(self):
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

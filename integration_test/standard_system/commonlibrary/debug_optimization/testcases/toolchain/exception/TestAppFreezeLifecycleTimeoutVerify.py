@@ -17,8 +17,8 @@ limitations under the License.
 TC-AF-03: onBackground 阻塞 → LIFECYCLE_TIMEOUT appfreeze
 """
 
-import sys
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -43,7 +43,6 @@ class TestAppFreezeLifecycleTimeoutVerify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'button_text': '生命周期阻塞',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -51,7 +50,16 @@ class TestAppFreezeLifecycleTimeoutVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('退后台并标记 onForeground 阻塞，再拉起触发 LIFECYCLE_TIMEOUT')
         self.ui_utils.open_appfreeze_panel()
@@ -84,14 +92,3 @@ class TestAppFreezeLifecycleTimeoutVerify(TestCase):
             self.driver.log_info('TC-AF-03 passed with LIFECYCLE_TIMEOUT')
         else:
             self.driver.log_info('TC-AF-03 passed (THREAD_BLOCK on lifecycle hook, device variant)')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

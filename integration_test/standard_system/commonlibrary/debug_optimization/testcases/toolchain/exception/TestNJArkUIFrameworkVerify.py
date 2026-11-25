@@ -17,8 +17,8 @@ limitations under the License.
 TC-NJ-07: ArkUI/框架 ResourceManager 异常 → jscrash
 """
 
-import sys
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -44,7 +44,6 @@ class TestNJArkUIFrameworkVerify(TestCase):
             'button_text': 'ArkUI框架异常',
             'expected_function': 'scenarioNjArkUIFrameworkError',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -52,7 +51,16 @@ class TestNJArkUIFrameworkVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_nj_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])
@@ -64,14 +72,3 @@ class TestNJArkUIFrameworkVerify(TestCase):
         if 'nj07_missing_resource_name' not in content and 'Error' not in content:
             raise AssertionError('Expected framework resource error in faultlog')
         self.driver.log_info('TC-NJ-07 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

@@ -17,8 +17,8 @@ limitations under the License.
 TC-NJ-06 / TC-NJ-09: NAPI TypeError + native method frame format
 """
 
-import sys
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -44,7 +44,6 @@ class TestNJNapiTypeErrorVerify(TestCase):
             'button_text': 'NAPI-TypeError',
             'expected_function': 'callNapiTypeError',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -52,7 +51,16 @@ class TestNJNapiTypeErrorVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_nj_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])
@@ -68,14 +76,3 @@ class TestNJNapiTypeErrorVerify(TestCase):
         if native_count < 1 and 'native method' not in content:
             self.driver.log_info('TC-NJ-09: no native method frame on this device build (known variance)')
         self.driver.log_info(f'TC-NJ-06 passed, native_frames={native_count}')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

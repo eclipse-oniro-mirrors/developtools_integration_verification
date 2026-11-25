@@ -17,8 +17,8 @@ limitations under the License.
 TC-AF-15: AcquireStack 主线程栈 dump 验证
 """
 
-import sys
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -47,7 +47,6 @@ class TestAppFreezeAcquireStackVerify(TestCase):
             ],
             'chain_symbol': 'freezeHeavyLoop',
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -55,7 +54,16 @@ class TestAppFreezeAcquireStackVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_appfreeze_and_trigger(
             self.config['button_text'], self.common_utils)
@@ -67,14 +75,3 @@ class TestAppFreezeAcquireStackVerify(TestCase):
         if self.config['chain_symbol'] not in content:
             raise AssertionError(f'Missing {self.config["chain_symbol"]} in acquired stack')
         self.driver.log_info('TC-AF-15 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

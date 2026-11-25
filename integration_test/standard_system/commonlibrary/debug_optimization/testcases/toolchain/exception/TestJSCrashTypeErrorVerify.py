@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -32,7 +33,6 @@ class TestJSCrashTypeErrorVerify(TestCase):
     TC-JS-02: 未捕获 TypeError → jscrash 回栈
     「TypeError异常」→ scenarioUncaughtTypeError() → 进程退出 → jscrash faultlog
     """
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -46,7 +46,6 @@ class TestJSCrashTypeErrorVerify(TestCase):
             'expected_error_msg': 'uncaught type error',
             'expected_function': 'scenarioUncaughtTypeError',
         }
-
     def setup(self):
         Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -62,7 +61,14 @@ class TestJSCrashTypeErrorVerify(TestCase):
         time.sleep(3)
         Step('5.清除历史faultlog')
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        Step('16.关闭应用(进程可能已crash)')
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            self.driver.log_info('App process already terminated by crash')
+        Step('17.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('6.点击"TypeError异常"按钮触发crash')
         self.ui_utils.click_button_by_text(self.config['button_text'])
@@ -122,12 +128,3 @@ class TestJSCrashTypeErrorVerify(TestCase):
             raise AssertionError('Expected JS crash (jscrash faultlog) on device')
 
         self.driver.log_info('TC-JS-02 TypeError异常回栈验证通过')
-
-    def teardown(self):
-        Step('16.关闭应用(进程可能已crash)')
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            self.driver.log_info('App process already terminated by crash')
-        Step('17.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])

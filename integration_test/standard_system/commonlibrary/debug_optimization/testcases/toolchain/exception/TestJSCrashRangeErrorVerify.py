@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
@@ -14,8 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 """
-import sys
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -29,7 +30,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestJSCrashRangeErrorVerify(TestCase):
     """TC-JS-03: 未捕获 RangeError → jscrash 回栈"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -43,7 +43,6 @@ class TestJSCrashRangeErrorVerify(TestCase):
             'expected_error_msg': 'uncaught range error',
             'expected_function': 'scenarioUncaughtRangeError',
         }
-
     def setup(self):
         Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -59,7 +58,12 @@ class TestJSCrashRangeErrorVerify(TestCase):
         time.sleep(3)
         Step('5.清除faultlog')
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('6.进入 JSCrash 专项页并点击 RangeError')
         self.ui_utils.open_jscrash_panel()
@@ -81,10 +85,3 @@ class TestJSCrashRangeErrorVerify(TestCase):
         if self.config['expected_function'] not in js_frames[0]['function']:
             raise AssertionError(f'Top frame mismatch: {js_frames[0]}')
         self.driver.log_info('TC-JS-03 passed')
-
-    def teardown(self):
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])

@@ -1,11 +1,23 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
 """
-import sys
+
+
 from pathlib import Path
+import sys
 import time
 
 root_path = Path(__file__).parent.parent.parent.parent
@@ -19,7 +31,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class TestAppFreezeMainStackVerify(TestCase):
     """TC-AF-06: appfreeze 主线程栈含 freeze 调用链"""
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -32,7 +43,6 @@ class TestAppFreezeMainStackVerify(TestCase):
             'button_text': '卡死调用链',
             'chain_funcs': ['freezeHeavyLoop', 'freezeProcessData', 'scenarioFreezeChainEntry'],
         }
-
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -40,7 +50,16 @@ class TestAppFreezeMainStackVerify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
-
+    def teardown(self):
+        try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
+            self.driver.stop_app(self.config['bundle_name'])
+        except Exception:
+            pass
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         self.ui_utils.open_appfreeze_and_trigger(
             self.config['button_text'], self.common_utils)
@@ -56,14 +75,3 @@ class TestAppFreezeMainStackVerify(TestCase):
                 f'Expected freeze chain in stack, found {found}, content sample: {content[:800]!r}')
         self.driver.log_info(f'Found stack symbols: {found}')
         self.driver.log_info('TC-AF-06 passed')
-
-    def teardown(self):
-        try:
-            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
-        except Exception:
-            pass
-        try:
-            self.driver.stop_app(self.config['bundle_name'])
-        except Exception:
-            pass
-        self.driver.uninstall_app(self.config['bundle_name'])
