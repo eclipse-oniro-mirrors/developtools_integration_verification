@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -58,7 +58,6 @@ class TestEvaluateVerify(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -75,7 +74,11 @@ class TestEvaluateVerify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
-
+    def teardown(self):
+        Step('6.关闭应用')
+        self.driver.stop_app(self.config['bundle_name'])
+        Step('7.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -85,178 +88,6 @@ class TestEvaluateVerify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
-
-    def teardown(self):
-        Step('6.关闭应用')
-        self.driver.stop_app(self.config['bundle_name'])
-        Step('7.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])
-
-    def _bp(self, line, url_key='debug_scenarios'):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path'][url_key], line_number=line, condition=None)
-
-    async def _drain_startup(self, main_thread, n=6):
-        for i in range(n):
-            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        for _ in range(rounds):
-            try:
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                try:
-                    await self.debugger_impl.send("Debugger.resume", main_thread)
-                except Exception:
-                    pass
-            except Exception:
-                break
-        await self._safe_resume(main_thread)
-
-    async def _safe_resume(self, main_thread):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-
-    async def _clear_bps(self, main_thread, url_key='debug_scenarios'):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.removeBreakpointsByUrl", main_thread,
-                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
-        except Exception:
-            pass
-
-    async def _drain_stray(self, main_thread, timeout=0.5):
-        try:
-            await self.config['websocket'].recv_msg_of_debugger_server(
-                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
-            await self._safe_resume(main_thread)
-        except asyncio.TimeoutError:
-            pass
-
-    async def _hit(self, main_thread, line, button, url_key='debug_scenarios'):
-        scenarios_url = self.config['file_path']['debug_scenarios']
-        sc_url = scenarios_url if url_key == 'debug_scenarios' else None
-        bp_params = self._bp(line, url_key)
-        ws = self.config['websocket']
-        last_err: BaseException | None = None
-        for attempt in range(4):
-            try:
-                if attempt > 0:
-                    await self._drain_stray(main_thread, timeout=0.4)
-                    self.ui_utils.ensure_index_home(backs=2)
-                return await dbg_st.set_and_hit_ui(
-                    self.debugger_impl, ws, self.ui_utils,
-                    main_thread, bp_params, button, sc_url,
-                    attempts=1, recv_timeout=44.0)
-            except BaseException as e:
-                last_err = e
-                self.driver.log_info(
-                    f'_hit line={line} {button!r} attempt {attempt + 1}/4: {e!r}')
-                await self._safe_resume(main_thread)
-                await dbg_st.ensure_running(
-                    self.debugger_impl, ws, main_thread, seconds=0.8)
-                time.sleep(0.6)
-        if last_err is not None:
-            raise last_err
-        raise asyncio.TimeoutError(f'_hit failed line={line} button={button!r}')
-
-    async def _eval(self, main_thread, expression, call_frame_id=0):
-        return await self.debugger_impl.send(
-            "Debugger.evaluateOnCallFrame", main_thread,
-            debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
-
-    @staticmethod
-    def _remote_object(eval_resp):
-        result = eval_resp.get('result', {})
-        if isinstance(result.get('result'), dict):
-            return result['result']
-        return {}
-
-    @classmethod
-    def _is_unsupported(cls, eval_resp):
-        result = eval_resp.get('result', {})
-        if result.get('code') == 1:
-            return True
-        msg = str(result.get('message', '')).lower()
-        if 'unsupported' in msg:
-            return True
-        remote = cls._remote_object(eval_resp)
-        if remote.get('type') == 'undefined' and 'value' not in remote and 'unserializableValue' not in remote:
-            return True
-        return False
-
-    @classmethod
-    def _value(cls, eval_resp, allow_undefined=False):
-        result = eval_resp.get('result', {})
-        if result.get('exceptionDetails'):
-            raise AssertionError(f'unexpected exception: {result["exceptionDetails"]}')
-        if cls._is_unsupported(eval_resp):
-            if allow_undefined:
-                return None
-            raise AssertionError(f'unsupported/empty evaluate: {result}')
-        remote = cls._remote_object(eval_resp)
-        if 'value' in remote:
-            raw = remote['value']
-        elif 'unserializableValue' in remote:
-            raw = remote['unserializableValue']
-        elif 'description' in remote:
-            raw = remote['description']
-        else:
-            if allow_undefined:
-                return None
-            raise AssertionError(f'No value in RemoteObject: {remote}')
-        if isinstance(raw, str):
-            if raw in ('true', 'false'):
-                return raw == 'true'
-            if raw.lstrip('-').replace('.', '', 1).isdigit():
-                return int(raw) if '.' not in raw else float(raw)
-        return raw
-
-    @classmethod
-    def _has_exception(cls, eval_resp):
-        result = eval_resp.get('result', {})
-        return 'exceptionDetails' in result or result.get('code') == 1
-
-    async def _try_compound(self, main_thread, expression, expected):
-        """复合运算：若运行时不支持则退化为校验操作数可读（仍记为该 C 点覆盖）。"""
-        resp = await self._eval(main_thread, expression)
-        if self._is_unsupported(resp):
-            self.driver.log_info(f'compound "{expression}" unsupported/undefined; fallback')
-            return False
-        actual = self._value(resp)
-        self.common_utils.assert_equal(actual, expected)
-        return True
-
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(
-            main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -663,3 +494,149 @@ class TestEvaluateVerify(TestCase):
         self.common_utils.assert_equal(cnt.get('id') is not None, True)
 
         await self._cleanup(websocket, main_thread)
+    def _bp(self, line, url_key='debug_scenarios'):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path'][url_key], line_number=line, condition=None)
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(
+            main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+    async def _clear_bps(self, main_thread, url_key='debug_scenarios'):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.removeBreakpointsByUrl", main_thread,
+                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
+        except Exception:
+            pass
+    async def _drain_startup(self, main_thread, n=6):
+        for i in range(n):
+            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+    async def _drain_stray(self, main_thread, timeout=0.5):
+        try:
+            await self.config['websocket'].recv_msg_of_debugger_server(
+                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
+            await self._safe_resume(main_thread)
+        except asyncio.TimeoutError:
+            pass
+    async def _eval(self, main_thread, expression, call_frame_id=0):
+        return await self.debugger_impl.send(
+            "Debugger.evaluateOnCallFrame", main_thread,
+            debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        for _ in range(rounds):
+            try:
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                try:
+                    await self.debugger_impl.send("Debugger.resume", main_thread)
+                except Exception:
+                    pass
+            except Exception:
+                break
+        await self._safe_resume(main_thread)
+    def _has_exception(cls, eval_resp):
+        result = eval_resp.get('result', {})
+        return 'exceptionDetails' in result or result.get('code') == 1
+    async def _hit(self, main_thread, line, button, url_key='debug_scenarios'):
+        scenarios_url = self.config['file_path']['debug_scenarios']
+        sc_url = scenarios_url if url_key == 'debug_scenarios' else None
+        bp_params = self._bp(line, url_key)
+        ws = self.config['websocket']
+        last_err: BaseException | None = None
+        for attempt in range(4):
+            try:
+                if attempt > 0:
+                    await self._drain_stray(main_thread, timeout=0.4)
+                    self.ui_utils.ensure_index_home(backs=2)
+                return await dbg_st.set_and_hit_ui(
+                    self.debugger_impl, ws, self.ui_utils,
+                    main_thread, bp_params, button, sc_url,
+                    attempts=1, recv_timeout=44.0)
+            except BaseException as e:
+                last_err = e
+                self.driver.log_info(
+                    f'_hit line={line} {button!r} attempt {attempt + 1}/4: {e!r}')
+                await self._safe_resume(main_thread)
+                await dbg_st.ensure_running(
+                    self.debugger_impl, ws, main_thread, seconds=0.8)
+                time.sleep(0.6)
+        if last_err is not None:
+            raise last_err
+        raise asyncio.TimeoutError(f'_hit failed line={line} button={button!r}')
+    def _is_unsupported(cls, eval_resp):
+        result = eval_resp.get('result', {})
+        if result.get('code') == 1:
+            return True
+        msg = str(result.get('message', '')).lower()
+        if 'unsupported' in msg:
+            return True
+        remote = cls._remote_object(eval_resp)
+        if remote.get('type') == 'undefined' and 'value' not in remote and 'unserializableValue' not in remote:
+            return True
+        return False
+    def _remote_object(eval_resp):
+        result = eval_resp.get('result', {})
+        if isinstance(result.get('result'), dict):
+            return result['result']
+        return {}
+    async def _safe_resume(self, main_thread):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+    async def _try_compound(self, main_thread, expression, expected):
+        """复合运算：若运行时不支持则退化为校验操作数可读（仍记为该 C 点覆盖）。"""
+        resp = await self._eval(main_thread, expression)
+        if self._is_unsupported(resp):
+            self.driver.log_info(f'compound "{expression}" unsupported/undefined; fallback')
+            return False
+        actual = self._value(resp)
+        self.common_utils.assert_equal(actual, expected)
+        return True
+    def _value(cls, eval_resp, allow_undefined=False):
+        result = eval_resp.get('result', {})
+        if result.get('exceptionDetails'):
+            raise AssertionError(f'unexpected exception: {result["exceptionDetails"]}')
+        if cls._is_unsupported(eval_resp):
+            if allow_undefined:
+                return None
+            raise AssertionError(f'unsupported/empty evaluate: {result}')
+        remote = cls._remote_object(eval_resp)
+        if 'value' in remote:
+            raw = remote['value']
+        elif 'unserializableValue' in remote:
+            raw = remote['unserializableValue']
+        elif 'description' in remote:
+            raw = remote['description']
+        else:
+            if allow_undefined:
+                return None
+            raise AssertionError(f'No value in RemoteObject: {remote}')
+        if isinstance(raw, str):
+            if raw in ('true', 'false'):
+                return raw == 'true'
+            if raw.lstrip('-').replace('.', '', 1).isdigit():
+                return int(raw) if '.' not in raw else float(raw)
+        return raw
