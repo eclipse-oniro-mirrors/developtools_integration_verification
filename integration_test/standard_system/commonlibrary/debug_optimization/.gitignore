@@ -1,0 +1,2 @@
+# Prebuilt HAP — build locally; do not commit (OAT / binary policy).
+resource/hap/*.hap
