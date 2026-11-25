@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：H05 LoadPatch 内存缓冲加载
-修改内容：IDE 直传内存缓冲方式加载补丁
-语义断言：本点不改变面板语义，断言热重载后进程存活且面板仍显示「A01: f01()=1」
+测试点：N08 @Builder/@State 修改
+修改内容：@Builder / @State 内容修改
+语义断言：补丁前界面显示「N08: @Builder/@State 默认」；热重载后应显示「N08: @Builder/@State 修改后 UI 更新」
 
 前置条件：
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -37,17 +37,17 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadH05Verify(TestCase):
-    CASE_ID = 'H05'
-    CASE_TITLE = 'H05 LoadPatch 内存缓冲加载'
-    CASE_POINT = 'LoadPatch 内存缓冲加载'
-    CHANGE_DESC = 'IDE 直传内存缓冲方式加载补丁'
+class test_hot_reload_n08_verify(TestCase):
+    CASE_ID = 'N08'
+    CASE_TITLE = 'N08 @Builder/@State 修改'
+    CASE_POINT = '@Builder/@State 修改'
+    CHANGE_DESC = '@Builder / @State 内容修改'
     PATCH_VARIANT = 'main'
-    ROW_ID = ''
-    BUTTON_TEXT = ''
-    OLD_TEXT = 'A01: f01()=1'
-    NEW_TEXT = 'A01: f01()=1'
-    MODE = 'flow'
+    ROW_ID = 'N08'
+    BUTTON_TEXT = 'N08 @Builder/@State 修改'
+    OLD_TEXT = 'N08: @Builder/@State 默认'
+    NEW_TEXT = 'N08: @Builder/@State 修改后 UI 更新'
+    MODE = 'replace'
     RELOAD_TIMES = 1
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
@@ -147,9 +147,10 @@ class TestHotReloadH05Verify(TestCase):
             raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
         self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
     def _click_row(self):
-        """流程类用例没有专属行：按 A01 标题点击，用于验证 UI 仍可交互"""
-        Step('辅助步骤：点击「A01 基本函数体修改」确认 UI 仍可交互')
-        self.ui_utils.click_button_by_text('A01 基本函数体修改')
+        if not self.ROW_ID:
+            return
+        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
+        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
         time.sleep(1)
     def _hot_reload(self):
         self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
