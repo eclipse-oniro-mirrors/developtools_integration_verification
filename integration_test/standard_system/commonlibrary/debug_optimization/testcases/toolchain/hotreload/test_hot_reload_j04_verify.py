@@ -14,9 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：J03 base 文件未执行
-修改内容：base ABC 未执行 → LoadPatch → FILE_NOT_EXECUTED
-语义断言：应用未启动（base 未执行）时加载补丁必须被拒绝；随后启动应用，面板显示「A01: f01()=1」
+测试点：J04 文件未找到
+修改内容：patch 文件路径不存在 → FILE_NOT_FOUND
+语义断言：加载不存在的 hqf 必须被拒绝；应用仍存活，面板保持「A01: f01()=1」
 
 前置条件：
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -37,17 +37,17 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadJ03Verify(TestCase):
-    CASE_ID = 'J03'
-    CASE_TITLE = 'J03 base 文件未执行'
-    CASE_POINT = 'base 文件未执行'
-    CHANGE_DESC = 'base ABC 未执行 → LoadPatch → FILE_NOT_EXECUTED'
+class test_hot_reload_j04_verify(TestCase):
+    CASE_ID = 'J04'
+    CASE_TITLE = 'J04 文件未找到'
+    CASE_POINT = '文件未找到'
+    CHANGE_DESC = 'patch 文件路径不存在 → FILE_NOT_FOUND'
     PATCH_VARIANT = 'main'
     ROW_ID = 'A01'
     BUTTON_TEXT = 'A01 基本函数体修改'
     OLD_TEXT = 'A01: f01()=1'
     NEW_TEXT = 'A01: f01()=2'
-    MODE = 'reject_no_base'
+    MODE = 'reject_no_file'
     RELOAD_TIMES = 1
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
@@ -69,17 +69,29 @@ class TestHotReloadJ03Verify(TestCase):
             raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
         self.driver.install_app(self.config['hap_path'], '-r')
         self._resolve_hqf()
-        Step('2.不启动应用：base ABC 未执行，用于构造 FILE_NOT_EXECUTED')
-        time.sleep(1)
+        Step('2.启动应用(普通模式)')
+        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
+        self.config['pid'] = self.common_utils.get_pid(self.config['bundle_name'])
+        if not (self.config['pid'] != 0):
+            raise AssertionError('Failed to get pid of %s' % self.config['bundle_name'])
+        Step('3.设置屏幕常亮并关闭 USB 弹窗')
+        self.ui_utils.keep_awake()
+        self.ui_utils.dismiss_usb_dialog()
+        Step('4.等待应用UI加载完成')
+        time.sleep(3)
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        Step('5.应用未启动（base 未执行），直接尝试加载补丁')
+        pid_before = self._assert_pid_alive('before reload')
+        Step('5.确认补丁前面板语义值为 v1：%s（点击按钮后才求值）' % self.OLD_TEXT)
+        self._click_row()
+        self._assert_text(self.OLD_TEXT, True, 'before reload')
+        self.common_utils.assert_equal(pid_before != 0, True)
 
-        self._run_reject_no_base()
+        self._run_reject_no_file()
     def _assert_pid_alive(self, label):
         pid = self.common_utils.get_pid(self.config['bundle_name'])
         self.common_utils.assert_equal(pid != 0, True)
