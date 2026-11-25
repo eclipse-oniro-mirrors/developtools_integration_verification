@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -71,7 +71,6 @@ class TestBreakpointHitVerify(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -88,7 +87,11 @@ class TestBreakpointHitVerify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
-
+    def teardown(self):
+        Step('6.关闭应用')
+        self.driver.stop_app(self.config['bundle_name'])
+        Step('7.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -98,119 +101,6 @@ class TestBreakpointHitVerify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
-
-    def teardown(self):
-        Step('6.关闭应用')
-        self.driver.stop_app(self.config['bundle_name'])
-        Step('7.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])
-
-    def _bp(self, line, url_key='debug_scenarios'):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path'][url_key],
-            line_number=line,
-            condition=None
-        )
-
-    async def _drain_startup(self, main_thread, n=6):
-        script_ids = {}
-        for i in range(n):
-            sp = await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            url = sp['params'].get('url', '')
-            sid = sp['params'].get('scriptId')
-            if url and sid is not None:
-                script_ids[url] = str(sid)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        return script_ids
-
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        for _ in range(rounds):
-            try:
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                try:
-                    await self.debugger_impl.send("Debugger.resume", main_thread)
-                except Exception:
-                    pass
-            except Exception:
-                break
-        await self._safe_resume(main_thread)
-
-    async def _safe_resume(self, main_thread):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-
-    async def _assert_no_paused(self, main_thread, timeout=2.0):
-        try:
-            msg = await self.config['websocket'].recv_msg_of_debugger_server(
-                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
-            raise AssertionError(f'Unexpected debugger message while expecting silence: {msg}')
-        except asyncio.TimeoutError:
-            return
-
-    async def _set_and_hit(self, main_thread, bp_params, button_text):
-        scenarios_url = self.config['file_path']['debug_scenarios']
-        response = await dbg_st.set_and_hit_ui(
-            self.debugger_impl, self.config['websocket'], self.ui_utils,
-            main_thread, bp_params, button_text, scenarios_url)
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        return response
-
-    async def _click_pause(self, main_thread, button_text):
-        await dbg_st.ensure_running(
-            self.debugger_impl, self.config['websocket'], main_thread, seconds=0.35)
-        self.ui_utils.click_scenario_button(button_text)
-        return await dbg_st.recv_paused_after_ui(
-            self.debugger_impl, self.config['websocket'], main_thread, timeout=30.0)
-
-    async def _clear_url_bps(self, main_thread, url_key='debug_scenarios'):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.removeBreakpointsByUrl", main_thread,
-                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
-        except Exception:
-            pass
-
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=True))
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setSkipAllPauses", main_thread,
-                debugger.SetSkipAllPausesParams(skip=False))
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -223,13 +113,13 @@ class TestBreakpointHitVerify(TestCase):
         sc = dbg_st.resolve_scenario_lines(resource_path)
         aux = dbg_st.resolve_aux_lines(resource_path)
         self.driver.log_info(f'B scenario lines: {sc} aux: {aux}')
-        LINE_BP = sc['bp']
-        LINE_BP2 = sc['bp2']
-        LINE_STATE = sc['state']
-        LINE_STEP = sc['step']
-        LINE_FUNCA = sc['step_func_a']
-        LINE_DECL = sc['bp_decl']
-        LINE_COMMENT = sc['bp_comment']
+        sc_bp = sc['bp']
+        sc_bp2 = sc['bp2']
+        sc_state = sc['state']
+        sc_step = sc['step']
+        sc_step_func_a = sc['step_func_a']
+        sc_bp_decl = sc['bp_decl']
+        sc_bp_comment = sc['bp_comment']
 
         bp_step = self._bp(sc['step'])
         bp_bp = self._bp(sc['bp'])
@@ -287,7 +177,7 @@ class TestBreakpointHitVerify(TestCase):
         await self._assert_no_paused(main_thread, timeout=1.5)
 
         Step('B06: 断点设到注释/空行 — 安全降级')
-        bp_comment = self._bp(LINE_COMMENT)
+        bp_comment = self._bp(sc_bp_comment)
         r_comment = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp_comment)
         # 有 breakpointId 或 locations 降级，或 code 错误但不崩溃
         ok_comment = (
@@ -370,7 +260,7 @@ class TestBreakpointHitVerify(TestCase):
             "Debugger.getPossibleAndSetBreakpointsByUrl", main_thread,
             debugger.SetBreakpointsLocations(locations=[
                 debugger.BreakLocationUrl(
-                    url=scenarios_url, line_number=LINE_STEP, column_number=0)
+                    url=scenarios_url, line_number=sc_step, column_number=0)
             ]))
         self.common_utils.assert_equal(gps.get('id') is not None, True)
         # 若协议已设断点则直接点；否则回退 setBreakpointByUrl
@@ -385,11 +275,11 @@ class TestBreakpointHitVerify(TestCase):
 
         Step('B12: 非可断点位置设断点 — 跳到最近可执行行')
         r_decl = await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_DECL))
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(sc_bp_decl))
         locs_decl = r_decl.get('result', {}).get('locations', [])
         # 有 locations 则检查行号；无则至少有 breakpointId
         if locs_decl:
-            lined = locs_decl[0].get('lineNumber', LINE_DECL)
+            lined = locs_decl[0].get('lineNumber', sc_bp_decl)
             self.common_utils.assert_equal(isinstance(lined, int), True)
         else:
             self.common_utils.assert_equal('breakpointId' in r_decl.get('result', {}), True)
@@ -399,7 +289,7 @@ class TestBreakpointHitVerify(TestCase):
         save_resp = await self.debugger_impl.send(
             "Debugger.saveAllPossibleBreakpoints", main_thread,
             debugger.SaveAllPossibleBreakpointsParams(locations={
-                scenarios_url: [LINE_BP, LINE_STEP]
+                scenarios_url: [sc_bp, sc_step]
             }))
         self.common_utils.assert_equal(save_resp.get('id') is not None, True)
         # 保存后设断点仍可命中，证明通道正常
@@ -491,15 +381,15 @@ class TestBreakpointHitVerify(TestCase):
         await self._clear_url_bps(main_thread)
 
         Step('B20: 同一函数多行断点')
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_BP))
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_BP2))
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(sc_bp))
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(sc_bp2))
         response = await self._click_pause(main_thread, '断点测试')
         line1 = response['params']['callFrames'][0]['location']['lineNumber']
-        self.common_utils.assert_equal(line1 in (LINE_BP, LINE_BP2), True)
+        self.common_utils.assert_equal(line1 in (sc_bp, sc_bp2), True)
         await self._safe_resume(main_thread)
         response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         line2 = response['params']['callFrames'][0]['location']['lineNumber']
-        self.common_utils.assert_equal(line2 in (LINE_BP, LINE_BP2), True)
+        self.common_utils.assert_equal(line2 in (sc_bp, sc_bp2), True)
         self.common_utils.assert_equal(line1 != line2, True)
         await self._safe_resume(main_thread)
         await self._clear_url_bps(main_thread)
@@ -556,3 +446,99 @@ class TestBreakpointHitVerify(TestCase):
 
         _ = json
         await self._cleanup(websocket, main_thread)
+    async def _assert_no_paused(self, main_thread, timeout=2.0):
+        try:
+            msg = await self.config['websocket'].recv_msg_of_debugger_server(
+                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
+            raise AssertionError(f'Unexpected debugger message while expecting silence: {msg}')
+        except asyncio.TimeoutError:
+            return
+    def _bp(self, line, url_key='debug_scenarios'):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path'][url_key],
+            line_number=line,
+            condition=None
+        )
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=True))
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setSkipAllPauses", main_thread,
+                debugger.SetSkipAllPausesParams(skip=False))
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+    async def _clear_url_bps(self, main_thread, url_key='debug_scenarios'):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.removeBreakpointsByUrl", main_thread,
+                debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
+        except Exception:
+            pass
+    async def _click_pause(self, main_thread, button_text):
+        await dbg_st.ensure_running(
+            self.debugger_impl, self.config['websocket'], main_thread, seconds=0.35)
+        self.ui_utils.click_scenario_button(button_text)
+        return await dbg_st.recv_paused_after_ui(
+            self.debugger_impl, self.config['websocket'], main_thread, timeout=30.0)
+    async def _drain_startup(self, main_thread, n=6):
+        script_ids = {}
+        for i in range(n):
+            sp = await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            url = sp['params'].get('url', '')
+            sid = sp['params'].get('scriptId')
+            if url and sid is not None:
+                script_ids[url] = str(sid)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        return script_ids
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        for _ in range(rounds):
+            try:
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                try:
+                    await self.debugger_impl.send("Debugger.resume", main_thread)
+                except Exception:
+                    pass
+            except Exception:
+                break
+        await self._safe_resume(main_thread)
+    async def _safe_resume(self, main_thread):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+    async def _set_and_hit(self, main_thread, bp_params, button_text):
+        scenarios_url = self.config['file_path']['debug_scenarios']
+        response = await dbg_st.set_and_hit_ui(
+            self.debugger_impl, self.config['websocket'], self.ui_utils,
+            main_thread, bp_params, button_text, scenarios_url)
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        return response

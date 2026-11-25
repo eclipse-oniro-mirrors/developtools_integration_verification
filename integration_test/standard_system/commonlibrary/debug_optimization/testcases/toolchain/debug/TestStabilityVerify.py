@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Huawei Device Co., Ltd.
+Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -59,7 +59,6 @@ class TestStabilityVerify(TestCase):
             }
         }
         self._lines: dict[str, int] = {}
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -78,7 +77,11 @@ class TestStabilityVerify(TestCase):
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
         self.profiler_impl = profiler_api.ProfilerImpl(self.id_generator, self.config['websocket'])
         self.heap_profiler_impl = heap_profiler_api.HeapProfilerImpl(self.id_generator, self.config['websocket'])
-
+    def teardown(self):
+        Step('6.关闭应用')
+        self.driver.stop_app(self.config['bundle_name'])
+        Step('7.卸载应用')
+        self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -88,135 +91,6 @@ class TestStabilityVerify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
-
-    def teardown(self):
-        Step('6.关闭应用')
-        self.driver.stop_app(self.config['bundle_name'])
-        Step('7.卸载应用')
-        self.driver.uninstall_app(self.config['bundle_name'])
-
-    def _find_line(self, text: str, pattern: str) -> int | None:
-        for i, line in enumerate(text.splitlines()):
-            if re.search(pattern, line):
-                return i
-        return None
-
-    def _compiled_scenarios_ts(self) -> str:
-        p = (
-            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
-            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
-            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets' / 'debug'
-            / 'DebugScenarios.ts'
-        )
-        if not p.is_file():
-            p = (
-                resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src'
-                / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
-            )
-        return p.read_text(encoding='utf-8', errors='replace')
-
-    def _resolve_lines(self):
-        scenarios = self._compiled_scenarios_ts()
-        bp_line = self._find_line(scenarios, r'// @breakpoint B01') or 26
-        self._lines = {
-            'bp': bp_line,
-            'n09': self._find_line(scenarios, r'sum \+= i.*N09') or 322,
-            'step': self._find_line(scenarios, r'this\.funcA\(x\).*C01') or 41,
-            'line_span': list(range(bp_line, min(bp_line + 35, bp_line + 80))),
-        }
-        self.driver.log_info(f'Stability lines (compiled ts): {self._lines}')
-
-    def _bp(self, line: int, condition: str | None = None):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path']['debug_scenarios'],
-            line_number=line,
-            condition=condition,
-        )
-
-    def _read_vmrss_kb(self) -> int | None:
-        pid = self.config.get('pid') or 0
-        if pid <= 0:
-            return None
-        try:
-            out = self.driver.shell(f'cat /proc/{pid}/status').strip()
-            for line in out.splitlines():
-                if line.startswith('VmRSS:'):
-                    return int(line.split()[1])
-        except Exception as e:
-            self.driver.log_info(f'VmRSS read soft: {e}')
-        return None
-
-    async def _drain_startup(self, main_thread, n=6):
-        for i in range(n):
-            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        for _ in range(rounds):
-            try:
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                try:
-                    await self.debugger_impl.send("Debugger.resume", main_thread)
-                except Exception:
-                    pass
-            except Exception:
-                break
-
-    async def _safe_resume(self, main_thread):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-
-    async def _client_disconnect_safe(self, main_thread, timeout=5.0):
-        try:
-            await asyncio.wait_for(
-                self.debugger_impl.send("Debugger.clientDisconnect", main_thread),
-                timeout=timeout)
-        except Exception as e:
-            self.driver.log_info(f'clientDisconnect soft: {e}')
-
-    async def _hit_stability(self, main_thread):
-        bp = self._bp(self._lines['n09'])
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp)
-        await self._safe_resume(main_thread)
-        self.ui_utils.click_button_by_text('稳定性压力')
-        resp = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
-        return resp
-
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.profiler_impl.send("Profiler.disable", main_thread)
-        except Exception:
-            pass
-        try:
-            await self.heap_profiler_impl.send("HeapProfiler.disable", main_thread)
-        except Exception:
-            pass
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        await self._safe_resume(main_thread)
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(
-            main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-
     async def test(self, websocket):
         self._resolve_lines()
         scenarios_url = self.config['file_path']['debug_scenarios']
@@ -391,3 +265,114 @@ class TestStabilityVerify(TestCase):
             self.driver.log_info(f'N16 soft: {e}')
 
         await self._cleanup(websocket, main_thread)
+    def _bp(self, line: int, condition: str | None = None):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path']['debug_scenarios'],
+            line_number=line,
+            condition=condition,
+        )
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.profiler_impl.send("Profiler.disable", main_thread)
+        except Exception:
+            pass
+        try:
+            await self.heap_profiler_impl.send("HeapProfiler.disable", main_thread)
+        except Exception:
+            pass
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        await self._safe_resume(main_thread)
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(
+            main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+    async def _client_disconnect_safe(self, main_thread, timeout=5.0):
+        try:
+            await asyncio.wait_for(
+                self.debugger_impl.send("Debugger.clientDisconnect", main_thread),
+                timeout=timeout)
+        except Exception as e:
+            self.driver.log_info(f'clientDisconnect soft: {e}')
+    def _compiled_scenarios_ts(self) -> str:
+        p = (
+            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
+            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
+            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets' / 'debug'
+            / 'DebugScenarios.ts'
+        )
+        if not p.is_file():
+            p = (
+                resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src'
+                / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
+            )
+        return p.read_text(encoding='utf-8', errors='replace')
+    async def _drain_startup(self, main_thread, n=6):
+        for i in range(n):
+            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+    def _find_line(self, text: str, pattern: str) -> int | None:
+        for i, line in enumerate(text.splitlines()):
+            if re.search(pattern, line):
+                return i
+        return None
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        for _ in range(rounds):
+            try:
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                try:
+                    await self.debugger_impl.send("Debugger.resume", main_thread)
+                except Exception:
+                    pass
+            except Exception:
+                break
+    async def _hit_stability(self, main_thread):
+        bp = self._bp(self._lines['n09'])
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp)
+        await self._safe_resume(main_thread)
+        self.ui_utils.click_button_by_text('稳定性压力')
+        resp = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
+        return resp
+    def _read_vmrss_kb(self) -> int | None:
+        pid = self.config.get('pid') or 0
+        if pid <= 0:
+            return None
+        try:
+            out = self.driver.shell(f'cat /proc/{pid}/status').strip()
+            for line in out.splitlines():
+                if line.startswith('VmRSS:'):
+                    return int(line.split()[1])
+        except Exception as e:
+            self.driver.log_info(f'VmRSS read soft: {e}')
+        return None
+    def _resolve_lines(self):
+        scenarios = self._compiled_scenarios_ts()
+        bp_line = self._find_line(scenarios, r'// @breakpoint B01') or 26
+        self._lines = {
+            'bp': bp_line,
+            'n09': self._find_line(scenarios, r'sum \+= i.*N09') or 322,
+            'step': self._find_line(scenarios, r'this\.funcA\(x\).*C01') or 41,
+            'line_span': list(range(bp_line, min(bp_line + 35, bp_line + 80))),
+        }
+        self.driver.log_info(f'Stability lines (compiled ts): {self._lines}')
+    async def _safe_resume(self, main_thread):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
