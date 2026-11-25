@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module D: DropFrame",
+    "description": "docs/11 module M: Debugger\u00d7Profiler \u4ea4\u4e92",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestDropFrameVerify.py"
+            "toolchain/debug/test_cross_interact_verify.py"
         ]
     }
 }

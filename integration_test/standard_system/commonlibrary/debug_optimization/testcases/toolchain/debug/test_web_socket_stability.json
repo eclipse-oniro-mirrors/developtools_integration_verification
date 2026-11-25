@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module M: Debugger\u00d7Profiler \u4ea4\u4e92",
+    "description": "docs/11 module L: WebSocket \u7a33\u5b9a\u6027",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestCrossInteractVerify.py"
+            "toolchain/debug/test_web_socket_stability.py"
         ]
     }
 }

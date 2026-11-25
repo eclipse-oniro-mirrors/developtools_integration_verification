@@ -28,7 +28,7 @@ from cdp import debugger
 from implement_api import debugger_api, runtime_api
 
 
-class TestUncaughtExceptionVerify(TestCase):
+class test_debugger_flow_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -74,18 +74,14 @@ class TestUncaughtExceptionVerify(TestCase):
         websocket = self.config['websocket']
         taskpool = self.config['taskpool']
         taskpool.submit(websocket.main_task(taskpool, self.test, self.config['pid']))
-        try:
-            taskpool.await_taskpool()
-            taskpool.task_join()
-        except Exception as e:
-            self.driver.log_info(f'taskpool exception after crash (expected): {e}')
+        taskpool.await_taskpool()
+        taskpool.task_join()
         if taskpool.task_exception:
-            self.driver.log_info(f'task exception after crash (expected): {taskpool.task_exception}')
+            raise taskpool.task_exception
     async def test(self, websocket):
+ #
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
- #######################################################################
- # Runtime.enable + Debugger.enable + runIfWaitingForDebugger
- #######################################################################
+ #
         await self.runtime_impl.send("Runtime.enable", main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
         await self.runtime_impl.send("Runtime.runIfWaitingForDebugger", main_thread)
@@ -102,46 +98,58 @@ class TestUncaughtExceptionVerify(TestCase):
         await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
         await self.debugger_impl.recv("Debugger.paused", main_thread)
  #######################################################################
- # setPauseOnExceptions("uncaught") - 只在未捕获异常时暂停
+ #
  #######################################################################
-        Step('未捕获异常: setPauseOnExceptions uncaught')
-        exc_params = debugger.PauseOnExceptionsState(debugger.PauseOnExceptionsState.UNCAUGHT)
-        await self.debugger_impl.send("Debugger.setPauseOnExceptions", main_thread, exc_params)
+        Step('')
+        bp_params = debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path']['debug_scenarios'],
+            line_number=35,
+            condition=None
+        )
+        response = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp_params)
  #######################################################################
- # resume -> "未捕获异常" -> 验证exception pause
+ #
  #######################################################################
-        Step('未捕获异常: resume and click button')
+        Step('')
         await self.debugger_impl.send("Debugger.resume", main_thread)
-        self.ui_utils.click_button_by_text('未捕获异常')
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.ui_utils.click_button_by_text('断点测试')
  #######################################################################
- # 验证callFrames
+ #
  #######################################################################
-        Step('未捕获异常: verify callFrames')
-        call_frames = response['params']['callFrames']
-        self.common_utils.assert_equal(len(call_frames) > 0, True)
-        top_frame = call_frames[0]
-        self.common_utils.assert_equal('scenarioUncaughtException' in top_frame.get('functionName', ''), True)
+        Step('')
+        paused_response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(
-            'DebugScenarios.ts' in top_frame.get('url', ''), True)
-        Step('未捕获异常: verify exception data')
-        data = response['params'].get('data', {})
-        description = data.get('description', '')
-        self.common_utils.assert_equal(
-            'uncaught test exception' in description, True)
-        stack = self.common_utils.extract_call_stack(response)
-        self.common_utils.verify_call_stack(response, min_depth=1)
-        self.driver.log_info(f'Exception stack depth: {len(stack)}, description: {description}')
+            len(paused_response['params']['hitBreakpoints']) > 0, True)
+        call_frames = paused_response['params']['callFrames']
+        if not (len(call_frames) > 0):
+            raise AssertionError('No call frames in paused response')
+        func_name = call_frames[0].get('functionName', '')
+        if not ('scenarioBreakpointTest' in func_name or func_name == ''):
+            raise AssertionError(f'Unexpected function name: {func_name}')
  #######################################################################
- # cleanup
+ #
+        Step('')
+        stack = self.common_utils.extract_call_stack(paused_response)
+        if not (len(stack) >= 1):
+            raise AssertionError('Call stack is empty')
  #######################################################################
-        Step('未捕获异常: cleanup')
-        exc_params_none = debugger.PauseOnExceptionsState(debugger.PauseOnExceptionsState.NONE)
-        await self.debugger_impl.send("Debugger.setPauseOnExceptions", main_thread, exc_params_none)
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            self.driver.log_info('resume after crash failed, app may have terminated')
+ #
+ #######################################################################
+        Step('')
+        eval_params = debugger.EvaluateOnCallFrameParams(
+            expression='1 + 2',
+            call_frame_id=0
+        )
+        eval_response = await self.debugger_impl.send(
+            "Debugger.evaluateOnCallFrame", main_thread, eval_params)
+        self.common_utils.assert_equal(eval_response['id'] > 0, True)
+ #######################################################################
+ #
+ #######################################################################
+        Step('')
+        await self.debugger_impl.send("Debugger.resume", main_thread)
+        rm_bp_params = debugger.RemoveBreakpointsUrl(url=self.config['file_path']['debug_scenarios'])
+        await self.debugger_impl.send("Debugger.removeBreakpointsByUrl", main_thread, rm_bp_params)
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')

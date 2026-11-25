@@ -155,7 +155,7 @@ def add(mod, cls, desc, body):
     MODULES[cls] = (mod, desc, body)
 
 
-add("A", "TestSessionEnableDisable", "会话管理 enable/disable", f'''
+add("A", "test_session_enable_disable", "会话管理 enable/disable", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -217,7 +217,7 @@ add("A", "TestSessionEnableDisable", "会话管理 enable/disable", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("B", "TestBreakpointHitVerify", "断点管理", f'''
+add("B", "test_breakpoint_hit_verify", "断点管理", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -274,7 +274,7 @@ add("B", "TestBreakpointHitVerify", "断点管理", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("C", "TestStepIntoVerify", "单步执行", f'''
+add("C", "test_step_into_verify", "单步执行", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -323,7 +323,7 @@ add("C", "TestStepIntoVerify", "单步执行", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("D", "TestDropFrameVerify", "DropFrame", f'''
+add("D", "test_drop_frame_verify", "DropFrame", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -358,7 +358,7 @@ add("D", "TestDropFrameVerify", "DropFrame", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("E", "TestEvaluateVerify", "表达式求值", f'''
+add("E", "test_evaluate_verify", "表达式求值", f'''
     @staticmethod
     def _remote_object_value(remote_object):
         if 'value' in remote_object:
@@ -414,7 +414,7 @@ add("E", "TestEvaluateVerify", "表达式求值", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("F", "TestExceptionVerify", "异常与暂停", f'''
+add("F", "test_exception_verify", "异常与暂停", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -462,7 +462,7 @@ add("F", "TestExceptionVerify", "异常与暂停", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("G", "TestAsyncStackVerify", "异步调用栈", f'''
+add("G", "test_async_stack_verify", "异步调用栈", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -504,7 +504,7 @@ add("G", "TestAsyncStackVerify", "异步调用栈", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("H", "TestWorkerVerify", "Worker/TaskPool", f'''
+add("H", "test_worker_verify", "Worker/TaskPool", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -533,7 +533,7 @@ add("H", "TestWorkerVerify", "Worker/TaskPool", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("I", "TestSendableVerify", "Sendable 对象调试", f'''
+add("I", "test_sendable_verify", "Sendable 对象调试", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -568,7 +568,7 @@ add("I", "TestSendableVerify", "Sendable 对象调试", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("J", "TestCrossModuleVerify", "跨模块调试", f'''
+add("J", "test_cross_module_verify", "跨模块调试", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -594,7 +594,7 @@ add("J", "TestCrossModuleVerify", "跨模块调试", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("K", "TestScriptSourceVerify", "源码与脚本管理", f'''
+add("K", "test_script_source_verify", "源码与脚本管理", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -635,7 +635,7 @@ add("K", "TestScriptSourceVerify", "源码与脚本管理", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("L", "TestWebSocketStability", "WebSocket 稳定性", f'''
+add("L", "test_web_socket_stability", "WebSocket 稳定性", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -663,7 +663,7 @@ add("L", "TestWebSocketStability", "WebSocket 稳定性", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("M", "TestCrossInteractVerify", "Debugger×Profiler 交互", f'''
+add("M", "test_cross_interact_verify", "Debugger×性能采样 交互", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -690,7 +690,7 @@ add("M", "TestCrossInteractVerify", "Debugger×Profiler 交互", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("N", "TestStabilityVerify", "稳定性", f'''
+add("N", "test_stability_verify", "稳定性", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -722,7 +722,7 @@ add("N", "TestStabilityVerify", "稳定性", f'''
         await self._cleanup(websocket, main_thread)
 ''')
 
-add("O", "TestSpecCoverageVerify", "ArkTS Spec 覆盖", f'''
+add("O", "test_spec_coverage_verify", "ArkTS Spec 覆盖", f'''
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -768,10 +768,10 @@ def main():
         print("wrote", path.name)
     # remove obsolete F/smoke scripts superseded by one-per-module
     obsolete = [
-        "TestPauseOnExceptions",
-        "TestUncaughtExceptionVerify",
-        "TestExceptionStackVerify",
-        "TestDebuggerFlowVerify",
+        "test_pause_on_exceptions",
+        "test_uncaught_exception_verify",
+        "test_exception_stack_verify",
+        "test_debugger_flow_verify",
     ]
     for name in obsolete:
         for ext in (".py", ".json"):

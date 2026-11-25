@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module C: \u5355\u6b65\u6267\u884c",
+    "description": "docs/11 module N: \u7a33\u5b9a\u6027",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestStepIntoVerify.py"
+            "toolchain/debug/test_stability_verify.py"
         ]
     }
 }

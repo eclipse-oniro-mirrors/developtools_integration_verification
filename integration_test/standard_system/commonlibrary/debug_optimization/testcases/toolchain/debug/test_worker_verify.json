@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module N: \u7a33\u5b9a\u6027",
+    "description": "docs/11 module H: Worker/TaskPool",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestStabilityVerify.py"
+            "toolchain/debug/test_worker_verify.py"
         ]
     }
 }

@@ -1,0 +1,5 @@
+{
+    "description": "Config for test_pause_on_exceptions - setPauseOnExceptions + exception stack verification",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/debug/test_pause_on_exceptions.py"]}
+}

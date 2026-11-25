@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module L: WebSocket \u7a33\u5b9a\u6027",
+    "description": "docs/11 module B: \u65ad\u70b9\u7ba1\u7406",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestWebSocketStability.py"
+            "toolchain/debug/test_breakpoint_hit_verify.py"
         ]
     }
 }

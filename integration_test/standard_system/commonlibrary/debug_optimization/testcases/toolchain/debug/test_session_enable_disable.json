@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module J: \u8de8\u6a21\u5757\u8c03\u8bd5",
+    "description": "docs/11 module A: \u4f1a\u8bdd\u7ba1\u7406 enable/disable",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestCrossModuleVerify.py"
+            "toolchain/debug/test_session_enable_disable.py"
         ]
     }
 }

@@ -1,5 +1,0 @@
-{
-    "description": "Config for TestUncaughtExceptionVerify - uncaught exception (crash) verification",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/debug/TestUncaughtExceptionVerify.py"]}
-}

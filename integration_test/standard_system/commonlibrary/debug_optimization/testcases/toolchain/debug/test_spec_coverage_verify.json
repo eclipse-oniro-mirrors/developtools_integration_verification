@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module E: \u8868\u8fbe\u5f0f\u6c42\u503c",
+    "description": "docs/11 module O: ArkTS Spec \u8986\u76d6",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestEvaluateVerify.py"
+            "toolchain/debug/test_spec_coverage_verify.py"
         ]
     }
 }

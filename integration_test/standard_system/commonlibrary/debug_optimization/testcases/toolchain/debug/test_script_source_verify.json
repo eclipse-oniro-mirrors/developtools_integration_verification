@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestScriptSourceVerify.py"
+            "toolchain/debug/test_script_source_verify.py"
         ]
     }
 }

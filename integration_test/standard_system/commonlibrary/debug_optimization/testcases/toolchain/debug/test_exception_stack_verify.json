@@ -1,0 +1,5 @@
+{
+    "description": "Config for test_exception_stack_verify - exception pause and call stack verification",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/debug/test_exception_stack_verify.py"]}
+}

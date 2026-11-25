@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module I: Sendable \u5bf9\u8c61\u8c03\u8bd5",
+    "description": "docs/11 module J: \u8de8\u6a21\u5757\u8c03\u8bd5",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestSendableVerify.py"
+            "toolchain/debug/test_cross_module_verify.py"
         ]
     }
 }

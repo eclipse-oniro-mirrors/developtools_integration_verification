@@ -1,5 +1,5 @@
 {
-    "description": "docs/11 module O: ArkTS Spec \u8986\u76d6",
+    "description": "docs/11 module D: DropFrame",
     "environment": [
         {
             "type": "device",
@@ -9,7 +9,7 @@
     "driver": {
         "type": "DeviceTest",
         "py_file": [
-            "toolchain/debug/TestSpecCoverageVerify.py"
+            "toolchain/debug/test_drop_frame_verify.py"
         ]
     }
 }
