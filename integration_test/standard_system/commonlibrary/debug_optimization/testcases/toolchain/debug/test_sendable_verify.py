@@ -41,7 +41,7 @@ LINE_MIXED_BRIDGE = 0        # scenarioSendableMixed: let bridge（解析）
 LINE_PROMISE_DONE = 0        # runSendablePromise: let done（解析）
 
 
-class TestSendableVerify(TestCase):
+class test_sendable_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
