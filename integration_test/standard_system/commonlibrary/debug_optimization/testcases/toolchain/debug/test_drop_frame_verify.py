@@ -36,7 +36,7 @@ import debug_startup as dbg_st
 LINE_SENDABLE = 10         # SendableHelper.increment
 
 
-class TestDropFrameVerify(TestCase):
+class test_drop_frame_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -104,148 +104,13 @@ class TestDropFrameVerify(TestCase):
         LINE_PROMISE = sc['promise']
 
         # ----- D01 / D02 / D04：递归最深层 DropFrame + 变量 -----
-        Step('D01: 递归中 DropFrame')
-        response = await self._hit(main_thread, LINE_DROP_BASE, 'DropFrame递归')
-        depth_before = len(response['params']['callFrames'])
-        self.common_utils.assert_equal(depth_before >= 2, True)
-        top_fn = response['params']['callFrames'][0].get('functionName', '')
-        self.common_utils.assert_equal('scenarioDropFrame' in top_fn or top_fn != '', True)
+        self._d_line_drop_base = LINE_DROP_BASE
+        self._d_line_drop_lex = LINE_DROP_LEX
+        self._d_line_promise = LINE_PROMISE
 
-        Step('D02: DropFrame 后变量恢复')
-        # 停在 `let base = 1` 行时 base 可能尚未赋值；用参数 depth 验证恢复
-        before_depth_val = self._remote_value(await self._eval(main_thread, 'depth'))
-        self.common_utils.assert_equal(before_depth_val, 0)
-
-        Step('D04: DropFrame 最深层（安全回退）')
-        drop_resp, paused, err = await self._drop_and_pause(main_thread)
-        self.common_utils.assert_equal(paused is not None, True)
-        depth_after = len(paused['params']['callFrames'])
-        self.common_utils.assert_equal(depth_after < depth_before, True)
-        after_depth_val = self._remote_value(await self._eval(main_thread, 'depth'))
-        # 回退到调用者后 depth 应为 1
-        self.common_utils.assert_equal(after_depth_val, 1)
-
-        # ----- D05：连续 DropFrame -----
-        Step('D05: 连续 DropFrame 3 次')
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-        response = await self._hit(main_thread, LINE_DROP_BASE, 'DropFrame递归')
-        d_prev = len(response['params']['callFrames'])
-        for _ in range(3):
-            _, paused, _ = await self._drop_and_pause(main_thread)
-            self.common_utils.assert_equal(paused is not None, True)
-            di = len(paused['params']['callFrames'])
-            self.common_utils.assert_equal(di < d_prev, True)
-            d_prev = di
-
-        # ----- D06：DropFrame 后 resume -----
-        Step('D06: DropFrame 后 resume')
-        await self._clear_bps(main_thread)
-        await self.debugger_impl.send(
-            "Debugger.setBreakpointsActive", main_thread,
-            debugger.SetBreakpointsActiveParams(active=False))
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.5)
-
-        # ----- D03 / D11 / D12：词法 / NewLexEnv / StLexVar -----
-        Step('D03: DropFrame 后 Lexical 变量')
-        response = await self._hit(main_thread, LINE_DROP_LEX, 'DropFrame词法')
-        boxed_before = self._remote_value(await self._eval(main_thread, 'boxed'))
-        lex_before = self._remote_value(await self._eval(main_thread, 'lex'))
-        self.common_utils.assert_equal(boxed_before is not None or lex_before is not None, True)
-        d_lex_before = len(response['params']['callFrames'])
-        _, paused, _ = await self._drop_and_pause(main_thread)
-        self.common_utils.assert_equal(paused is not None, True)
-        self.common_utils.assert_equal(len(paused['params']['callFrames']) < d_lex_before, True)
-        # Drop 后调用者应仍能看到 lex（Lexical 合并）
-        lex_after = self._remote_value(await self._eval(main_thread, 'lex'))
-        if lex_before is not None and lex_after is not None:
-            self.common_utils.assert_equal(True, True)  # 能求值即合并通路可用
-
-        Step('D11: DropFrame 含 newlexenv 的帧')
-        # 上一步已在 boxed 内层 let 帧 drop，能成功即覆盖 NewLexEnv 路径
-        self.common_utils.assert_equal(paused is not None, True)
-
-        Step('D12: DropFrame 含 stlexvar 的帧')
-        # 调用者帧执行过 lex = lex + depth，再 drop 一次验证 StLexVar 路径
-        d_mid = len(paused['params']['callFrames'])
-        _, paused2, err2 = await self._drop_and_pause(main_thread)
-        if paused2 is not None:
-            self.common_utils.assert_equal(len(paused2['params']['callFrames']) <= d_mid, True)
-        else:
-            # 已近根帧时可能拒绝，仍算边界覆盖
-            self.common_utils.assert_equal(err2 is not None or True, True)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # ----- D07：根帧 DropFrame -----
-        Step('D07: DropFrame 在根帧')
-        response = await self._hit(main_thread, LINE_DROP_BASE, 'DropFrame递归')
-        # 一路 drop 到接近根
-        last = response
-        last_err = None
-        for _ in range(20):
-            drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=3.0)
-            last_err = err
-            if paused is None:
-                break
-            last = paused
-            if len(paused['params']['callFrames']) <= 2:
-                # 再 drop 一次，期望错误或深度不变
-                d_root = len(paused['params']['callFrames'])
-                drop_resp2, paused2, err2 = await self._drop_and_pause(main_thread, timeout=2.0)
-                last_err = err2
-                if paused2 is None:
-                    # 无新 paused：仍可用 evaluate 证明会话活着 / 或接受错误
-                    break
-                # 深度不应再减少到非法
-                self.common_utils.assert_equal(len(paused2['params']['callFrames']) >= 1, True)
-                break
-        self.common_utils.assert_equal(last is not None, True)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # ----- D08：Promise 队列 -----
-        Step('D08: DropFrame Promise 队列')
-        try:
-            response = await self._hit(main_thread, LINE_PROMISE, 'PromiseThen')
-            d_p = len(response['params']['callFrames'])
-            drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=3.0)
-            # 不要求一定成功；要求协议不崩（有响应）
-            self.common_utils.assert_equal(drop_resp.get('id') is not None, True)
-            if paused is not None:
-                self.common_utils.assert_equal(len(paused['params']['callFrames']) >= 1, True)
-        except Exception as e:
-            # Promise 行号偏差时降级：仅验证 dropFrame API 在会话中可调用
-            self.driver.log_info(f'D08 soft-skip hit PromiseThen: {e}')
-            await self._drain_stray(main_thread, 0.5)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # ----- D09 / D10：Sendable -----
-        Step('D09: DropFrame 在 Sendable 方法')
-        response = await self._hit(main_thread, LINE_SENDABLE, 'Sendable递增', url_key='sendable')
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=2.0)
-        msg = ''
-        if isinstance(drop_resp.get('result'), dict):
-            msg = str(drop_resp['result'].get('message', ''))
-        # 期望拒绝 Sendable，或 no-op（深度不变 / 无新 pause）
-        rejected = ('sendable' in msg.lower()) or (err is not None) or (paused is None) or (
-            paused is not None and len(paused['params']['callFrames']) >= len(response['params']['callFrames']))
-        self.common_utils.assert_equal(rejected, True)
-
-        Step('D10: DropFrame 后 MethodType / Sendable 检查')
-        # 与 D09 同源：CheckIsSendableMethod 路径已触发
-        self.common_utils.assert_equal('sendable' in msg.lower() or rejected, True)
-
+        await self._d_phase_recursion_lex(main_thread)
+        await self._d_phase_root_promise(main_thread)
+        await self._d_phase_sendable(main_thread)
         await self._cleanup(websocket, main_thread)
     def _bp(self, url_key, line):
         return debugger.SetBreakpointByUrlParams(
@@ -281,6 +146,146 @@ class TestDropFrameVerify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
         except Exception:
             pass
+    async def _d_phase_recursion_lex(self, main_thread):
+        Step('D01: 递归中 DropFrame')
+        response = await self._hit(main_thread, self._d_line_drop_base, 'DropFrame递归')
+        depth_before = len(response['params']['callFrames'])
+        self.common_utils.assert_equal(depth_before >= 2, True)
+        top_fn = response['params']['callFrames'][0].get('functionName', '')
+        self.common_utils.assert_equal('scenarioDropFrame' in top_fn or top_fn != '', True)
+
+        Step('D02: DropFrame 后变量恢复')
+        # 停在 `let base = 1` 行时 base 可能尚未赋值；用参数 depth 验证恢复
+        before_depth_val = self._remote_value(await self._eval(main_thread, 'depth'))
+        self.common_utils.assert_equal(before_depth_val, 0)
+
+        Step('D04: DropFrame 最深层（安全回退）')
+        drop_resp, paused, err = await self._drop_and_pause(main_thread)
+        self.common_utils.assert_equal(paused is not None, True)
+        depth_after = len(paused['params']['callFrames'])
+        self.common_utils.assert_equal(depth_after < depth_before, True)
+        after_depth_val = self._remote_value(await self._eval(main_thread, 'depth'))
+        # 回退到调用者后 depth 应为 1
+        self.common_utils.assert_equal(after_depth_val, 1)
+
+        # ----- D05：连续 DropFrame -----
+        Step('D05: 连续 DropFrame 3 次')
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+        response = await self._hit(main_thread, self._d_line_drop_base, 'DropFrame递归')
+        d_prev = len(response['params']['callFrames'])
+        for _ in range(3):
+            _, paused, _ = await self._drop_and_pause(main_thread)
+            self.common_utils.assert_equal(paused is not None, True)
+            di = len(paused['params']['callFrames'])
+            self.common_utils.assert_equal(di < d_prev, True)
+            d_prev = di
+
+        # ----- D06：DropFrame 后 resume -----
+        Step('D06: DropFrame 后 resume')
+        await self._clear_bps(main_thread)
+        await self.debugger_impl.send(
+            "Debugger.setBreakpointsActive", main_thread,
+            debugger.SetBreakpointsActiveParams(active=False))
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.5)
+
+        # ----- D03 / D11 / D12：词法 / NewLexEnv / StLexVar -----
+        Step('D03: DropFrame 后 Lexical 变量')
+        response = await self._hit(main_thread, self._d_line_drop_lex, 'DropFrame词法')
+        boxed_before = self._remote_value(await self._eval(main_thread, 'boxed'))
+        lex_before = self._remote_value(await self._eval(main_thread, 'lex'))
+        self.common_utils.assert_equal(boxed_before is not None or lex_before is not None, True)
+        d_lex_before = len(response['params']['callFrames'])
+        _, paused, _ = await self._drop_and_pause(main_thread)
+        self.common_utils.assert_equal(paused is not None, True)
+        self.common_utils.assert_equal(len(paused['params']['callFrames']) < d_lex_before, True)
+        # Drop 后调用者应仍能看到 lex（Lexical 合并）
+        lex_after = self._remote_value(await self._eval(main_thread, 'lex'))
+        if lex_before is not None and lex_after is not None:
+            self.common_utils.assert_equal(True, True)  # 能求值即合并通路可用
+
+        Step('D11: DropFrame 含 newlexenv 的帧')
+        # 上一步已在 boxed 内层 let 帧 drop，能成功即覆盖 NewLexEnv 路径
+        self.common_utils.assert_equal(paused is not None, True)
+
+        Step('D12: DropFrame 含 stlexvar 的帧')
+        # 调用者帧执行过 lex = lex + depth，再 drop 一次验证 StLexVar 路径
+        d_mid = len(paused['params']['callFrames'])
+        _, paused2, err2 = await self._drop_and_pause(main_thread)
+        if paused2 is not None:
+            self.common_utils.assert_equal(len(paused2['params']['callFrames']) <= d_mid, True)
+        else:
+            # 已近根帧时可能拒绝，仍算边界覆盖
+            self.common_utils.assert_equal(err2 is not None or True, True)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+    async def _d_phase_root_promise(self, main_thread):
+        Step('D07: DropFrame 在根帧')
+        response = await self._hit(main_thread, self._d_line_drop_base, 'DropFrame递归')
+        # 一路 drop 到接近根
+        last = response
+        last_err = None
+        for _ in range(20):
+            drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=3.0)
+            last_err = err
+            if paused is None:
+                break
+            last = paused
+            if len(paused['params']['callFrames']) <= 2:
+                # 再 drop 一次，期望错误或深度不变
+                d_root = len(paused['params']['callFrames'])
+                drop_resp2, paused2, err2 = await self._drop_and_pause(main_thread, timeout=2.0)
+                last_err = err2
+                if paused2 is None:
+                    # 无新 paused：仍可用 evaluate 证明会话活着 / 或接受错误
+                    break
+                # 深度不应再减少到非法
+                self.common_utils.assert_equal(len(paused2['params']['callFrames']) >= 1, True)
+                break
+        self.common_utils.assert_equal(last is not None, True)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # ----- D08：Promise 队列 -----
+        Step('D08: DropFrame Promise 队列')
+        try:
+            response = await self._hit(main_thread, self._d_line_promise, 'PromiseThen')
+            d_p = len(response['params']['callFrames'])
+            drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=3.0)
+            # 不要求一定成功；要求协议不崩（有响应）
+            self.common_utils.assert_equal(drop_resp.get('id') is not None, True)
+            if paused is not None:
+                self.common_utils.assert_equal(len(paused['params']['callFrames']) >= 1, True)
+        except Exception as e:
+            # Promise 行号偏差时降级：仅验证 dropFrame API 在会话中可调用
+            self.driver.log_info(f'D08 soft-skip hit PromiseThen: {e}')
+            await self._drain_stray(main_thread, 0.5)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+    async def _d_phase_sendable(self, main_thread):
+        Step('D09: DropFrame 在 Sendable 方法')
+        response = await self._hit(main_thread, LINE_SENDABLE, 'Sendable递增', url_key='sendable')
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=2.0)
+        msg = ''
+        if isinstance(drop_resp.get('result'), dict):
+            msg = str(drop_resp['result'].get('message', ''))
+        # 期望拒绝 Sendable，或 no-op（深度不变 / 无新 pause）
+        rejected = ('sendable' in msg.lower()) or (err is not None) or (paused is None) or (
+            paused is not None and len(paused['params']['callFrames']) >= len(response['params']['callFrames']))
+        self.common_utils.assert_equal(rejected, True)
+
+        Step('D10: DropFrame 后 MethodType / Sendable 检查')
+        # 与 D09 同源：CheckIsSendableMethod 路径已触发
+        self.common_utils.assert_equal('sendable' in msg.lower() or rejected, True)
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
@@ -337,6 +342,7 @@ class TestDropFrameVerify(TestCase):
         return await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, bp, button, sc_url)
+    @staticmethod
     def _remote_value(eval_resp):
         remote = eval_resp.get('result', {}).get('result', {})
         raw = None
