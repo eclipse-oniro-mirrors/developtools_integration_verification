@@ -35,7 +35,7 @@ from implement_api import debugger_api, runtime_api, profiler_api, heap_profiler
 import debug_startup as dbg_st
 
 
-class TestCrossInteractVerify(TestCase):
+class test_cross_interact_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -107,14 +107,14 @@ class TestCrossInteractVerify(TestCase):
         await self._finish_lazy_scripts(main_thread)
         await dbg_st.ensure_running(self.debugger_impl, self.config['websocket'], main_thread)
 
-        # ----- M01–M03：Debugger × CPU Profiler -----
-        Step('M02: Debugger + Profiler 共存 enable/start')
+        # ----- M01–M03：Debugger × CPU 性能采样 -----
+        Step('M02: Debugger + 性能采样共存 enable/start')
         await self.profiler_impl.send("Profiler.enable", main_thread)
         await self.profiler_impl.send(
             "Profiler.setSamplingInterval", main_thread, profiler.SamplingInterval(1000))
         await self.profiler_impl.send("Profiler.start", main_thread)
 
-        Step('M01/M02: 暂停期 Profiler 仍存活')
+        Step('M01/M02: 暂停期 性能采样 仍存活')
         set_prof, _ = await self._hit_button(main_thread, bp_prof, 'CPU Profiler')
         time.sleep(1.5)
         await self._remove_bp_by_id(main_thread, set_prof)
