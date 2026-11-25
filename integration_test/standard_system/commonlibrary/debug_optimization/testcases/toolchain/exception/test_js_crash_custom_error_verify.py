@@ -28,8 +28,8 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestJSCrashChainStackVerify(TestCase):
-    """TC-JS-06: 多层调用链 jscrash 栈帧完整性"""
+class test_js_crash_custom_error_verify(TestCase):
+    """TC-JS-05: 未捕获自定义异常类 → jscrash"""
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -39,13 +39,14 @@ class TestJSCrashChainStackVerify(TestCase):
         self.config = {
             'bundle_name': 'com.example.exceptiontest',
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
-            'button_text': '调用链异常',
-            'expected_msg': 'crash chain deep',
-            'chain_order': ['chainLevelC', 'chainLevelB', 'chainLevelA'],
+            'button_text': '自定义异常',
+            'expected_error_msg': 'custom error message',
+            'expected_function': 'scenarioUncaughtCustomError',
         }
     def setup(self):
-        Step('1.安装并启动')
+        Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
+        Step('2.启动应用')
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
         if self.common_utils.get_pid(self.config['bundle_name']) == 0:
             raise AssertionError('App failed to start')
@@ -60,20 +61,19 @@ class TestJSCrashChainStackVerify(TestCase):
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        Step('2.进入 JSCrash 专项页并触发调用链异常')
+        Step('3.进入 JSCrash 专项页并触发自定义异常')
         self.ui_utils.open_jscrash_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])
         time.sleep(8)
         self.common_utils.assert_equal(self.common_utils.get_pid(self.config['bundle_name']) == 0, True)
         content = self.common_utils.read_faultlog(
             self.common_utils.find_faultlog('jscrash', self.config['bundle_name']))
-        if self.config['expected_msg'] not in content:
-            raise AssertionError('Expected crash chain message in faultlog')
-        stacktrace = self.common_utils.extract_section(content, 'Stacktrace')
-        frames = self.common_utils.extract_stack_frames(stacktrace)
-        js_frames = [f for f in frames if f['type'] == 'js']
-        if len(js_frames) < 3:
-            raise AssertionError(f'Expected >=3 JS frames, got {len(js_frames)}: {js_frames}')
-        self.common_utils.verify_js_frames(js_frames)
-        self.common_utils.verify_stack_order(frames, self.config['chain_order'])
-        self.driver.log_info('TC-JS-06 passed')
+        reason = self.common_utils.extract_section(content, 'Reason') or content
+        if 'custom error message' not in reason and 'custom error message' not in content:
+            raise AssertionError(f'Unexpected Reason: {reason!r}')
+        if self.config['expected_error_msg'] not in content:
+            raise AssertionError('Expected custom error message in faultlog')
+        js_frames = [f for f in self.common_utils.extract_stack_frames(
+            self.common_utils.extract_section(content, 'Stacktrace')) if f['type'] == 'js']
+        self.common_utils.verify_js_frames(js_frames, expected_functions=[self.config['expected_function']])
+        self.driver.log_info('TC-JS-05 passed')

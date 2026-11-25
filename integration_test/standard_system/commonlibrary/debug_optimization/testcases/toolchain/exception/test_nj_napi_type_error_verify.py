@@ -30,7 +30,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestNJNapiTypeErrorVerify(TestCase):
+class test_nj_napi_type_error_verify(TestCase):
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__

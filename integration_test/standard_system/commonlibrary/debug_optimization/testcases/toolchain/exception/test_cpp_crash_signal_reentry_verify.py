@@ -13,9 +13,8 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
-TC-AF-15: AcquireStack 主线程栈 dump 验证
 """
+
 
 from pathlib import Path
 import sys
@@ -30,7 +29,9 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestAppFreezeAcquireStackVerify(TestCase):
+class test_cpp_crash_signal_reentry_verify(TestCase):
+    """TC-CP-13: SIGSEGV handler 重入保护"""
+
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
@@ -41,15 +42,12 @@ class TestAppFreezeAcquireStackVerify(TestCase):
         self.config = {
             'bundle_name': 'com.example.exceptiontest',
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
-            'button_text': 'AcquireStack栈',
-            'stack_markers': [
-                'Dump main thread stack', 'MainStackDump', 'Catche stack trace', 'AcquireStack',
-            ],
-            'chain_symbol': 'freezeHeavyLoop',
+            'button_text': '信号重入SIGSEGV',
         }
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
-        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
+        self.driver.start_app(
+            package_name=self.config['bundle_name'], page_name='EntryAbility')
         self.ui_utils.keep_awake()
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
@@ -65,13 +63,18 @@ class TestAppFreezeAcquireStackVerify(TestCase):
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        self.ui_utils.open_appfreeze_and_trigger(
-            self.config['button_text'], self.common_utils)
+        Step('触发 handler 内重入 SIGSEGV')
+        self.ui_utils.open_cppcrash_panel()
+        self.ui_utils.click_button_by_text(self.config['button_text'])
+        time.sleep(1)
         path = self.common_utils.wait_for_faultlog(
-            'appfreeze', self.config['bundle_name'], timeout_sec=90)
+            'cppcrash', self.config['bundle_name'], timeout_sec=35)
         content = self.common_utils.read_faultlog(path)
-        if not any(m in content for m in self.config['stack_markers']):
-            raise AssertionError('Expected main-thread stack dump markers (AcquireStack path)')
-        if self.config['chain_symbol'] not in content:
-            raise AssertionError(f'Missing {self.config["chain_symbol"]} in acquired stack')
-        self.driver.log_info('TC-AF-15 passed')
+        if 'SIGSEGV' not in content:
+            raise AssertionError('Expected SIGSEGV in reentry cppcrash faultlog')
+        time.sleep(2)
+        crash_n = self.common_utils.count_cppcrash_logs(self.config['bundle_name'])
+        if crash_n > 1:
+            raise AssertionError(
+                f'Expected single cppcrash from reentry scenario, found {crash_n} logs')
+        self.driver.log_info('TC-CP-13 passed')

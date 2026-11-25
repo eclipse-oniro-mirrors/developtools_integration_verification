@@ -13,6 +13,8 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
+
+TC-AF-15: AcquireStack 主线程栈 dump 验证
 """
 
 from pathlib import Path
@@ -28,8 +30,8 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestJSCrashSourceMapVerify(TestCase):
-    """TC-JS-07: jscrash SourceMap 翻译（栈顶 .ets 行号>0）"""
+class test_app_freeze_acquire_stack_verify(TestCase):
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -39,41 +41,37 @@ class TestJSCrashSourceMapVerify(TestCase):
         self.config = {
             'bundle_name': 'com.example.exceptiontest',
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
-            'button_text': 'SourceMap异常',
-            'expected_msg': 'source_map_test',
-            'expected_function': 'scenarioSourceMapThrow',
+            'button_text': 'AcquireStack栈',
+            'stack_markers': [
+                'Dump main thread stack', 'MainStackDump', 'Catche stack trace', 'AcquireStack',
+            ],
+            'chain_symbol': 'freezeHeavyLoop',
         }
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
-        if self.common_utils.get_pid(self.config['bundle_name']) == 0:
-            raise AssertionError('App failed to start')
         self.ui_utils.keep_awake()
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
     def teardown(self):
         try:
+            self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
+        except Exception:
+            pass
+        try:
             self.driver.stop_app(self.config['bundle_name'])
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
     def process(self):
-        Step('进入 JSCrash 专项页并触发 SourceMap 场景')
-        self.ui_utils.open_jscrash_panel()
-        self.ui_utils.click_button_by_text(self.config['button_text'])
-        time.sleep(8)
-        content = self.common_utils.read_faultlog(
-            self.common_utils.find_faultlog('jscrash', self.config['bundle_name']))
-        if self.config['expected_msg'] not in content:
-            raise AssertionError('Missing source_map_test in faultlog')
-        js_frames = [f for f in self.common_utils.extract_stack_frames(
-            self.common_utils.extract_section(content, 'Stacktrace')) if f['type'] == 'js']
-        self.common_utils.verify_js_frames(js_frames, expected_functions=[self.config['expected_function']])
-        top = js_frames[0]
-        if not (top['file'].endswith('.ets') or top['file'].endswith('.ts')):
-            raise AssertionError(f'Expected source file name, got {top["file"]}')
-        if top['column'] < 0:
-            raise AssertionError(f'Invalid column: {top}')
-        self.driver.log_info(f'SourceMap top frame line={top["line"]} column={top["column"]} file={top["file"]}')
-        self.driver.log_info('TC-JS-07 passed')
+        self.ui_utils.open_appfreeze_and_trigger(
+            self.config['button_text'], self.common_utils)
+        path = self.common_utils.wait_for_faultlog(
+            'appfreeze', self.config['bundle_name'], timeout_sec=90)
+        content = self.common_utils.read_faultlog(path)
+        if not any(m in content for m in self.config['stack_markers']):
+            raise AssertionError('Expected main-thread stack dump markers (AcquireStack path)')
+        if self.config['chain_symbol'] not in content:
+            raise AssertionError(f'Missing {self.config["chain_symbol"]} in acquired stack')
+        self.driver.log_info('TC-AF-15 passed')
