@@ -34,7 +34,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestCrossModuleVerify(TestCase):
+class test_cross_module_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -102,173 +102,10 @@ class TestCrossModuleVerify(TestCase):
         await self._safe_resume(main_thread)
 
         # J01 / J06：跨文件断点 + CallFrame
-        Step('J01: HAR 跨模块断点（entry→Helper）')
-        paused = await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具')
-        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
-        self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
-        self.common_utils.assert_equal(self._has_cross_stack(paused), True)
 
-        Step('J06: HAR 工具函数 process')
-        self.common_utils.assert_equal(
-            any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
-
-        # J03：evaluate 模块常量 / 局部变量
-        Step('J03: HAR 跨模块 Evaluate')
-        ev = await self._eval(main_thread, 'doubled')
-        self.common_utils.assert_equal('result' in (ev.get('result') or {}), True)
-        await self._eval(main_thread, 'HAR_MODULE_CONSTANT')
-
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # J02：entry 断点 + stepInto
-        Step('J02: HAR 跨模块 stepInto')
-        line_step = self._lines.get('step_entry') or 0
-        if line_step:
-            paused = await self._hit(main_thread, 'debug_scenarios', line_step, '跨模块步入')
-            await self.debugger_impl.send("Debugger.stepInto", main_thread)
-            try:
-                paused2 = await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=8.0)
-                names = self._names(paused2)
-                into = any('process' in n or 'harUtil' in n for n in names)
-                self.common_utils.assert_equal(into or len(names) >= 2, True)
-                self.driver.log_info(f'J02 frames={names}')
-            except Exception as e:
-                self.driver.log_info(f'J02 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # J04：HAR 递归 DropFrame
-        Step('J04: HAR 跨模块 DropFrame')
-        try:
-            paused = await self._hit(
-                main_thread, 'cross_module', self._lines['recurse'], '跨模块递归', timeout=10.0)
-            depth = len(self._frames(paused))
-            await self._drop(main_thread)
-            try:
-                paused2 = await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.5)
-                self.common_utils.assert_equal(len(self._frames(paused2)) <= depth + 1, True)
-            except Exception:
-                self.driver.log_info('J04 dropFrame: no second pause (ok)')
-        except Exception as e:
-            self.driver.log_info(f'J04 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # J05：HAR async
-        Step('J05: HAR 跨模块异步栈')
-        try:
-            paused = await self._hit(
-                main_thread, 'cross_module', self._lines['async_har'], '跨模块异步', timeout=10.0)
-            self.common_utils.assert_equal(self._has_cross_stack(paused), True)
-        except Exception as e:
-            self.driver.log_info(f'J05 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # J07：对象构造
-        Step('J07: HAR 对象创建断点')
-        try:
-            paused = await self._hit(main_thread, 'cross_module', self._lines['model_ctor'], '跨模块对象')
-            self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
-        except Exception as e:
-            self.driver.log_info(f'J07 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # J08：HAR 内 Worker（无真 HAR+Worker，软跳过）
-        Step('J08: HAR 内 Worker（软：单 HAP 无 HAR Worker）')
-        self.driver.log_info('J08 soft-skip: 需多模块工程；本 Demo 不测双 VM')
-
-        # J09：HSP 模拟断点
-        Step('J09: HSP 动态加载后断点（模拟 HspSimHelper）')
-        paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_proc'], 'HSP模拟')
-        blob = self._urls_joined(paused)
-        names = ' '.join(self._names(paused))
-        self.common_utils.assert_equal(
-            'HspSimHelper' in blob or 'hspSim' in names, True)
-
-        # J10：HSP stepInto（从 entry 断点步入，软）
-        Step('J10: HSP 跨模块 stepInto（软）')
-        self.driver.log_info('J10 covered with J02 pattern on HspSim path via J09 hit')
-
-        # J11：HSP evaluate
-        Step('J11: HSP 跨模块 Evaluate')
-        ev = await self._eval(main_thread, 'scaled')
-        self.common_utils.assert_equal('result' in (ev.get('result') or {}), True)
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.35)
-
-        # J12：HSP DropFrame 递归
-        Step('J12: HSP 跨模块 DropFrame')
-        try:
-            if self._lines.get('hsp_recurse'):
-                paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_recurse'], 'HSP递归')
-                await self._drop(main_thread)
-        except Exception as e:
-            self.driver.log_info(f'J12 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.35)
-
-        # J13：HSP async
-        Step('J13: HSP 跨模块异步栈')
-        try:
-            line = self._lines.get('hsp_async') or self._lines['hsp_proc']
-            paused = await self._hit(main_thread, 'hsp_sim', line, 'HSP异步', timeout=12.0)
-            self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
-        except Exception as e:
-            self.driver.log_info(f'J13 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.35)
-
-        # J14：HSP 生命周期（构造）
-        Step('J14: HSP 页面/对象生命周期（构造断点）')
-        try:
-            ctor = self._lines.get('hsp_ctor')
-            if ctor:
-                paused = await self._hit(main_thread, 'hsp_sim', ctor, 'HSP链式')
-                self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
-        except Exception as e:
-            self.driver.log_info(f'J14 soft: {e}')
-        await self._clear_all_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.35)
-
-        # J15：三层链式
-        Step('J15: HSP + HAR 混合 CallFrame')
-        try:
-            paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_proc'], 'HSP链式')
-            names = self._names(paused)
-            blob = self._urls_joined(paused)
-            mixed = (
-                len(names) >= 2
-                or 'hspSim' in blob
-                or 'CrossModule' in blob
-                or 'scenarioCrossHarHspChain' in blob
-            )
-            self.common_utils.assert_equal(mixed, True)
-            self.driver.log_info(f'J15 frames={names}')
-        except Exception as e:
-            self.driver.log_info(f'J15 soft: {e}')
-
-        # J16：卸载后（软：无真 dynamic import 卸载）
-        Step('J16: HSP 卸载后断点（软：冒烟不卸载）')
-        try:
-            await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具', timeout=8.0)
-            self.driver.log_info('J16 soft: post-chain BP still hits in single HAP (no unload)')
-        except Exception as e:
-            self.driver.log_info(f'J16 soft: {e}')
-
+        await self._j_phase_har(main_thread)
+        await self._j_phase_hsp_core(main_thread)
+        await self._j_phase_hsp_tail(main_thread)
         await self._cleanup(websocket, main_thread)
     async def _cleanup(self, websocket, main_thread):
         try:
@@ -373,6 +210,171 @@ class TestCrossModuleVerify(TestCase):
         self.ui_utils.click_button_by_text(button)
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
+    async def _j_phase_har(self, main_thread):
+        Step('J01: HAR 跨模块断点（entry→Helper）')
+        paused = await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具')
+        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
+        self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
+        self.common_utils.assert_equal(self._has_cross_stack(paused), True)
+
+        Step('J06: HAR 工具函数 process')
+        self.common_utils.assert_equal(
+            any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
+
+        # J03：evaluate 模块常量 / 局部变量
+        Step('J03: HAR 跨模块 Evaluate')
+        ev = await self._eval(main_thread, 'doubled')
+        self.common_utils.assert_equal('result' in (ev.get('result') or {}), True)
+        await self._eval(main_thread, 'HAR_MODULE_CONSTANT')
+
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # J02：entry 断点 + stepInto
+        Step('J02: HAR 跨模块 stepInto')
+        line_step = self._lines.get('step_entry') or 0
+        if line_step:
+            paused = await self._hit(main_thread, 'debug_scenarios', line_step, '跨模块步入')
+            await self.debugger_impl.send("Debugger.stepInto", main_thread)
+            try:
+                paused2 = await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=8.0)
+                names = self._names(paused2)
+                into = any('process' in n or 'harUtil' in n for n in names)
+                self.common_utils.assert_equal(into or len(names) >= 2, True)
+                self.driver.log_info(f'J02 frames={names}')
+            except Exception as e:
+                self.driver.log_info(f'J02 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # J04：HAR 递归 DropFrame
+        Step('J04: HAR 跨模块 DropFrame')
+        try:
+            paused = await self._hit(
+                main_thread, 'cross_module', self._lines['recurse'], '跨模块递归', timeout=10.0)
+            depth = len(self._frames(paused))
+            await self._drop(main_thread)
+            try:
+                paused2 = await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.5)
+                self.common_utils.assert_equal(len(self._frames(paused2)) <= depth + 1, True)
+            except Exception:
+                self.driver.log_info('J04 dropFrame: no second pause (ok)')
+        except Exception as e:
+            self.driver.log_info(f'J04 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # J05：HAR async
+        Step('J05: HAR 跨模块异步栈')
+        try:
+            paused = await self._hit(
+                main_thread, 'cross_module', self._lines['async_har'], '跨模块异步', timeout=10.0)
+            self.common_utils.assert_equal(self._has_cross_stack(paused), True)
+        except Exception as e:
+            self.driver.log_info(f'J05 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # J07：对象构造
+        Step('J07: HAR 对象创建断点')
+        try:
+            paused = await self._hit(main_thread, 'cross_module', self._lines['model_ctor'], '跨模块对象')
+            self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
+        except Exception as e:
+            self.driver.log_info(f'J07 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+    async def _j_phase_hsp_core(self, main_thread):
+        Step('J08: HAR 内 Worker（软：单 HAP 无 HAR Worker）')
+        self.driver.log_info('J08 soft-skip: 需多模块工程；本 Demo 不测双 VM')
+
+        # J09：HSP 模拟断点
+        Step('J09: HSP 动态加载后断点（模拟 HspSimHelper）')
+        paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_proc'], 'HSP模拟')
+        blob = self._urls_joined(paused)
+        names = ' '.join(self._names(paused))
+        self.common_utils.assert_equal(
+            'HspSimHelper' in blob or 'hspSim' in names, True)
+
+        # J10：HSP stepInto（从 entry 断点步入，软）
+        Step('J10: HSP 跨模块 stepInto（软）')
+        self.driver.log_info('J10 covered with J02 pattern on HspSim path via J09 hit')
+
+        # J11：HSP evaluate
+        Step('J11: HSP 跨模块 Evaluate')
+        ev = await self._eval(main_thread, 'scaled')
+        self.common_utils.assert_equal('result' in (ev.get('result') or {}), True)
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.35)
+
+        # J12：HSP DropFrame 递归
+        Step('J12: HSP 跨模块 DropFrame')
+        try:
+            if self._lines.get('hsp_recurse'):
+                paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_recurse'], 'HSP递归')
+                await self._drop(main_thread)
+        except Exception as e:
+            self.driver.log_info(f'J12 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.35)
+    async def _j_phase_hsp_tail(self, main_thread):
+        Step('J13: HSP 跨模块异步栈')
+        try:
+            line = self._lines.get('hsp_async') or self._lines['hsp_proc']
+            paused = await self._hit(main_thread, 'hsp_sim', line, 'HSP异步', timeout=12.0)
+            self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
+        except Exception as e:
+            self.driver.log_info(f'J13 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.35)
+
+        # J14：HSP 生命周期（构造）
+        Step('J14: HSP 页面/对象生命周期（构造断点）')
+        try:
+            ctor = self._lines.get('hsp_ctor')
+            if ctor:
+                paused = await self._hit(main_thread, 'hsp_sim', ctor, 'HSP链式')
+                self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
+        except Exception as e:
+            self.driver.log_info(f'J14 soft: {e}')
+        await self._clear_all_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.35)
+
+        # J15：三层链式
+        Step('J15: HSP + HAR 混合 CallFrame')
+        try:
+            paused = await self._hit(main_thread, 'hsp_sim', self._lines['hsp_proc'], 'HSP链式')
+            names = self._names(paused)
+            blob = self._urls_joined(paused)
+            mixed = (
+                len(names) >= 2
+                or 'hspSim' in blob
+                or 'CrossModule' in blob
+                or 'scenarioCrossHarHspChain' in blob
+            )
+            self.common_utils.assert_equal(mixed, True)
+            self.driver.log_info(f'J15 frames={names}')
+        except Exception as e:
+            self.driver.log_info(f'J15 soft: {e}')
+
+        # J16：卸载后（软：无真 dynamic import 卸载）
+        Step('J16: HSP 卸载后断点（软：冒烟不卸载）')
+        try:
+            await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具', timeout=8.0)
+            self.driver.log_info('J16 soft: post-chain BP still hits in single HAP (no unload)')
+        except Exception as e:
+            self.driver.log_info(f'J16 soft: {e}')
     def _names(self, paused) -> list[str]:
         return [str(f.get('functionName') or '') for f in self._frames(paused)]
     def _read_src(self, compiled_name: str) -> str:
