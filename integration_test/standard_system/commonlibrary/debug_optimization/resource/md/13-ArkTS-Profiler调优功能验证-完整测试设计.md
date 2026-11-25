@@ -1,6 +1,6 @@
-# ArkTS 语言 Profiler 调优功能验证 — 完整测试设计
+# ArkTS 语言 性能分析器 调优功能验证 — 完整测试设计
 
-> 面向 **ArkTS-Dyn（动态）与 ArkTS-Sta（静态）** 两种语法模式，覆盖 **Launch / CPU Profiler / Heap Profiler / hidebug API / hidumper 命令** 全链路调优功能验证。重点验证 **生成的对象**（`.cpuprofile` / `.heapsnapshot` / `.rawheap`）的数据完整性、结构正确性与内容有效性。
+> 面向 **ArkTS-Dyn（动态）与 ArkTS-Sta（静态）** 两种语法模式，覆盖 **Launch / CPU 性能采样 / Heap 性能分析器 / hidebug API / hidumper 命令** 全链路调优功能验证。重点验证 **生成的对象**（`.cpuprofile` / `.heapsnapshot` / `.rawheap`）的数据完整性、结构正确性与内容有效性。
 
 ---
 
@@ -11,11 +11,11 @@
 | 功能域 | 子模块 | 对外入口 | 生成对象 |
 |--------|--------|----------|----------|
 | **Launch** | AppDebugManager / Inspector WebSocket / LaunchAccelerate | `Debugger.enable` / `EnableLaunchAccelerateMode` | WebSocket 会话、调试器帧链 |
-| **CPU Profiler** | CpuProfiler / SamplingProcessor / SamplesRecord | `StartCpuProfilerForFile` / CDP `Profiler.start` / `hidebug` | `.cpuprofile`（Chrome V8 JSON） |
-| **Heap Profiler — Dump** | HeapProfiler / ForkAndPerformDump / BinaryDump | `DumpHeapSnapshot` / CDP `takeHeapSnapshot` / `hidebug.dumpJsHeapData` | `.heapsnapshot`（JSON）/ `.rawheap`（二进制） |
-| **Heap Profiler — Tracking** | HeapTracker / HeapTrackerSample | CDP `startTrackingHeapObjects` | `HeapStatsUpdate` 通知 + `LastSeenObjectId` |
-| **Heap Profiler — Sampling** | HeapSampling / AllocationInspector | CDP `startSampling` | `SamplingHeapProfile` 树 |
-| **Heap Profiler — OOM** | DumpHeapSnapshotForOOM | 分配失败路径自动触发 | `.heapsnapshot` / `.rawheap`（FaultLogger fd） |
+| **CPU 性能采样** | CpuProfiler / SamplingProcessor / SamplesRecord | `StartCpuProfilerForFile` / CDP `Profiler.start` / `hidebug` | `.cpuprofile`（Chrome Ark 运行时 JSON） |
+| **Heap 性能分析器 — Dump** | 堆快照分析（HeapProfiler） / ForkAndPerformDump / BinaryDump | `DumpHeapSnapshot` / CDP `takeHeapSnapshot` / `hidebug.dumpJsHeapData` | `.heapsnapshot`（JSON）/ `.rawheap`（二进制） |
+| **Heap 性能分析器 — Tracking** | HeapTracker / HeapTrackerSample | CDP `startTrackingHeapObjects` | `HeapStatsUpdate` 通知 + `LastSeenObjectId` |
+| **Heap 性能分析器 — Sampling** | HeapSampling / AllocationInspector | CDP `startSampling` | `SamplingHeapProfile` 树 |
+| **Heap 性能分析器 — OOM** | DumpHeapSnapshotForOOM | 分配失败路径自动触发 | `.heapsnapshot` / `.rawheap`（FaultLogger fd） |
 | **hidebug API** | dumpJsHeapData / dumpJsRawHeapData / setJsRawHeapTrimLevel / dumpJsHeapDataSync | ArkTS `@ohos.hidebug` | `.heapsnapshot` / `.rawheap` |
 | **hidumper 命令** | hidumper --mem-jsheap | shell 命令行 | `.heapsnapshot` / `.rawheap` / 控制台输出 |
 
@@ -23,9 +23,9 @@
 
 | 功能域 | 关键源码路径 |
 |--------|-------------|
-| CPU Profiler | `arkcompiler_ets_runtime/ecmascript/dfx/cpu_profiler/cpu_profiler.{h,cpp}`、`sampling_processor.{h,cpp}`、`samples_record.h` |
-| Heap Profiler | `arkcompiler_ets_runtime/ecmascript/dfx/hprof/heap_profiler.{h,cpp}`、`heap_snapshot.{h,cpp}`、`heap_tracker.{h,cpp}`、`heap_sampling.{h,cpp}`、`rawheap_dump.{h,cpp}`、`file_stream.{h,cpp}`、`stream.h` |
-| Heap Profiler Interface | `arkcompiler_ets_runtime/ecmascript/dfx/hprof/heap_profiler_interface.h` |
+| CPU 性能采样 | `arkcompiler_ets_runtime/ecmascript/dfx/cpu_profiler/cpu_profiler.{h,cpp}`、`sampling_processor.{h,cpp}`、`samples_record.h` |
+| Heap 性能分析器 | `arkcompiler_ets_runtime/ecmascript/dfx/hprof/heap_profiler.{h,cpp}`、`heap_snapshot.{h,cpp}`、`heap_tracker.{h,cpp}`、`heap_sampling.{h,cpp}`、`rawheap_dump.{h,cpp}`、`file_stream.{h,cpp}`、`stream.h` |
+| Heap 性能分析器 Interface | `arkcompiler_ets_runtime/ecmascript/dfx/hprof/heap_profiler_interface.h` |
 | Hybrid Heap | `arkcompiler_ets_runtime/ecmascript/dfx/hprof/hybrid/hybrid_heap_profiler.{h,cpp}`、`hybrid_heap_snapshot.{h,cpp}` |
 | CDP Agent | `arkcompiler_toolchain/tooling/dynamic/agent/profiler_impl.{h,cpp}`、`heapprofiler_impl.{h,cpp}` |
 | CDP Tracing | `arkcompiler_toolchain/tooling/dynamic/agent/tracing_impl.{h,cpp}` |
@@ -37,7 +37,7 @@
 
 ### 1.3 生成对象格式约定
 
-#### .cpuprofile（Chrome V8 JSON）
+#### .cpuprofile（Chrome Ark 运行时 JSON）
 
 ```json
 {
@@ -110,10 +110,10 @@
 | L-06 | App detach 调试 | 功能 | P1 |
 | L-07 | WebSocket 断连重连（AllowNotify 门控） | 稳定性 | P0 |
 | L-08 | enable/disable 循环 100 次 | 稳定性 | P1 |
-| L-09 | 暂停期 Profiler 启动（PAUSED + SIGPROF） | 交互 | P1 |
+| L-09 | 暂停期 性能分析器 启动（PAUSED + SIGPROF） | 交互 | P1 |
 | L-10 | 静态模式 Inspector 连接（ArkTS-Sta） | 功能 | P1 |
 | L-11 | 混合栈调试（JS↔ETS 跨语言单步） | 功能 | P1 |
-| L-12 | launch accelerate + CPU Profiler 同时启动 | 交互 | P2 |
+| L-12 | launch accelerate + CPU 性能采样 同时启动 | 交互 | P2 |
 
 ### 2.2 测试用例
 
@@ -121,7 +121,7 @@
 
 | 项 | 内容 |
 |----|------|
-| **前置条件** | 设备已连接，应用已安装；DevTools 或 CDP 客户端就绪 |
+| **前置条件** | 设备已连接，应用已安装；开发者工具 或 CDP 客户端就绪 |
 | **操作步骤** | 1. 启动应用；2. CDP 客户端连接 WebSocket `ws://localhost:{port}`；3. 发送 `{"method":"Debugger.enable","id":1}` |
 | **预期结果** | WebSocket 连接成功；收到 `{"id":1,"result":{}}` 响应；`Debugger.enabled` 事件下发 |
 | **生成对象** | WebSocket 会话句柄；无文件输出 |
@@ -157,19 +157,19 @@
 | **生成对象** | 无文件输出 |
 | **验证方法** | 进程 RSS 稳定；无 jscrash；最终 enable 后断点可命中 |
 
-#### TC-L-09: 暂停期 Profiler 启动
+#### TC-L-09: 暂停期 性能分析器 启动
 
 | 项 | 内容 |
 |----|------|
 | **前置条件** | 调试器已 enable，已设断点 |
 | **操作步骤** | 1. 命中断点进入 PAUSED；2. 发送 `Profiler.start`；3. 等待 5s；4. `Debugger.resume`；5. 运行负载 3s；6. `Profiler.stop` |
-| **预期结果** | PAUSED 期间 SIGPROF 采不到有效栈（JSThread 不推进）；resume 后采样恢复；`.cpuprofile` 中 PAUSED 期间样本缺失为预期；不泄漏 Profiler |
+| **预期结果** | PAUSED 期间 SIGPROF 采不到有效栈（JSThread 不推进）；resume 后采样恢复；`.cpuprofile` 中 PAUSED 期间样本缺失为预期；不泄漏 性能分析器 |
 | **生成对象** | `.cpuprofile` 文件 |
 | **验证方法** | 解析 `.cpuprofile`；PAUSED 时间段无有效栈帧或仅 Idle 帧；resume 后有正常栈帧 |
 
 ---
 
-## 3. CPU Profiler 测试设计
+## 3. CPU 性能采样 测试设计
 
 ### 3.1 测试点清单
 
@@ -224,7 +224,7 @@
 |----|------|
 | **前置条件** | 已生成 `.cpuprofile` 文件 |
 | **操作步骤** | 对 `.cpuprofile` 文件做结构化验证 |
-| **预期结果** | JSON 结构完整符合 Chrome V8 `.cpuprofile` 格式 |
+| **预期结果** | JSON 结构完整符合 Chrome Ark 运行时 `.cpuprofile` 格式 |
 | **生成对象验证** | 顶层字段：`nodes`（数组）、`samples`（数组）、`startTime`（正整数）、`endTime`（正整数 > startTime）、`timeDeltas`（数组，长度=samples）；每个 node 含 `id`（正整数）、`callFrame.functionName`（字符串）、`callFrame.scriptId`（字符串）、`callFrame.url`（字符串）、`callFrame.lineNumber`（整数）、`callFrame.columnNumber`（整数）、`hitCount`（非负整数）、`children`（数组）；node id 唯一；children 引用的 id 在 nodes 中存在 |
 | **验证方法** | JSON Schema 校验；id 唯一性检查；children 引用完整性检查 |
 
@@ -284,7 +284,7 @@
 |----|------|
 | **前置条件** | 应用已启动 |
 | **操作步骤** | 1. 循环 20 次：`StartCpuProfilerForFile` → 运行负载 500ms → `StopCpuProfilerForFile`；2. 每次用不同文件名 |
-| **预期结果** | 每次产出有效 `.cpuprofile`；旧 Profiler 不泄漏；句柄/RSS 不增长；`/data/local/tmp` 不满 |
+| **预期结果** | 每次产出有效 `.cpuprofile`；旧 性能分析器 不泄漏；句柄/RSS 不增长；`/data/local/tmp` 不满 |
 | **生成对象验证** | 20 个 `.cpuprofile` 文件各自非空且可 JSON.parse；总文件数受控 |
 | **验证方法** | RSS 稳定；文件句柄不泄漏；20 个文件均可解析 |
 
@@ -310,7 +310,7 @@
 
 ---
 
-## 4. Heap Profiler 测试设计
+## 4. Heap 性能分析器 测试设计
 
 ### 4.1 堆快照 Dump 测试
 
@@ -696,16 +696,16 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 
 | 编号 | 测试点 | 交互模块 | 优先级 |
 |------|--------|----------|--------|
-| X-01 | CPU + Heap 同时运行 | CPU Profiler ↔ HeapProfiler | P0 |
-| X-02 | 调试 PAUSED + takeHeapSnapshot | Debugger ↔ HeapProfiler | P0 |
-| X-03 | 调试 PAUSED + SIGPROF | Debugger ↔ CPU Profiler | P0 |
-| X-04 | OOM + SIGPROF fork 信号互斥 | Crash ↔ CPU Profiler ↔ HeapProfiler | P0 |
-| X-05 | CDP tracking 循环 + uv_timer | HeapProfiler ↔ libuv | P0 |
-| X-06 | NAPI 栈重建 + 并发 GC | CPU Profiler ↔ GC | P0 |
-| X-07 | 混合栈采样 + AOT 文件并发卸载 | CPU Profiler ↔ AOT | P1 |
-| X-08 | crash 逃生 + boot loop | Crash ↔ HeapProfiler | P1 |
-| X-09 | taihe 绑定对象堆遍历 | HeapProfiler ↔ taihe | P1 |
-| X-10 | SourceMap 翻译 + rawheap_translator | SourceMap ↔ HeapProfiler | P1 |
+| X-01 | CPU + Heap 同时运行 | CPU 性能采样 ↔ 堆快照分析（HeapProfiler） | P0 |
+| X-02 | 调试 PAUSED + takeHeapSnapshot | Debugger ↔ 堆快照分析（HeapProfiler） | P0 |
+| X-03 | 调试 PAUSED + SIGPROF | Debugger ↔ CPU 性能采样 | P0 |
+| X-04 | OOM + SIGPROF fork 信号互斥 | Crash ↔ CPU 性能采样 ↔ 堆快照分析（HeapProfiler） | P0 |
+| X-05 | CDP tracking 循环 + uv_timer | 堆快照分析（HeapProfiler） ↔ libuv | P0 |
+| X-06 | NAPI 栈重建 + 并发 GC | CPU 性能采样 ↔ GC | P0 |
+| X-07 | 混合栈采样 + AOT 文件并发卸载 | CPU 性能采样 ↔ AOT | P1 |
+| X-08 | crash 逃生 + boot loop | Crash ↔ 堆快照分析（HeapProfiler） | P1 |
+| X-09 | taihe 绑定对象堆遍历 | 堆快照分析（HeapProfiler） ↔ taihe | P1 |
+| X-10 | SourceMap 翻译 + rawheap_translator | SourceMap ↔ 堆快照分析（HeapProfiler） | P1 |
 
 ### 7.2 测试用例
 
@@ -733,7 +733,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 
 | 项 | 内容 |
 |----|------|
-| **前置条件** | CPU Profiler 正在运行（`StartCpuProfilerForInfo`） |
+| **前置条件** | CPU 性能采样 正在运行（`StartCpuProfilerForInfo`） |
 | **操作步骤** | 1. 持续分配大对象到 OOM；2. OOM 触发 `DumpHeapSnapshotForOOM` |
 | **预期结果** | OOM dump fork 前 `pthread_sigmask` 屏蔽 SIGPROF；不死锁；不二次崩溃；fork 与 SIGPROF 信号互斥 |
 | **生成对象验证** | FaultLogger 目录有 dump 文件；文件非空 |
@@ -760,8 +760,8 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 | S-11 | CDP tracking 循环（start→stop→start） | uv_timer 不二次 init；不泄漏 handle | P0 |
 | S-12 | HeapTracker 采样线程竞争（TSan） | 采样线程 vs GC 线程 data race | P0 |
 | S-13 | HeapSampling 多线程分配（TSan） | ImplementSampling data race | P0 |
-| S-14 | CPU Profiler 100μs 信号风暴长跑 | 不丢栈；不与 GC 信号冲突 | P1 |
-| S-15 | CPU Profiler AnyTime 反复启停 0→20 | 旧 Profiler 不泄漏；句柄/RSS 不增 | P1 |
+| S-14 | CPU 性能采样 100μs 信号风暴长跑 | 不丢栈；不与 GC 信号冲突 | P1 |
+| S-15 | CPU 性能采样 AnyTime 反复启停 0→20 | 旧 性能分析器 不泄漏；句柄/RSS 不增 | P1 |
 | S-16 | Worker 抖动 100+（SharedHeap 不膨胀） | SharedGC 触发；共享堆回落 | P1 |
 | S-17 | SuspendAll 卡死（长时 native 循环） | 重试上限后 FATAL abort，不致系统挂起 | P1 |
 | S-18 | 内存压力 fork（OOM 边缘 dump） | fork 不失败；子进程不 OOM | P1 |
@@ -785,7 +785,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 |----|------|
 | **前置条件** | 应用已启动 |
 | **操作步骤** | 1. 分配大对象到 OOM 边缘（~95% 内存上限）；2. 触发 OOM dump；3. 如果进程未终止，恢复分配；4. 重复 5 次 |
-| **预期结果** | `TryStartOOMDump` 防重（首次 dump 后不重复）；fork 不失败（或安全降级）；子进程不自身 OOM；不双重 fork |
+| **预期结果** | `TryStartOOMDump` 防重（第一次 dump 后不重复）；fork 不失败（或安全降级）；子进程不自身 OOM；不双重 fork |
 | **生成对象验证** | FaultLogger 目录最多 1 个 dump 文件（防重） |
 | **验证方法** | 检查 FaultLogger 目录文件数；`TryStartOOMDump` 日志确认防重 |
 
@@ -842,7 +842,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 
 ## 11. 生成对象完整性验证矩阵
 
-> **核心验证表**：所有 profiler 功能生成的对象必须通过以下完整性检查。
+> **核心验证表**：所有 性能分析器 功能生成的对象必须通过以下完整性检查。
 
 ### 11.1 `.cpuprofile` 完整性检查项
 
@@ -928,7 +928,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 | 功能测试 | release build | 常规验证 |
 | 稳定性测试 | release build | 长跑验证 |
 | UAF 检测 | ASan (`-fsanitize=address`) | 析构竞态、Sticky CMS 误回收 |
-| Data Race 检测 | TSan (`-fsanitize=thread`) | HeapTracker/HeapSampling 并发、CPU Profiler TOCTOU |
+| Data Race 检测 | TSan (`-fsanitize=thread`) | HeapTracker/HeapSampling 并发、CPU 性能采样 TOCTOU |
 | UB 检测 | UBSan (`-fsanitize=undefined`) | uv_timer 二次 init、unsigned underflow |
 | 对齐检测 | UBSan (`-fsanitize=alignment`) | BinaryWriter reinterpret_cast 对齐 |
 | 混合堆测试 | `ark_js_hybrid=true` | HybridHeapSnapshotTest、RawHeapFormatContractTest |
@@ -944,7 +944,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 | `ulimit -n` / `ulimit -u` | 文件句柄/线程数限制（故障注入） |
 | `dd if=/dev/zero` | 磁盘满注入 |
 | `hidumper` | heap dump 命令行工具 |
-| CDP 客户端（DevTools / 自定义脚本） | CDP 协议交互 |
+| CDP 客户端（开发者工具 / 自定义脚本） | CDP 协议交互 |
 | JSON Schema 校验器 | `.cpuprofile`/`.heapsnapshot` 格式验证 |
 
 ### 12.3 路径与权限
@@ -976,7 +976,7 @@ hidumper --mem-jsheap pid [-T tid] [--gc] [--leakobj] [--raw] [--clean] [--singl
 
 | 缺陷编号 | 严重性 | 描述 | 关联测试用例 |
 |----------|--------|------|-------------|
-| CP-01 | Critical | SIGPROF handler 释放锁后使用 profiler/generator，析构竞态致 UAF | TC-C-17 |
+| CP-01 | Critical | SIGPROF handler 释放锁后使用 性能分析器/generator，析构竞态致 UAF | TC-C-17 |
 | HP-01 | Critical | HeapTrackerSample::Run 无锁访问 snapshot，与 GC 线程数据竞争 | TC-S-12 |
 | HP-02 | Critical | HeapSampling::ImplementSampling 多线程分配无锁数据竞争 | TC-S-13, TC-HS-05 |
 | CP-02 | High | 信号处理函数调用非 async-signal-safe 函数 | TC-C-16 |
@@ -1065,10 +1065,10 @@ leakPaths.forEach((path, i) => {
 | 编号前缀 | 功能域 | 用例数 |
 |----------|--------|--------|
 | TC-L-* | Launch | 12 |
-| TC-C-* | CPU Profiler | 20 |
-| TC-H-* | Heap Profiler Dump | 20 |
-| TC-HT-* | Heap Profiler Tracking | 8 |
-| TC-HS-* | Heap Profiler Sampling | 6 |
+| TC-C-* | CPU 性能采样 | 20 |
+| TC-H-* | Heap 性能分析器 Dump | 20 |
+| TC-HT-* | Heap 性能分析器 Tracking | 8 |
+| TC-HS-* | Heap 性能分析器 Sampling | 6 |
 | TC-HB-* | hidebug API | 14 |
 | TC-HD-* | hidumper 命令 | 15 |
 | TC-X-* | 跨模块交互 | 10 |

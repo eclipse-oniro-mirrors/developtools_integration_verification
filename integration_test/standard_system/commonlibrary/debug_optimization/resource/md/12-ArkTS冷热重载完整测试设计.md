@@ -1,6 +1,6 @@
 # ArkTS 冷热重载 — 完整测试设计
 
-> 基于 `09-冷热重载知识库.md` + 源码分析（`arkcompiler_ets_frontend/patchFix`、`arkcompiler_ets_runtime/patch`）+ 官网规格（https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/ide-hot-reload）
+> 基于 `09-冷热重载知识库.md` + 源码分析（`arkcompiler_ets_frontend/patchFix`、`arkcompiler_ets_runtime/patch`）+ 官网规格（https://developer.huawei.com/consumer/cn/doc/OpenHarmony-guides/ide-hot-reload）
 > 已有 autotest 用例：`testcases/toolchain/hotreload/`（7 个测试对，覆盖 Pages/Class/MultiModule/HarHsp/Enhanced/ColdPatchHugeFile）
 > **配套执行手册**：`12b-冷热重载CDP命令序列.md`（为本文代表性测试点补充精确执行序列 + Python 自动化代码）
 
@@ -88,7 +88,7 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 | I. 方法替换 | 14 | P0 | ReplaceMethod/FindSameMethod/UpdateJSFunction/堆遍历 | — | [12b §I](12b-冷热重载CDP命令序列.md#i-方法替换) |
 | J. 错误处理 | 12 | P0 | 重复加载/未加载/非ESModule/文件未找到/异常归因 | — | [12b §J](12b-冷热重载CDP命令序列.md#j-错误处理) |
 | K. 稳定性 | 16 | P2 | 长时循环/GC并发/方法在栈/多Worker/AOT降级 | ColdPatchHugeFile | [12b §K](12b-冷热重载CDP命令序列.md#k-稳定性) |
-| L. 跨模块交互 | 14 | P1 | 调试器/CPU Profiler/HeapProfiler/Crash/AOT/IC | — | [12b §L](12b-冷热重载CDP命令序列.md#l-跨模块交互) |
+| L. 跨模块交互 | 14 | P1 | 调试器/CPU 性能采样/堆快照分析（HeapProfiler）/Crash/AOT/IC | — | [12b §L](12b-冷热重载CDP命令序列.md#l-跨模块交互) |
 | M. DevEco Studio IDE | 8 | P1 | 热重载按钮/状态指示/日志/自动热重载 | — | — |
 | N. 官网规格验证 | 16 | P0 | 官网"支持的修改类型"全矩阵 + "不支持的修改类型"全矩阵 | — | [12b §N](12b-冷热重载CDP命令序列.md#n-官网规格验证) |
 | **合计** | **182** | | | | |
@@ -144,7 +144,7 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 | B02 | 冷重载路由保留 | 在 Page2 → 修改 → stop → start | 启动后仍在 Page2（路由状态保留） | — |
 | B03 | 冷重载全局变量重置 | 修改初始值 → stop → start | 全局变量重置为新初始值 | `quick_fix_manager.cpp:245` |
 | B04 | 冷重载 vs 热重载差异 | 同一修改分别热重载和冷重载 | 热重载不重置全局变量；冷重载重置 | — |
-| B05 | 冷重载方法懒加载 | 冷重载模式下首次调用方法 | CheckAndGetPatch 返回 patch 方法 | `quick_fix_manager.cpp:208` |
+| B05 | 冷重载方法懒加载 | 冷重载模式下第一次调用方法 | CheckAndGetPatch 返回 patch 方法 | `quick_fix_manager.cpp:208` |
 | B06 | 冷重载 StageOfColdReload | start_app → 检查状态 | `StageOfColdReload == IS_COLD_RELOAD` | `quick_fix_manager.cpp:36` |
 
 #### B-2. 冷重载边界（4 点）
@@ -212,7 +212,7 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 | D10 | Text 内容修改 | `'Click Me'` → `'Click Me v2'` | 文本更新 | Pages01 |
 | D11 | 已访问页面热重载 | 访问 Page2 → 回到 Page1 → 热重载 Page2 → 再访问 Page2 | Page2 显示新内容；状态正确 | Pages02 |
 | D12 | 页面路由保留 | 在 Page2 → 热重载 → 仍在 Page2 | 热重载不改变当前路由 | Pages02 |
-| D13 | 未访问页面热重载 | 未访问 Page3 → 热重载 Page3 → 首次访问 | Page3 显示新内容 | Pages01 |
+| D13 | 未访问页面热重载 | 未访问 Page3 → 热重载 Page3 → 第一次访问 | Page3 显示新内容 | Pages01 |
 | D14 | 页面结构修改 | 新增/删除 @Entry/@Component | HotReload：有限支持；结构性变更可能匹配失败 | — |
 
 ---
@@ -292,7 +292,7 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 |---|--------|------|------|---------|
 | G13 | --hot-reload 与 --generate-patch 互斥 | 同时使用 | 报错 | `options.cpp:912` |
 | G14 | --hot-reload 需要 --input-symbol-table | 不提供 symbol table | 报错 | `patchFix.cpp:381` |
-| G15 | 符号表生成（Dump 模式） | 首次编译 --dump-symbol-table | 生成 .symbol_table 文件含函数名/内部名/哈希 | `patchFix.cpp:244` |
+| G15 | 符号表生成（Dump 模式） | 第一次编译 --dump-symbol-table | 生成 .symbol_table 文件含函数名/内部名/哈希 | `patchFix.cpp:244` |
 | G16 | 符号表格式验证 | 读取符号表 | `\t` 分隔字段；3 字段=函数；2 字段=模块信息 | `symbolTable.cpp:74` |
 
 ---
@@ -325,8 +325,8 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 
 | # | 测试点 | 操作 | 预期 | 源码路径 |
 |---|--------|------|------|---------|
-| H11 | LoadPatchIfNeeded 基本流程 | 文件首次访问 → 有补丁 → 加载 | 回调返回 true → LoadPatchInternal → 成功 | `quick_fix_manager.cpp:36` |
-| H12 | LoadPatchIfNeeded 无补丁 | 文件首次访问 → 无补丁 | 回调返回 false → 不加载 | 同上 |
+| H11 | LoadPatchIfNeeded 基本流程 | 文件第一次访问 → 有补丁 → 加载 | 回调返回 true → LoadPatchInternal → 成功 | `quick_fix_manager.cpp:36` |
+| H12 | LoadPatchIfNeeded 无补丁 | 文件第一次访问 → 无补丁 | 回调返回 false → 不加载 | 同上 |
 | H13 | checkedFiles_ 缓存 | 先访问（无补丁）→ 补丁可用 → 再访问 | 第二次跳过（checkedFiles_ 未清空）→ **潜在 bug** | `quick_fix_manager.cpp:50-54` |
 | H14 | CheckAndGetPatch 冷重载入口 | 冷重载模式下调用方法 | 返回 patch 方法 | `quick_fix_manager.cpp:208` |
 | H15 | CheckAndGetPatch 无回调 | 不注册 callBack_ → CheckAndGetPatch | 返回 Hole → 走 base 方法 | `quick_fix_manager.cpp:228` |
@@ -407,7 +407,7 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 | K04 | 100 次 Load→Unload 循环 | 100 次 Load+Unload | 内存不泄漏 | methodInfos_ 清空 |
 | K05 | 热重载 + AOT 方法 | 热重载 AOT 编译的方法 | 不崩溃；SetAotCodeBit(false) | 走解释器 |
 | K06 | 多 Worker 热重载 | 主线程热重载 + Worker 并发执行 | 各 Worker 独立；不跨 VM 传播 | 不崩溃 |
-| K07 | 冷重载 1000+ 方法 | 1000+ 方法首次执行走 patch 拦截 | checkedFiles_ 缓存生效 | 后续无开销 |
+| K07 | 冷重载 1000+ 方法 | 1000+ 方法第一次执行走 patch 拦截 | checkedFiles_ 缓存生效 | 后续无开销 |
 | K08 | 补丁异常不泄漏 | patch 方法抛异常 → 卸载补丁 | 异常不残留；全局状态恢复 | 不卡死 |
 | K09 | 符号表过期 | 符号表与 base ABC 不匹配 | 编译期正确报错 | 不生成错误 patch |
 | K10 | 堆遍历 + CMC GC | UpdateJSFunction 在 CMC GC 模式 | ForEachObj 路径正确 | 不遗漏对象 |
@@ -424,20 +424,20 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 
 | # | 测试点 | 交互模块 | 验证内容 | 预期 |
 |---|--------|---------|---------|------|
-| L01 | 热重载后断点不丢失 | 调试器 | hot_reload 后断点仍命中 | NotifyPatchLoaded 更新调试信息；断点位置正确 |
-| L02 | 热重载后 CallFrame 正确 | 调试器 | hot_reload 后 paused 事件 CallFrame | 帧信息指向 patch 方法 |
-| L03 | StageOfHotReload 不残留 | 调试器 | 热重载后检查状态 | 回到 INITIALIZE 或 UNLOAD_END |
-| L04 | 热重载后 CPU Profile 栈帧 | CPU Profiler | 热重载后采样 | 不含混合旧/新方法帧 |
-| L05 | 热重载后 FpDelta 影响 | CPU Profiler | SetFpDelta(0) 对栈帧采样 | 栈帧偏移正确 |
-| L06 | 加载补丁时 GC 不移动对象 | HeapProfiler + GC | LoadPatchInternal DISALLOW_GC 作用域 | base 常量池不被回收 |
-| L07 | 卸载后 patch 资源回收 | HeapProfiler + GC | UnloadPatch → ClearPatchInfo → FULL_GC | patch ABC 被回收 |
-| L08 | 堆快照不含 patch 对象 | HeapProfiler | 热重载后 takeHeapSnapshot | 快照不含已卸载的 patch 对象 |
-| L09 | 补丁方法在 crash 栈 | Crash | patch 方法在调用栈时 crash | crash 栈正确分类 patch vs base |
-| L10 | IsQuickFixCausedException 归因 | Crash | 补丁导致崩溃 | 正确归因到补丁 |
-| L11 | 热重载后 import 解析 | 模块加载器 | 热重载后 import | 解析到 patch 模块 |
-| L12 | 卸载后模块恢复 | 模块加载器 | UnloadPatch 后 import | 恢复 base 模块 |
-| L13 | 热重载后 AOT 降级 | AOT 编译器 | 热重载 AOT 方法 | SetAotCodeBit(false) → 走解释器 |
-| L14 | 热重载后 IC 清空 | IC 内联缓存 | 热重载后 IC | SetRawProfileTypeInfo(Empty) → 不类型混淆 |
+| L.01  热重载后断点不丢失 | 调试器 | hot_reload 后断点仍命中 | NotifyPatchLoaded 更新调试信息；断点位置正确 |
+| L.02  热重载后 CallFrame 正确 | 调试器 | hot_reload 后 paused 事件 CallFrame | 帧信息指向 patch 方法 |
+| L.03  StageOfHotReload 不残留 | 调试器 | 热重载后检查状态 | 回到 INITIALIZE 或 UNLOAD_END |
+| L.04  热重载后 CPU Profile 栈帧 | CPU 性能采样 | 热重载后采样 | 不含混合旧/新方法帧 |
+| L.05  热重载后 FpDelta 影响 | CPU 性能采样 | SetFpDelta(0) 对栈帧采样 | 栈帧偏移正确 |
+| L.06  加载补丁时 GC 不移动对象 | 堆快照分析（HeapProfiler） + GC | LoadPatchInternal DISALLOW_GC 作用域 | base 常量池不被回收 |
+| L.07  卸载后 patch 资源回收 | 堆快照分析（HeapProfiler） + GC | UnloadPatch → ClearPatchInfo → FULL_GC | patch ABC 被回收 |
+| L.08  堆快照不含 patch 对象 | 堆快照分析（HeapProfiler） | 热重载后 takeHeapSnapshot | 快照不含已卸载的 patch 对象 |
+| L.09  补丁方法在 crash 栈 | Crash | patch 方法在调用栈时 crash | crash 栈正确分类 patch vs base |
+| L.10  IsQuickFixCausedException 归因 | Crash | 补丁导致崩溃 | 正确归因到补丁 |
+| L.11  热重载后 import 解析 | 模块加载器 | 热重载后 import | 解析到 patch 模块 |
+| L.12  卸载后模块恢复 | 模块加载器 | UnloadPatch 后 import | 恢复 base 模块 |
+| L.13  热重载后 AOT 降级 | AOT 编译器 | 热重载 AOT 方法 | SetAotCodeBit(false) → 走解释器 |
+| L.14  热重载后 IC 清空 | IC 内联缓存 | 热重载后 IC | SetRawProfileTypeInfo(Empty) → 不类型混淆 |
 
 ---
 
@@ -493,8 +493,8 @@ DevEco Studio 修改 .ets 源码 → 点击热重载按钮
 ### 3.1 前置准备
 
 1. **DevEco Studio** 打开测试工程（如 debug-test-project）
-2. **设备**：真机/模拟器，HarmonyOS NEXT
-3. **首次编译**：Build → Build HAP(s) → 生成 .hap + .symbol_table
+2. **设备**：真机/模拟器，OpenHarmony NEXT
+3. **第一次编译**：Build → Build HAP(s) → 生成 .hap + .symbol_table
 4. **构建补丁**：修改源码 → Build → Generate Hot Reload Patch → 输出 .hqf
 5. **推送补丁**：`hdc file send patch.hqf /data/local/tmp/`
 6. **执行热重载**：`hdc shell bm quickfix -a -f /data/local/tmp/patch.hqf -d`

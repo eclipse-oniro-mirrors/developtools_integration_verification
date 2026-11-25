@@ -4,7 +4,7 @@
 > 测试工程：`debug-test-project/`（24 场景按钮）、`debug-evaluate-test/`（Evaluate 专项）
 > 已有专项设计：`02-Evaluate表达式求值-测试设计.md`（202 点）、`03-条件断点-测试设计.md`（73 点）
 > **执行手册**：`11b-CDP命令序列补充.md` — 为本文每个测试点补充精确 CDP JSON 请求/响应序列 + Python 自动化代码
-> 协议：Chrome DevTools Protocol (CDP) — Debugger 域
+> 协议：Chrome 开发者工具 Protocol (CDP) — Debugger 域
 
 ---
 
@@ -99,7 +99,7 @@ DevTools/IDE
 | J. 跨模块调试 | 16 | P1 | HAR/HSP 跨模块断点/单步/Evaluate/DropFrame | — | [11b §J](11b-CDP命令序列补充.md#j-跨模块调试--cdp-命令序列16-点) |
 | K. 源码与脚本管理 | 10 | P1 | getScriptSource/ScriptParsed 事件/pending 断点 | — | [11b §K](11b-CDP命令序列补充.md#k-源码与脚本管理--cdp-命令序列10-点) |
 | L. WebSocket 稳定性 | 14 | P1 | 断连风暴/握手/大小写/门控/重连恢复 | — | [11b §L](11b-CDP命令序列补充.md#l-websocket-稳定性--cdp-命令序列14-点) |
-| M. 跨模块交互 | 18 | P1 | CPU Profiler/HeapProfiler/Crash/SourceMap/taihe 共存 | — | [11b §M](11b-CDP命令序列补充.md#m-跨模块交互--cdp-命令序列18-点) |
+| M. 跨模块交互 | 18 | P1 | CPU 性能采样/堆快照分析（HeapProfiler）/Crash/SourceMap/taihe 共存 | — | [11b §M](11b-CDP命令序列补充.md#m-跨模块交互--cdp-命令序列18-点) |
 | N. 稳定性测试 | 16 | P2 | 长会话/并发增删/enable-disable 循环/内存/信号 | — | [11b §N](11b-CDP命令序列补充.md#n-稳定性测试--cdp-命令序列16-点) |
 | O. ArkTS Spec 覆盖 | 40 | P0-P1 | 静态/动态语法规范在调试中的验证 | 02-J 系列（36+24 点） | [11b §O](11b-CDP命令序列补充.md#o-arkts-spec-规范覆盖--cdp-命令序列40-点) |
 | **合计** | **440** | | | | |
@@ -135,8 +135,8 @@ DevTools/IDE
 
 | # | 测试点 | 操作 | 预期 | 源码路径 |
 |---|--------|------|------|---------|
-| A11 | WebSocket 连接建立 | DevTools 连接 inspector | `WsServer::RunServer` 接受连接；handshake 成功 | `ws_server.cpp:34` |
-| A12 | 多客户端连接 | 2 个 DevTools 同时连接 | 仅一个活跃连接；另一个拒绝或排队 | `websocket_server.cpp:180` |
+| A11 | WebSocket 连接建立 | 开发者工具 连接 inspector | `WsServer::RunServer` 接受连接；handshake 成功 | `ws_server.cpp:34` |
+| A12 | 多客户端连接 | 2 个 开发者工具 同时连接 | 仅一个活跃连接；另一个拒绝或排队 | `websocket_server.cpp:180` |
 | A13 | 断连后事件静默 | 调试中杀 WebSocket 连接 | `AllowNotify()` 返回 false → `paused` 事件静默丢弃 | `debugger_impl.cpp:1069` |
 | A14 | 重连后恢复通知 | 断连 → 重连 → 触发断点 | 重连后 `paused` 事件恢复发送 | `ws_server.cpp:77` |
 | A15 | handshake 大小写不敏感 | 发送 `Upgrade` vs `upgrade` | WebSocket handshake 大小写不敏感 | `handshake_helper.cpp` |
@@ -484,30 +484,30 @@ DevTools/IDE
 
 | # | 测试点 | 操作 | 预期 | 通过标准 |
 |---|--------|------|------|---------|
-| L01 | 断连期事件静默 | 调试中断网 → 触发断点 | 事件静默丢弃不崩溃 | `AllowNotify()` 返回 false |
-| L02 | 重连后恢复 | 断连 → 重连 → 触发断点 | `paused` 事件恢复 | 不丢失断点配置 |
-| L03 | 频繁断连重连 | 100 次断连重连 | 不崩溃；状态恢复 | RSS 不增长 |
-| L04 | handshake 超时 | 连接后不发 handshake | 超时关闭；不泄漏 | — |
-| L05 | 大消息分帧 | 发送超 64KB 的 CDP 消息 | 正确分帧重组 | `ValidateIncomingFrame:399` |
-| L06 | 畸形帧 | 发送非法 WebSocket 帧 | 拒绝；不崩溃 | `websocket_server.cpp:399` |
+| L.01  断连期事件静默 | 调试中断网 → 触发断点 | 事件静默丢弃不崩溃 | `AllowNotify()` 返回 false |
+| L.02  重连后恢复 | 断连 → 重连 → 触发断点 | `paused` 事件恢复 | 不丢失断点配置 |
+| L.03  频繁断连重连 | 100 次断连重连 | 不崩溃；状态恢复 | RSS 不增长 |
+| L.04  handshake 超时 | 连接后不发 handshake | 超时关闭；不泄漏 | — |
+| L.05  大消息分帧 | 发送超 64KB 的 CDP 消息 | 正确分帧重组 | `ValidateIncomingFrame:399` |
+| L.06  畸形帧 | 发送非法 WebSocket 帧 | 拒绝；不崩溃 | `websocket_server.cpp:399` |
 
 #### L-2. 门控与恢复（4 点）
 
 | # | 测试点 | 操作 | 预期 | 源码路径 |
 |---|--------|------|------|---------|
-| L07 | AllowNotify false 时 paused | 断连 → 断点命中 | `paused` 事件不发；不崩溃 | `debugger_impl.cpp:1069` |
-| L08 | AllowNotify true 时 paused | 正常连接 → 断点命中 | `paused` 事件发送 | 同上 |
-| L09 | 断连后 ClientDisconnect | 断连 → 检查 ClientDisconnect | 调用 `ClientDisconnect` 清理状态 | `debugger_impl.cpp:1039` |
-| L10 | 重连后断点配置完整 | 断连 → 重连 → 检查断点 | 断点配置不丢失 | — |
+| L.07  AllowNotify false 时 paused | 断连 → 断点命中 | `paused` 事件不发；不崩溃 | `debugger_impl.cpp:1069` |
+| L.08  AllowNotify true 时 paused | 正常连接 → 断点命中 | `paused` 事件发送 | 同上 |
+| L.09  断连后 ClientDisconnect | 断连 → 检查 ClientDisconnect | 调用 `ClientDisconnect` 清理状态 | `debugger_impl.cpp:1039` |
+| L.10  重连后断点配置完整 | 断连 → 重连 → 检查断点 | 断点配置不丢失 | — |
 
 #### L-3. 传输层边界（4 点）
 
 | # | 测试点 | 操作 | 预期 | 源码路径 |
 |---|--------|------|------|---------|
-| L11 | Unix socket 连接 | 通过 socketpair | `InitUnixWebSocket` 成功 | `websocket_server.cpp:278` |
-| L12 | TCP 连接 | 通过 TCP 端口 | `InitTcpWebSocket` 成功 | `websocket_server.cpp:218` |
-| L13 | ConnectServer 消息路由 | 通过 ConnectServer | `ConnectRequest` 正确解析 | `connect_inspector.cpp:94` |
-| L14 | Inspector library 加载 | `dlopen libarkinspector.so` | 符号解析成功 | `library_loader.cpp` |
+| L.11  Unix socket 连接 | 通过 socketpair | `InitUnixWebSocket` 成功 | `websocket_server.cpp:278` |
+| L.12  TCP 连接 | 通过 TCP 端口 | `InitTcpWebSocket` 成功 | `websocket_server.cpp:218` |
+| L.13  ConnectServer 消息路由 | 通过 ConnectServer | `ConnectRequest` 正确解析 | `connect_inspector.cpp:94` |
+| L.14  Inspector library 加载 | `dlopen libarkinspector.so` | 符号解析成功 | `library_loader.cpp` |
 
 ---
 
@@ -515,21 +515,21 @@ DevTools/IDE
 
 > 基于 `01-debug调试知识库.md` 跨模块交互矩阵 + `README.md` 交互矩阵总览
 
-#### M-1. Debugger × CPU Profiler（3 点）
+#### M-1. Debugger × CPU 性能采样（3 点）
 
 | # | 测试点 | 操作 | 预期 | 说明 |
 |---|--------|------|------|------|
 | M01 | 暂停期 SIGPROF | PAUSED → 持续 SIGPROF 采样 | 暂停期 Profile 缺失为预期；resume 后采样恢复 | JSThread 不推进 → 采不到有效栈 |
-| M02 | 暂停+Profiler 共存 | PAUSED + Profiler 运行 | 不互锁；Profiler 不泄漏 | — |
-| M03 | resume 后采样恢复 | resume → 检查 Profiler | 采样恢复正常 | — |
+| M02 | 暂停+性能分析器 共存 | PAUSED + 性能分析器 运行 | 不互锁；性能分析器 不泄漏 | — |
+| M03 | resume 后采样恢复 | resume → 检查 性能分析器 | 采样恢复正常 | — |
 
-#### M-2. Debugger × HeapProfiler（3 点）
+#### M-2. Debugger × 堆快照分析（HeapProfiler）（3 点）
 
 | # | 测试点 | 操作 | 预期 | 说明 |
 |---|--------|------|------|------|
 | M04 | 暂停期 takeHeapSnapshot | PAUSED → takeHeapSnapshot | dump 走 fork 子进程；调试帧不在子进程栈中 | safepoint 期 mutator 已暂停 |
 | M05 | 暂停期 GC | PAUSED → 触发 GC | GC 可正常 STW；不卡死 | safepoint 期 mutator 已暂停 |
-| M06 | CDP 共存 | Debugger + HeapProfiler 同时 CDP | 不互锁 | — |
+| M06 | CDP 共存 | Debugger + 堆快照分析（HeapProfiler） 同时 CDP | 不互锁 | — |
 
 #### M-3. Debugger × Crash（4 点）
 
@@ -580,7 +580,7 @@ DevTools/IDE
 | N05 | enable/disable 100 次循环 | 100 次 enable↔disable | 三态机回 ENABLED | 断点全清；无 stale |
 | N06 | 断点并发增删 | 多线程快速 set+remove | 不触发 unsigned underflow | 无崩溃 |
 | N07 | WebSocket 断连风暴 | 弱网频繁断连重连 | 事件静默丢弃不崩溃 | 重连恢复 |
-| N08 | 暂停+Profiler 共存 | 暂停期持续 SIGPROF | 暂停期 Profile 缺失为预期 | 恢复不泄漏 |
+| N08 | 暂停+性能分析器 共存 | 暂停期持续 SIGPROF | 暂停期 Profile 缺失为预期 | 恢复不泄漏 |
 | N09 | 大量断点（100+） | 设 100 个断点 | 命中判定开销可控 | 不超时 |
 | N10 | 大量条件断点 | 设 100 个条件断点 | 条件求值开销可控 | 不超时 |
 
@@ -668,7 +668,7 @@ DevTools/IDE
 
 | # | 测试点 | 断点位置 | 验证内容 | 预期 | Spec 规则 |
 |---|--------|---------|---------|------|-----------|
-| O33 | 模块顶层语句断点 | 模块顶层语句断点 | 首次 import 时命中 | 懒加载初始化 | 顶层语句 = 模块初始化器 |
+| O33 | 模块顶层语句断点 | 模块顶层语句断点 | 第一次 import 时命中 | 懒加载初始化 | 顶层语句 = 模块初始化器 |
 | O34 | 命名空间合并 | 同名命名空间合并后断点 | 合并声明可见 | 声明合并正确 | 同名命名空间合并 |
 | O35 | 导出变量 evaluate | 导出变量在导入方断点 → evaluate | 可跨模块读取 | 导出可见 | 导出实体可跨模块访问 |
 | O36 | re-export 链 | A re-export B → C import A → 断点 | 变量可见 | re-export 正确 | re-export 传递 |
@@ -691,8 +691,8 @@ DevTools/IDE
 ### 3.1 前置准备
 
 1. **DevEco Studio** 打开 `debug-test-project` 工程
-2. **设备**：真机/模拟器，HarmonyOS NEXT
-3. **Inspector 连接**：DevTools 或 CDP 客户端
+2. **设备**：真机/模拟器，OpenHarmony NEXT
+3. **Inspector 连接**：开发者工具 或 CDP 客户端
 4. **构建开关**（按需）：
    - `ark_js_hybrid=true`（混合构建调试）
    - debug build（符号完整）
@@ -785,8 +785,8 @@ DevTools/IDE
 | 多 Worker 混合栈单步 | C15~C20, H01~H06 | 混合栈 + 多线程 | flag 不跨 VM 传播 | 各独立不串帧 |
 | sendable 模块断点 + 多线程 | I01~I04, H14 | sendable + 多线程 | 跨线程对象序列化 | 不乱码不崩 |
 | 断点位置依赖 SourceMap | M11~M13 | SourceMap + 三态机 | 映射错误 → 断点设到错误位置 | 位置正确或安全降级 |
-| 暂停期 SIGPROF | M01~M03 | PAUSED + CPU Profiler | 采不到有效栈 | resume 后恢复 |
-| 暂停期 takeHeapSnapshot | M04~M06 | PAUSED + HeapProfiler | fork 子进程；调试帧不在子进程栈 | 不阻塞不卡死 |
+| 暂停期 SIGPROF | M01~M03 | PAUSED + CPU 性能采样 | 采不到有效栈 | resume 后恢复 |
+| 暂停期 takeHeapSnapshot | M04~M06 | PAUSED + 堆快照分析（HeapProfiler） | fork 子进程；调试帧不在子进程栈 | 不阻塞不卡死 |
 | 调试中 crash | M07~M10 | PAUSED + Crash | crash 栈含调试帧 | 正确分类不误判 |
 | 单步跨 NAPI/taihe 边界 | M14~M18 | 混合栈 + taihe | HybridSingleStepFlag 跨投影边界 | 正确切换不残留 |
 
@@ -804,7 +804,7 @@ DevTools/IDE
 | 静态检测 | ASan 无 UAF；TSan 无 data race；UBSan 无 UB |
 | 调试器状态 | PAUSED→resume 后状态一致；无 stale flag |
 | 混合栈 | HybridSingleStepFlag 不跨 VM 传播；同语言内不残留 |
-| 跨模块 | CPU Profiler/HeapProfiler/Crash 共存不互锁 |
+| 跨模块 | CPU 性能采样/堆快照分析（HeapProfiler）/Crash 共存不互锁 |
 
 ---
 
@@ -851,7 +851,7 @@ DevTools/IDE
 | | `EvaluateViaFuncCall` | L158 | E, 02 |
 | | `SetVRegValue` | L134 | E, 02 |
 | | `HandleUncaughtException` | L908 | F |
-| | `CheckIsSendableMethod` | L1403 | I |
+| | `CheckIsSendableMethod` | 行号 1403 | I |
 | `ecmascript/debugger/dropframe_manager.cpp` | `DropLastFrame` | L150 | D |
 | | `MergeLexModifyRecordOfTopFrame` | L240 | D |
 | | `CheckIsSendableMethod` | L328 | D, I |
@@ -864,22 +864,22 @@ DevTools/IDE
 
 | 源码文件 | 关键函数/类 | 行号 | 对应测试维度 |
 |---------|-----------|------|-------------|
-| `tooling/dynamic/agent/debugger_impl.cpp` | `Enable` | L1178 | A |
-| | `Disable` | L1235 | A |
-| | `EvaluateOnCallFrame` | L1245 | E, 02 |
-| | `SetBreakpointByUrl` | L1437 | B |
-| | `StepInto` | L1687 | C |
-| | `StepOver` | L1737 | C |
-| | `StepOut` | L1717 | C |
-| | `DropFrame` | L1774 | D |
-| | `AllowNotify` | L1069 | A, L |
+| `tooling/dynamic/agent/debugger_impl.cpp` | `Enable` | 行号 1178 | A |
+| | `Disable` | 行号 1235 | A |
+| | `EvaluateOnCallFrame` | 行号 1245 | E, 02 |
+| | `SetBreakpointByUrl` | 行号 1437 | B |
+| | `StepInto` | 行号 1687 | C |
+| | `StepOver` | 行号 1737 | C |
+| | `StepOut` | 行号 1717 | C |
+| | `DropFrame` | 行号 1774 | D |
+| | `AllowNotify` | 行号 1069 | A, L |
 | | `NotifyPaused` | L325 | B, F |
-| | `SetAsyncCallStackDepth` | L1581 | G |
-| | `SetPauseOnExceptions` | L1675 | F |
-| | `SetMixedDebugEnabled` | L1757 | C |
-| | `CallFunctionOn` | L1818 | E |
+| | `SetAsyncCallStackDepth` | 行号 1581 | G |
+| | `SetPauseOnExceptions` | 行号 1675 | F |
+| | `SetMixedDebugEnabled` | 行号 1757 | C |
+| | `CallFunctionOn` | 行号 1818 | E |
 | | `NotifyScriptParsed` | L83 | K |
-| | `ClientDisconnect` | L1039 | L |
+| | `ClientDisconnect` | 行号 1039 | L |
 | `tooling/dynamic/backend/js_pt_hooks.cpp` | `Breakpoint` | L28 | B |
 | | `SingleStep` | L45 | C |
 | | `NativeCalling` | L110 | M |
@@ -923,7 +923,7 @@ DevTools/IDE
 | 项 | 要求 |
 |----|------|
 | 设备形态 | 真机 / 模拟器 |
-| HarmonyOS 版本 | HarmonyOS NEXT 主干 + 上个稳定版 |
+| OpenHarmony 版本 | OpenHarmony NEXT 主干 + 上个稳定版 |
 | ArkTS 版本 | 静态（arkTSVersion=1.2）/ 动态 |
 | ABI 架构 | ARM32 / ARM64 |
 

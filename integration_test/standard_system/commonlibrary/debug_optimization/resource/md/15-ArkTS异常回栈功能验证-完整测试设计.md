@@ -532,10 +532,10 @@ for (; !it.Done() && depth > 0; it.Advance<GCVisitedFlag::HYBRID_STACK>()) {
 | AF-07 | appfreeze faultlog 主线程 dump 内容验证 | 功能 | P0 |
 | AF-08 | appfreeze faultlog 堆/GC/IO 信息验证 | 功能 | P1 |
 | AF-09 | GC 阻塞导致 appfreeze → CheckBlockInGC | 功能 | P1 |
-| AF-10 | Watchdog 定时器验证（10s 首次检测） | 功能 | P1 |
+| AF-10 | Watchdog 定时器验证（10s 第一次检测） | 功能 | P1 |
 | AF-11 | appfreeze 前后台行为差异 | 功能 | P1 |
 | AF-12 | appfreeze 超过上报次数 → AppfreezeHandleOverReportCount | 边界 | P2 |
-| AF-13 | ANR 通知 → NotifyANR | 功能 | P1 |
+| AF-13 | 应用无响应 通知 → Notify应用无响应 | 功能 | P1 |
 | AF-14 | appfreeze 后 AppFreezeRecovery 恢复 | 功能 | P1 |
 | AF-15 | 主线程栈获取 AcquireStack 验证 | 功能 | P0 |
 | AF-16 | 静态模式 appfreeze 回栈 | 功能 | P1 |
@@ -765,8 +765,8 @@ for (; !it.Done() && depth > 0; it.Advance<GCVisitedFlag::HYBRID_STACK>()) {
 
 | 编号 | 测试点 | 交互模块 | 优先级 |
 |------|--------|----------|--------|
-| XI-01 | crash + CPU Profiler（SIGPROF 中断 crash handler） | Crash ↔ CPU Profiler | P0 |
-| XI-02 | crash + HeapProfiler（crash 中 fork heap dump） | Crash ↔ HeapProfiler | P0 |
+| XI-01 | crash + CPU 性能采样（SIGPROF 中断 crash handler） | Crash ↔ CPU 性能采样 | P0 |
+| XI-02 | crash + 堆快照分析（HeapProfiler）（crash 中 fork heap dump） | Crash ↔ 堆快照分析（HeapProfiler） | P0 |
 | XI-03 | crash + Debugger（调试中发生 crash） | Crash ↔ Debugger | P1 |
 | XI-04 | crash + GC（SuspendAll 卡死 → FATAL abort） | Crash ↔ GC | P1 |
 | XI-05 | crash + taihe（crash 栈含 NAPI/taihe 投影帧） | Crash ↔ taihe | P1 |
@@ -774,11 +774,11 @@ for (; !it.Done() && depth > 0; it.Advance<GCVisitedFlag::HYBRID_STACK>()) {
 | XI-07 | appfreeze + GC（GC 阻塞导致 freeze） | AppFreeze ↔ GC | P1 |
 | XI-08 | jscrash + 异步栈（Promise 链 crash） | JSCrash ↔ AsyncStack | P0 |
 
-#### TC-XI-02: crash + HeapProfiler（crash 中 fork heap dump）
+#### TC-XI-02: crash + 堆快照分析（HeapProfiler）（crash 中 fork heap dump）
 
 | 项 | 内容 |
 |----|------|
-| **前置条件** | 应用运行中；CPU Profiler 或 Heap Profiler 可能在运行 |
+| **前置条件** | 应用运行中；CPU 性能采样 或 Heap 性能分析器 可能在运行 |
 | **操作步骤** | 1. 触发 native crash（SIGSEGV）；2. crash handler 内触发 heap dump（`DumpHeapSnapshotForOOM` 路径） |
 | **预期结果** | crash 中 fork heap dump 不死锁；子进程不因继承 mutex 死锁；`pthread_atfork` 生效；不双重 fork |
 | **生成对象验证** | faultlog 正常生成（cppcrash）；如 heap dump 触发，FaultLogger 目录含 heap dump 文件；子进程不卡死（WaitProcess 不超时） |
