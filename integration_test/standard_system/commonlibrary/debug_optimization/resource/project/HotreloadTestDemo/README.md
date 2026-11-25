@@ -5,7 +5,7 @@
 生成/校验/README 生成脚本在工程根（`_gen_hotreload_cases.py` / `_validate_cases.py` / `_gen_readme.py`），
 全部都由 `patch_src/patch_table.py` 这一份表驱动。
 
-`TestHotReload<ID>Verify.py/.json` 覆盖 docs/12 的热重载测试点；冷重载 B/F 与 G07–G12 不在范围内。
+`test_hot_reload<ID>Verify.py/.json` 覆盖 docs/12 的热重载测试点；冷重载 B/F 与 G07–G12 不在范围内。
 下文所有命令都在仓库根 `debug_optimization` 执行（python 路径按仓库根写全）。
 
 ## 一、面板约定：一个测试点三行
@@ -185,7 +185,7 @@ python -c "import json,pathlib;m=json.loads(pathlib.Path('resource/hqf/Hotreload
 
 ```powershell
 cd <仓库根>\debug_optimization
-python main.py run -l "TestHotReloadA01Verify;TestHotReloadA02Verify" -sn <sn>
+python main.py run -l "test_hot_reloadA01Verify;test_hot_reloadA02Verify" -sn <sn>
 # 报告：reports/<timestamp>/summary_report.html
 ```
 

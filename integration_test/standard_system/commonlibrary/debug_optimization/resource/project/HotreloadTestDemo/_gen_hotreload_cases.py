@@ -322,7 +322,7 @@ inf_resolve_placeholder = ''
 
 def py_for_row(row):
     case_id, point, change, old, new, mode = row
-    cls = 'TestHotReload%sVerify' % case_id
+    cls = 'test_hot_reload%sVerify' % case_id
     title = '%s %s' % (case_id, point)
     semantic = '补丁前界面显示「%s」；热重载后应显示「%s」' % (old, new)
     if mode == 'keep':
@@ -390,7 +390,7 @@ def py_for_row(row):
 
 def py_for_flow(item):
     case_id, point, change, applied = item
-    cls = 'TestHotReload%sVerify' % case_id
+    cls = 'test_hot_reload%sVerify' % case_id
     title = '%s %s' % (case_id, point)
     mode = 'flow_applied' if applied else 'flow'
     old = MARKER_OLD
@@ -459,7 +459,7 @@ def py_for_flow(item):
 
 
 def py_for_reject(case_id, point, change, mode, semantic):
-    cls = 'TestHotReload%sVerify' % case_id
+    cls = 'test_hot_reload%sVerify' % case_id
     title = '%s %s' % (case_id, point)
     old = MARKER_OLD
     new = MARKER_NEW
@@ -565,18 +565,18 @@ def main():
     written = []
     for row in ROWS:
         case_id = row[0]
-        cls = 'TestHotReload%sVerify' % case_id
+        cls = 'test_hot_reload%sVerify' % case_id
         write_case(cls, '%s %s（%s）' % (case_id, row[1], row[2]), py_for_row(row))
         written.append((case_id, cls, row[5]))
 
     for item in FLOW_CASES:
         case_id, point, change, applied = item
-        cls = 'TestHotReload%sVerify' % case_id
+        cls = 'test_hot_reload%sVerify' % case_id
         write_case(cls, '%s %s' % (case_id, point), py_for_flow(item))
         written.append((case_id, cls, 'flow_applied' if applied else 'flow'))
 
     for case_id, point, change, mode, semantic in REJECT_CASES:
-        cls = 'TestHotReload%sVerify' % case_id
+        cls = 'test_hot_reload%sVerify' % case_id
         write_case(cls, '%s %s' % (case_id, point), py_for_reject(case_id, point, change, mode, semantic))
         written.append((case_id, cls, mode))
 

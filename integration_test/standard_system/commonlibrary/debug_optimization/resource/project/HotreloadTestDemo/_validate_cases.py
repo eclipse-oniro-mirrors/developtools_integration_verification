@@ -30,8 +30,8 @@ def consts(tree):
 
 def main():
     errors = []
-    pys = sorted(p for p in CASES.glob('TestHotReload*Verify.py'))
-    jsons = sorted(p for p in CASES.glob('TestHotReload*Verify.json'))
+    pys = sorted(p for p in CASES.glob('test_hot_reload*Verify.py'))
+    jsons = sorted(p for p in CASES.glob('test_hot_reload*Verify.json'))
     if len(pys) != len(jsons):
         errors.append('py/json 数量不一致：%s / %s' % (len(pys), len(jsons)))
 
