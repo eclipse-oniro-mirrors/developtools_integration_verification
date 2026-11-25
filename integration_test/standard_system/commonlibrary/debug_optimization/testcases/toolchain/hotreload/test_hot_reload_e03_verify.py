@@ -14,8 +14,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-测试点：H10 UnloadPatch 后全局变量恢复
-修改内容：加载补丁 → UnloadPatch → 全局变量恢复
+测试点：E03 HAR+HSP 同时热重载
+修改内容：两个模块的 .hqf 同时推送并加载
 语义断言：本点不改变面板语义，断言热重载后进程存活且面板仍显示「A01: f01()=1」
 
 前置条件：
@@ -37,11 +37,11 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadH10Verify(TestCase):
-    CASE_ID = 'H10'
-    CASE_TITLE = 'H10 UnloadPatch 后全局变量恢复'
-    CASE_POINT = 'UnloadPatch 后全局变量恢复'
-    CHANGE_DESC = '加载补丁 → UnloadPatch → 全局变量恢复'
+class test_hot_reload_e03_verify(TestCase):
+    CASE_ID = 'E03'
+    CASE_TITLE = 'E03 HAR+HSP 同时热重载'
+    CASE_POINT = 'HAR+HSP 同时热重载'
+    CHANGE_DESC = '两个模块的 .hqf 同时推送并加载'
     PATCH_VARIANT = 'main'
     ROW_ID = ''
     BUTTON_TEXT = ''
