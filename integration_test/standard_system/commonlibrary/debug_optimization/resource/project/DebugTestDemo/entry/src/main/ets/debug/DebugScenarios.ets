@@ -455,7 +455,7 @@ export class DebugScenarios {
 
   // ========== 热重载 ==========
 
-  static reloadValue: string = 'before-reload';
+  public static reloadValue: string = 'before-reload';
 
   scenarioReloadTest(): string {
     return DebugScenarios.reloadValue; // @breakpoint reload
