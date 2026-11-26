@@ -594,6 +594,7 @@ class test_evaluate_verify(TestCase):
                 break
         await self._safe_resume(main_thread)
 
+    @classmethod
     def _has_exception(cls, eval_resp):
         result = eval_resp.get('result', {})
         return 'exceptionDetails' in result or result.get('code') == 1
@@ -625,6 +626,7 @@ class test_evaluate_verify(TestCase):
             raise last_err
         raise asyncio.TimeoutError(f'_hit failed line={line} button={button!r}')
 
+    @classmethod
     def _is_unsupported(cls, eval_resp):
         result = eval_resp.get('result', {})
         if result.get('code') == 1:
@@ -637,6 +639,7 @@ class test_evaluate_verify(TestCase):
             return True
         return False
 
+    @staticmethod
     def _remote_object(eval_resp):
         result = eval_resp.get('result', {})
         if isinstance(result.get('result'), dict):
@@ -659,6 +662,7 @@ class test_evaluate_verify(TestCase):
         self.common_utils.assert_equal(actual, expected)
         return True
 
+    @classmethod
     def _value(cls, eval_resp, allow_undefined=False):
         result = eval_resp.get('result', {})
         if result.get('exceptionDetails'):

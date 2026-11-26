@@ -92,30 +92,6 @@ class test_drop_frame_verify(TestCase):
         if taskpool.task_exception:
             raise taskpool.task_exception
 
-    async def test(self, websocket):
-        main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
-        await self.runtime_impl.send("Runtime.enable", main_thread)
-        await self.debugger_impl.send("Debugger.enable", main_thread)
-        await self.runtime_impl.send("Runtime.runIfWaitingForDebugger", main_thread)
-        await dbg_st.prepare_after_enable(
-            self.debugger_impl, self.config['websocket'], main_thread)
-        sc = dbg_st.resolve_scenario_lines(resource_path)
-        self.driver.log_info(f'D scenario lines: {sc}')
-        LINE_DROP_BASE = sc['drop_base']
-        LINE_DROP_LEX = sc['drop_lex']
-        LINE_PROMISE = sc['promise']
-
-        # ----- D01 / D02 / D04：递归最深层 DropFrame + 变量 -----
-        self._d_line_drop_base = LINE_DROP_BASE
-        self._d_line_drop_lex = LINE_DROP_LEX
-        self._d_line_promise = LINE_PROMISE
-
-        await self._d_phase_rec_a(main_thread)
-        await self._d_phase_rec_b(main_thread)
-        await self._d_phase_root_promise(main_thread)
-        await self._d_phase_sendable(main_thread)
-        await self._cleanup(websocket, main_thread)
-
     def _bp(self, url_key, line):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path'][url_key],
@@ -150,6 +126,94 @@ class test_drop_frame_verify(TestCase):
             await self.debugger_impl.send(
                 "Debugger.removeBreakpointsByUrl", main_thread,
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
+        except Exception:
+            pass
+
+    async def _drain_startup(self, main_thread, n=6):
+        for i in range(n):
+            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+
+    async def _drain_stray(self, main_thread, timeout=0.5):
+        try:
+            await self.config['websocket'].recv_msg_of_debugger_server(
+                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
+            await self._safe_resume(main_thread)
+        except asyncio.TimeoutError:
+            pass
+
+    async def _drop_and_pause(self, main_thread, timeout=8.0):
+        """DropFrame 一次；成功则返回 (drop_resp, paused)；失败/无暂停则 paused=None。"""
+        drop_resp = await self.debugger_impl.send(
+            "Debugger.dropFrame", main_thread, debugger.DropFrameParams(dropped_depth=1))
+        err = None
+        if isinstance(drop_resp.get('result'), dict):
+            err = drop_resp['result'].get('message') or drop_resp['result'].get('code')
+        try:
+            paused = await asyncio.wait_for(
+                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
+            return drop_resp, paused, err
+        except Exception:
+            return drop_resp, None, err
+
+    async def _eval(self, main_thread, expression, call_frame_id=0):
+        result = await self.debugger_impl.send(
+            "Debugger.evaluateOnCallFrame", main_thread,
+            debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
+        return result
+
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        for _ in range(rounds):
+            try:
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                try:
+                    await self.debugger_impl.send("Debugger.resume", main_thread)
+                except Exception:
+                    pass
+            except Exception:
+                break
+        await self._safe_resume(main_thread)
+
+    async def _hit(self, main_thread, line, button, url_key='debug_scenarios'):
+        if url_key != 'debug_scenarios':
+            await self._clear_bps(main_thread, 'debug_scenarios')
+        bp = self._bp(url_key, line)
+        sc_url = self.config['file_path']['debug_scenarios'] if url_key == 'debug_scenarios' else None
+        return await dbg_st.set_and_hit_ui(
+            self.debugger_impl, self.config['websocket'], self.ui_utils,
+            main_thread, bp, button, sc_url)
+
+    @staticmethod
+    def _remote_value(eval_resp):
+        remote = eval_resp.get('result', {}).get('result', {})
+        raw = None
+        if 'value' in remote:
+            raw = remote['value']
+        elif 'unserializableValue' in remote:
+            raw = remote['unserializableValue']
+        elif 'description' in remote:
+            raw = remote['description']
+        if raw is None:
+            return None
+        # 数字常以 unserializableValue 字符串返回
+        try:
+            if isinstance(raw, str) and raw.lstrip('-').replace('.', '', 1).isdigit():
+                return int(raw) if '.' not in raw else float(raw)
+        except Exception:
+            pass
+        return raw
+
+    async def _safe_resume(self, main_thread):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
 
@@ -188,8 +252,6 @@ class test_drop_frame_verify(TestCase):
             di = len(paused['params']['callFrames'])
             self.common_utils.assert_equal(di < d_prev, True)
             d_prev = di
-
-        # ----- D06：DropFrame 后 resume -----
 
     async def _d_phase_rec_b(self, main_thread):
         Step('D06: DropFrame 后 resume')
@@ -298,89 +360,26 @@ class test_drop_frame_verify(TestCase):
         # 与 D09 同源：CheckIsSendableMethod 路径已触发
         self.common_utils.assert_equal('sendable' in msg.lower() or rejected, True)
 
-    async def _drain_startup(self, main_thread, n=6):
-        for i in range(n):
-            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
+    async def test(self, websocket):
+        main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
+        await self.runtime_impl.send("Runtime.enable", main_thread)
+        await self.debugger_impl.send("Debugger.enable", main_thread)
+        await self.runtime_impl.send("Runtime.runIfWaitingForDebugger", main_thread)
+        await dbg_st.prepare_after_enable(
+            self.debugger_impl, self.config['websocket'], main_thread)
+        sc = dbg_st.resolve_scenario_lines(resource_path)
+        self.driver.log_info(f'D scenario lines: {sc}')
+        LINE_DROP_BASE = sc['drop_base']
+        LINE_DROP_LEX = sc['drop_lex']
+        LINE_PROMISE = sc['promise']
 
-    async def _drain_stray(self, main_thread, timeout=0.5):
-        try:
-            await self.config['websocket'].recv_msg_of_debugger_server(
-                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
-            await self._safe_resume(main_thread)
-        except asyncio.TimeoutError:
-            pass
+        # ----- D01 / D02 / D04：递归最深层 DropFrame + 变量 -----
+        self._d_line_drop_base = LINE_DROP_BASE
+        self._d_line_drop_lex = LINE_DROP_LEX
+        self._d_line_promise = LINE_PROMISE
 
-    async def _drop_and_pause(self, main_thread, timeout=8.0):
-        """DropFrame 一次；成功则返回 (drop_resp, paused)；失败/无暂停则 paused=None。"""
-        drop_resp = await self.debugger_impl.send(
-            "Debugger.dropFrame", main_thread, debugger.DropFrameParams(dropped_depth=1))
-        err = None
-        if isinstance(drop_resp.get('result'), dict):
-            err = drop_resp['result'].get('message') or drop_resp['result'].get('code')
-        try:
-            paused = await asyncio.wait_for(
-                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
-            return drop_resp, paused, err
-        except Exception:
-            return drop_resp, None, err
-
-    async def _eval(self, main_thread, expression, call_frame_id=0):
-        result = await self.debugger_impl.send(
-            "Debugger.evaluateOnCallFrame", main_thread,
-            debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
-        return result
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        for _ in range(rounds):
-            try:
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                try:
-                    await self.debugger_impl.send("Debugger.resume", main_thread)
-                except Exception:
-                    pass
-            except Exception:
-                break
-        await self._safe_resume(main_thread)
-
-    async def _hit(self, main_thread, line, button, url_key='debug_scenarios'):
-        if url_key != 'debug_scenarios':
-            await self._clear_bps(main_thread, 'debug_scenarios')
-        bp = self._bp(url_key, line)
-        sc_url = self.config['file_path']['debug_scenarios'] if url_key == 'debug_scenarios' else None
-        return await dbg_st.set_and_hit_ui(
-            self.debugger_impl, self.config['websocket'], self.ui_utils,
-            main_thread, bp, button, sc_url)
-
-    def _remote_value(eval_resp):
-        remote = eval_resp.get('result', {}).get('result', {})
-        raw = None
-        if 'value' in remote:
-            raw = remote['value']
-        elif 'unserializableValue' in remote:
-            raw = remote['unserializableValue']
-        elif 'description' in remote:
-            raw = remote['description']
-        if raw is None:
-            return None
-        # 数字常以 unserializableValue 字符串返回
-        try:
-            if isinstance(raw, str) and raw.lstrip('-').replace('.', '', 1).isdigit():
-                return int(raw) if '.' not in raw else float(raw)
-        except Exception:
-            pass
-        return raw
-
-    async def _safe_resume(self, main_thread):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
+        await self._d_phase_rec_a(main_thread)
+        await self._d_phase_rec_b(main_thread)
+        await self._d_phase_root_promise(main_thread)
+        await self._d_phase_sendable(main_thread)
+        await self._cleanup(websocket, main_thread)
