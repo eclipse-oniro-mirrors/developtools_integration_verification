@@ -69,17 +69,6 @@ class test_async_stack_verify(TestCase):
             }
         }
 
-    def _async_chain_depth(paused):
-        ast = paused['params'].get('asyncStackTrace')
-        if not ast:
-            return 0
-        depth = 0
-        cur = ast
-        while cur and depth < 64:
-            depth += 1
-            cur = cur.get('parent')
-        return depth
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -143,6 +132,17 @@ class test_async_stack_verify(TestCase):
         await self._g_phase_promise(main_thread)
         await self._g_phase_deep_tail(main_thread)
         await self._cleanup(websocket, main_thread)
+
+    def _async_chain_depth(paused):
+        ast = paused['params'].get('asyncStackTrace')
+        if not ast:
+            return 0
+        depth = 0
+        cur = ast
+        while cur and depth < 64:
+            depth += 1
+            cur = cur.get('parent')
+        return depth
 
     def _bp(self, line):
         return debugger.SetBreakpointByUrlParams(

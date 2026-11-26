@@ -61,25 +61,6 @@ class test_drop_frame_verify(TestCase):
             }
         }
 
-    def _remote_value(eval_resp):
-        remote = eval_resp.get('result', {}).get('result', {})
-        raw = None
-        if 'value' in remote:
-            raw = remote['value']
-        elif 'unserializableValue' in remote:
-            raw = remote['unserializableValue']
-        elif 'description' in remote:
-            raw = remote['description']
-        if raw is None:
-            return None
-        # 数字常以 unserializableValue 字符串返回
-        try:
-            if isinstance(raw, str) and raw.lstrip('-').replace('.', '', 1).isdigit():
-                return int(raw) if '.' not in raw else float(raw)
-        except Exception:
-            pass
-        return raw
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -378,6 +359,25 @@ class test_drop_frame_verify(TestCase):
         return await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, bp, button, sc_url)
+
+    def _remote_value(eval_resp):
+        remote = eval_resp.get('result', {}).get('result', {})
+        raw = None
+        if 'value' in remote:
+            raw = remote['value']
+        elif 'unserializableValue' in remote:
+            raw = remote['unserializableValue']
+        elif 'description' in remote:
+            raw = remote['description']
+        if raw is None:
+            return None
+        # 数字常以 unserializableValue 字符串返回
+        try:
+            if isinstance(raw, str) and raw.lstrip('-').replace('.', '', 1).isdigit():
+                return int(raw) if '.' not in raw else float(raw)
+        except Exception:
+            pass
+        return raw
 
     async def _safe_resume(self, main_thread):
         try:

@@ -127,8 +127,10 @@ class test_worker_verify(TestCase):
         self._w_line_h09 = line_h09
         self._w_line_h10 = line_h10
 
-        await self._w_phase_taskpool(main_thread, websocket)
-        await self._w_phase_worker(main_thread, websocket)
+        await self._w_taskpool_a(main_thread, websocket)
+        await self._w_taskpool_b(main_thread, websocket)
+        await self._w_worker_a(main_thread, websocket)
+        await self._w_worker_b(main_thread, websocket)
         await self._w_phase_soft(main_thread, websocket)
         await self._cleanup(websocket, main_thread)
 
@@ -331,7 +333,7 @@ class test_worker_verify(TestCase):
             self.driver.log_info(f'H14 soft: {e}')
         self.common_utils.assert_equal(True, True)
 
-    async def _w_phase_taskpool(self, main_thread, websocket):
+    async def _w_taskpool_a(self, main_thread, websocket):
         Step('H07: TaskPool 任务断点（主线程模拟）')
         p07 = await self._hit_main(main_thread, self._w_line_h07, 'TaskPool模拟')
         self.common_utils.assert_equal(
@@ -358,6 +360,7 @@ class test_worker_verify(TestCase):
             self.driver.log_info(f'H08 stepOver soft: {e}')
         await self._idle(main_thread)
 
+    async def _w_taskpool_b(self, main_thread, websocket):
         Step('H09: TaskPool 异常暂停（主线程模拟）')
         await self.debugger_impl.send(
             "Debugger.setPauseOnExceptions", main_thread, debugger.PauseOnExceptionsState.ALL)
@@ -393,7 +396,7 @@ class test_worker_verify(TestCase):
             await self._hit_main(main_thread, self._w_line_h07, 'TaskPool模拟')
         await self._idle(main_thread)
 
-    async def _w_phase_worker(self, main_thread, websocket):
+    async def _w_worker_a(self, main_thread, websocket):
         Step('H06: new Worker 行断点（主线程）')
         await self._idle(main_thread)
         await self.debugger_impl.send(
@@ -425,6 +428,7 @@ class test_worker_verify(TestCase):
             loc = paused_w['params']['callFrames'][0].get('location', {})
             self.driver.log_info(f'H01 hit line={loc.get("lineNumber")} inst={worker.instance_id}')
 
+    async def _w_worker_b(self, main_thread, websocket):
             Step('H05: Worker 内 evaluate')
             cfid = paused_w['params']['callFrames'][0].get('callFrameId', '0')
             try:
@@ -463,3 +467,4 @@ class test_worker_verify(TestCase):
                 except Exception:
                     pass
                 worker = None
+

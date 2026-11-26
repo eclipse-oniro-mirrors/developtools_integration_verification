@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11: exception stack / pause-on-exceptions call stack 校验"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -102,6 +104,12 @@ class test_exception_stack_verify(TestCase):
  #
  #######################################################################
         Step('')
+        await self._es_phase_bp(main_thread, websocket)
+        await self._es_phase_hit(main_thread, websocket)
+        await self._es_phase_poe(main_thread, websocket)
+        await self._es_phase_exc(main_thread, websocket)
+        await self._es_phase_done(main_thread, websocket)
+    async def _es_phase_bp(self, main_thread, websocket):
         bp_params = debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=96,
@@ -115,6 +123,8 @@ class test_exception_stack_verify(TestCase):
  #######################################################################
         Step('')
         await self.debugger_impl.send("Debugger.resume", main_thread)
+
+    async def _es_phase_hit(self, main_thread, websocket):
         self.ui_utils.click_button_by_text('异常暂停测试')
         paused_response = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(
@@ -123,6 +133,8 @@ class test_exception_stack_verify(TestCase):
  #
  #######################################################################
         Step('')
+
+    async def _es_phase_poe(self, main_thread, websocket):
         exc_params = debugger.PauseOnExceptionsState(debugger.PauseOnExceptionsState.ALL)
         await self.debugger_impl.send("Debugger.setPauseOnExceptions", main_thread, exc_params)
  #######################################################################
@@ -132,6 +144,8 @@ class test_exception_stack_verify(TestCase):
         await self.debugger_impl.send("Debugger.resume", main_thread)
         try:
             paused_response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+
+    async def _es_phase_exc(self, main_thread, websocket):
             self.common_utils.verify_exception_pause(paused_response, 'exception')
             stack = self.common_utils.extract_call_stack(paused_response)
             if not (len(stack) >= 1):
@@ -145,6 +159,8 @@ class test_exception_stack_verify(TestCase):
  #
  #######################################################################
         Step('')
+
+    async def _es_phase_done(self, main_thread, websocket):
         exc_params_none = debugger.PauseOnExceptionsState(debugger.PauseOnExceptionsState.NONE)
         await self.debugger_impl.send("Debugger.setPauseOnExceptions", main_thread, exc_params_none)
         Step('')
@@ -161,3 +177,4 @@ class test_exception_stack_verify(TestCase):
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+

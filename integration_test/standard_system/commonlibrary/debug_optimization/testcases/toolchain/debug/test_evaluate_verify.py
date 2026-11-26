@@ -59,12 +59,6 @@ class test_evaluate_verify(TestCase):
             }
         }
 
-    def _remote_object(eval_resp):
-        result = eval_resp.get('result', {})
-        if isinstance(result.get('result'), dict):
-            return result['result']
-        return {}
-
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -644,6 +638,12 @@ class test_evaluate_verify(TestCase):
         if remote.get('type') == 'undefined' and 'value' not in remote and 'unserializableValue' not in remote:
             return True
         return False
+
+    def _remote_object(eval_resp):
+        result = eval_resp.get('result', {})
+        if isinstance(result.get('result'), dict):
+            return result['result']
+        return {}
 
     async def _safe_resume(self, main_thread):
         try:
