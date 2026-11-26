@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module B: 断点管理（B01–B22）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module B: 断点管理（B01–B22）"""
 
 import asyncio
 import json
@@ -46,7 +47,7 @@ line_sendable = 10    # SendableHelper.increment
 line_out_of_range = 99999
 
 
-class TestBreakpointHitVerify(TestCase):
+class test_breakpoint_hit_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

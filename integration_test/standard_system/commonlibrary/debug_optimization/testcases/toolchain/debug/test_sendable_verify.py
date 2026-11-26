@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module I: Sendable 对象调试（I01–I10）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module I: Sendable 对象调试（I01–I10）"""
 
 import asyncio
 import re
@@ -40,7 +41,7 @@ line_mixed_bridge = 0        # scenarioSendableMixed: let bridge（解析）
 line_promise_done = 0        # runSendablePromise: let done（解析）
 
 
-class TestSendableVerify(TestCase):
+class test_sendable_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

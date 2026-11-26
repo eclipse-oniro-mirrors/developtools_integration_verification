@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module L: WebSocket 稳定性（L01–L14）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module L: WebSocket 稳定性（L01–L14）"""
 
 import asyncio
 import json
@@ -34,7 +35,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestWebSocketStability(TestCase):
+class test_web_socket_stability(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

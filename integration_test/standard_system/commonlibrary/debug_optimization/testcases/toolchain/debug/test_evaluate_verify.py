@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module E / 02-Evaluate：表达式求值（分批补齐，当前 ~79/202）
+（仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,8 +16,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module E / 02-Evaluate：表达式求值（分批补齐，当前 ~79/202）
-（仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）"""
 
 import asyncio
 import sys
@@ -33,7 +34,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-class TestEvaluateVerify(TestCase):
+class test_evaluate_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

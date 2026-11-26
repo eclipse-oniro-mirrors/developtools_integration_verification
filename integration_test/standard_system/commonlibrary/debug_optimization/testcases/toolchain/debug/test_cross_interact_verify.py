@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module M: 跨模块交互（M01–M18）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module M: 跨模块交互（M01–M18）"""
 
 import asyncio
 import json
@@ -34,7 +35,7 @@ from implement_api import debugger_api, runtime_api, profiler_api, heap_profiler
 import debug_startup as dbg_st
 
 
-class TestCrossInteractVerify(TestCase):
+class test_cross_interact_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

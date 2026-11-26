@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module G: 异步调用栈（G01–G12）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module G: 异步调用栈（G01–G12）"""
 
 import asyncio
 import sys
@@ -43,7 +44,7 @@ line_reject = 175        # G10 Promise.reject
 line_all = 182           # G11 Promise.all
 
 
-class TestAsyncStackVerify(TestCase):
+class test_async_stack_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""docs/11 module H: Worker/TaskPool（H01–H14）"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""docs/11 module H: Worker/TaskPool（H01–H14）"""
 
 import asyncio
 import sys
@@ -41,7 +42,7 @@ line_task_await = 236     # scenarioTaskPoolAwait done H10
 line_worker_acc = 7       # DebugWorker.workerCompute loop H01
 
 
-class TestWorkerVerify(TestCase):
+class test_worker_verify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
