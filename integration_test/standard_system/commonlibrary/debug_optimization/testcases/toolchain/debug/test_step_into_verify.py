@@ -122,9 +122,11 @@ class test_step_into_verify(TestCase):
         self._c_line_drop_base = LINE_DROP_BASE
         self._c_depths = None
 
-        await self._c_phase_core(main_thread)
+        await self._c_phase_core_a(main_thread)
+        await self._c_phase_core_b(main_thread)
         await self._c_phase_loop_smart(main_thread)
-        await self._c_phase_bp_mixed(main_thread)
+        await self._c_phase_bp_mix_a(main_thread)
+        await self._c_phase_bp_mix_b(main_thread)
         _ = self._c_line_drop_base
         _ = self._c_line_smart_c
         _ = self._c_line_state_ret
@@ -139,7 +141,7 @@ class test_step_into_verify(TestCase):
             condition=None
         )
 
-    async def _c_phase_bp_mixed(self, main_thread):
+    async def _c_phase_bp_mix_a(self, main_thread):
         Step('C12: 单步后断点命中（断点优先于单步）')
         await self._safe_resume(main_thread)
         await self._clear_bps(main_thread)
@@ -209,7 +211,10 @@ class test_step_into_verify(TestCase):
         except Exception:
             pass
 
-    async def _c_phase_core(self, main_thread):
+    async def _c_phase_bp_mix_b(self, main_thread):
+        pass
+
+    async def _c_phase_core_a(self, main_thread):
         Step('C01: stepInto 进入子函数')
         response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         self.common_utils.assert_equal(
@@ -243,32 +248,6 @@ class test_step_into_verify(TestCase):
         line_after = response['params']['callFrames'][0]['location']['lineNumber']
         # 同行或前进到 return 行
         self.common_utils.assert_equal(line_after >= line_before, True)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-
-        Step('C14: 单步跨函数返回 — stepOver 后回到调用行下一行')
-        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
-        await self.debugger_impl.send("Debugger.stepOver", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['location']['lineNumber'] in (self._c_line_step, self._c_line_step_ret), True)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread)
-
-        Step('C13: 单步范围检查 — stepOver 后仍在同函数')
-        response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
-        # 可能先停在 STEP 若有残留；确保在 funcA
-        if response['params']['callFrames'][0]['functionName'] != 'funcA':
-            await self._safe_resume(main_thread)
-            response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
-        fname = response['params']['callFrames'][0]['functionName']
-        await self.debugger_impl.send("Debugger.stepOver", main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        # InStepRange：仍在 funcA 或已回到上层
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'] in (fname, 'funcA', 'scenarioStepping'), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
@@ -308,6 +287,33 @@ class test_step_into_verify(TestCase):
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'] in ('scenarioStepping', 'funcA', 'funcB'), True)
         self.common_utils.assert_equal(isinstance(loc_line, int), True)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+
+    async def _c_phase_core_b(self, main_thread):
+        Step('C14: 单步跨函数返回 — stepOver 后回到调用行下一行')
+        response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
+        await self.debugger_impl.send("Debugger.stepOver", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'], 'scenarioStepping')
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['location']['lineNumber'] in (self._c_line_step, self._c_line_step_ret), True)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread)
+
+        Step('C13: 单步范围检查 — stepOver 后仍在同函数')
+        response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
+        # 可能先停在 STEP 若有残留；确保在 funcA
+        if response['params']['callFrames'][0]['functionName'] != 'funcA':
+            await self._safe_resume(main_thread)
+            response = await self._hit(main_thread, self._c_line_funca, '单步调试测试')
+        fname = response['params']['callFrames'][0]['functionName']
+        await self.debugger_impl.send("Debugger.stepOver", main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        # InStepRange：仍在 funcA 或已回到上层
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'] in (fname, 'funcA', 'scenarioStepping'), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 

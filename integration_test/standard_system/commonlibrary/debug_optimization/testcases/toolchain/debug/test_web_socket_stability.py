@@ -107,6 +107,13 @@ class test_web_socket_stability(TestCase):
         await dbg_st.ensure_running(self.debugger_impl, self.config['websocket'], main_thread)
 
         # ----- L12 / L13 / L14：通道与握手（软）-----
+        await self._l_phase_tcp(main_thread)
+        await self._l_phase_notify(main_thread)
+        await self._l_phase_reconn(main_thread)
+        await self._l_phase_stress(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _l_phase_tcp(self, main_thread):
         Step('L12: TCP 调试通道（hdc reverse）')
         self.common_utils.assert_equal(self.config.get('debugger_server_port', 0) > 0, True)
         Step('L13: ConnectServer 消息路由（connected→addInstance）')
@@ -114,7 +121,7 @@ class test_web_socket_stability(TestCase):
         Step('L14: Inspector 库加载（软：设备侧 dlopen）')
         self.driver.log_info('L14 soft: 由 hdc 已建立调试会话间接验证')
 
-        # ----- L08：连接态 paused -----
+    async def _l_phase_notify(self, main_thread):
         Step('L08: AllowNotify true 时 paused 送达')
         response = await self._set_and_hit(main_thread, bp)
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
@@ -134,6 +141,7 @@ class test_web_socket_stability(TestCase):
         Step('L09: clientDisconnect 清理态不崩溃（见 L01）')
         self.common_utils.assert_equal(True, True)
 
+    async def _l_phase_reconn(self, main_thread):
         Step('L02: 重连后 paused 恢复')
         await self.debugger_impl.send("Debugger.enable", main_thread)
         response = await self._set_and_hit(main_thread, bp)
@@ -160,6 +168,8 @@ class test_web_socket_stability(TestCase):
         # ----- L04 / L05 / L06：协议异常（软）-----
         Step('L04: handshake 超时（软）')
         self.driver.log_info('L04 soft: 需恶意客户端；hypium 不测')
+
+    async def _l_phase_stress(self, main_thread):
         Step('L05: 大消息分帧（软）')
         try:
             paused = await self._set_and_hit(main_thread, bp)
@@ -177,23 +187,6 @@ class test_web_socket_stability(TestCase):
 
         Step('L11: Unix socket（软：本环境为 TCP/hdc）')
         self.driver.log_info('L11 soft: InitUnixWebSocket 未在 hypium 路径暴露')
-
-        await self._cleanup(websocket, main_thread)
-
-    async def _assert_no_paused(self, main_thread, timeout=2.0):
-        try:
-            msg = await self.config['websocket'].recv_msg_of_debugger_server(
-                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
-            raise AssertionError(f'Unexpected debugger message: {msg}')
-        except asyncio.TimeoutError:
-            return
-
-    def _bp(self, key: str = 'bp'):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path']['debug_scenarios'],
-            line_number=self._lines[key],
-            condition=None,
-        )
 
     async def _cleanup(self, websocket, main_thread):
         try:

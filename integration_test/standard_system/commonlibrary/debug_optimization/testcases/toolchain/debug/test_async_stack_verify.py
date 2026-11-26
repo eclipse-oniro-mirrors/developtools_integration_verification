@@ -125,6 +125,13 @@ class test_async_stack_verify(TestCase):
         await self._clear_bps(main_thread)
 
         # ----- G-1 异步调用栈设置 -----
+        await self._g_phase_depth(main_thread)
+        await self._g_phase_timeout(main_thread)
+        await self._g_phase_promise(main_thread)
+        await self._g_phase_deep_tail(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _g_phase_depth(self, main_thread):
         Step('G01: setAsyncCallStackDepth(8) → 异步暂停含 asyncStackTrace')
         await self._set_async_depth(main_thread, 8)
         p01 = await self._hit(main_thread, LINE_TIMEOUT, 'setTimeout异步')
@@ -158,7 +165,7 @@ class test_async_stack_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.8)
 
-        # ----- G-2 setTimeout 异步链 -----
+    async def _g_phase_timeout(self, main_thread):
         Step('G04: setTimeout 1 层断点')
         await self._set_async_depth(main_thread, 8)
         p04 = await self._hit(main_thread, LINE_TIMEOUT, 'setTimeout异步')
@@ -182,7 +189,7 @@ class test_async_stack_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
 
-        # ----- G-3 Promise/async -----
+    async def _g_phase_promise(self, main_thread):
         Step('G07: Promise.then 断点')
         p07 = await self._hit(main_thread, LINE_PROMISE, 'PromiseThen')
         self.common_utils.assert_equal(len(p07['params']['callFrames']) > 0, True)
@@ -195,6 +202,7 @@ class test_async_stack_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
 
+    async def _g_phase_deep_tail(self, main_thread):
         Step('G09: Promise 链深度>8，depth=8 截断')
         await self._set_async_depth(main_thread, 8)
         p09 = await self._hit(main_thread, LINE_DEEP_P, '深Promise链', timeout=15.0)
@@ -228,8 +236,6 @@ class test_async_stack_verify(TestCase):
         else:
             self.driver.log_info('G12 soft: no asyncStackTrace (CORO cross-Worker not exercised)')
         await self._safe_resume(main_thread)
-
-        await self._cleanup(websocket, main_thread)
 
     def _async_chain_depth(paused):
         ast = paused['params'].get('asyncStackTrace')

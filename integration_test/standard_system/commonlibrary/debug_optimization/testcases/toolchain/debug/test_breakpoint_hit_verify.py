@@ -137,9 +137,11 @@ class test_breakpoint_hit_verify(TestCase):
         self._b_bp_func_a = bp_func_a
         self._b_bp_state = bp_state
 
-        await self._b_phase_basic(main_thread)
+        await self._b_phase_basic_core(main_thread)
+        await self._b_phase_basic_tail(main_thread)
         await self._b_phase_advanced(main_thread)
-        await self._b_phase_symbolic_multi(main_thread)
+        await self._b_phase_sym_early(main_thread)
+        await self._b_phase_sym_tail(main_thread)
         _ = json
         await self._cleanup(websocket, main_thread)
 
@@ -228,7 +230,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._clear_url_bps(main_thread)
 
-    async def _b_phase_basic(self, main_thread):
+    async def _b_phase_basic_core(self, main_thread):
         Step('B01: 设断点并命中')
         response = await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
@@ -318,6 +320,7 @@ class test_breakpoint_hit_verify(TestCase):
         )
         self.common_utils.assert_equal(ok_bad, True)
 
+    async def _b_phase_basic_tail(self, main_thread):
         Step('B09: getPossibleBreakpoints')
         # 先命中以拿到有效 scriptId，并在 PAUSED 态查询
         response = await self._set_and_hit(main_thread, self._b_bp_step, '单步调试测试')
@@ -358,7 +361,7 @@ class test_breakpoint_hit_verify(TestCase):
         except asyncio.TimeoutError:
             pass
 
-    async def _b_phase_symbolic_multi(self, main_thread):
+    async def _b_phase_sym_early(self, main_thread):
         Step('B17: setSymbolicBreakpoints — 函数名命中')
         await self.debugger_impl.send(
             "Debugger.setSymbolicBreakpoints", main_thread,
@@ -453,6 +456,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._clear_url_bps(main_thread, 'cross_module')
         await self._clear_url_bps(main_thread, 'sendable')
 
+    async def _b_phase_sym_tail(self, main_thread):
         Step('B22: 运行中动态增删断点')
         r1 = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_step)
         id_step = r1['result']['breakpointId']
@@ -471,9 +475,6 @@ class test_breakpoint_hit_verify(TestCase):
         # 原 LINE_STEP 已移除：再点一次不应停在 scenarioStepping 行（可能无断点则不暂停）
         # 清理后结束
         await self._clear_url_bps(main_thread)
-
-        _ = json
-        await self._cleanup(websocket, main_thread)
 
     def _bp(self, line, url_key='debug_scenarios'):
         return debugger.SetBreakpointByUrlParams(

@@ -105,6 +105,13 @@ class test_script_source_verify(TestCase):
         await dbg_st.ensure_running(self.debugger_impl, self.config['websocket'], main_thread)
 
         # ----- K01：ScriptParsed -----
+        await self._k_phase_parse(main_thread)
+        await self._k_phase_source(main_thread)
+        await self._k_phase_pending(main_thread)
+        await self._k_phase_save(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _k_phase_parse(self, main_thread):
         Step('K01: ScriptParsed 事件（scriptId/url）')
         self.common_utils.assert_equal(len(parsed_list) >= 1, True)
         any_url = False
@@ -147,7 +154,7 @@ class test_script_source_verify(TestCase):
         await self._clear_bps(main_thread)
         await self._safe_resume(main_thread)
 
-        # ----- K05：getScriptSource -----
+    async def _k_phase_source(self, main_thread):
         Step('K05: getScriptSource 已知 scriptId')
         sid = scenarios_sid or next(iter(self._script_by_url.values()), None)
         self.common_utils.assert_equal(sid is not None, True)
@@ -184,7 +191,7 @@ class test_script_source_verify(TestCase):
             hit_line == self._lines['k07'] or abs((hit_line or 0) - self._lines['k07']) <= 1, True)
         await self._safe_resume(main_thread)
 
-        # ----- K09：未加载脚本 pending -----
+    async def _k_phase_pending(self, main_thread):
         Step('K09: InsertIntoPendingBreakpoints（pending / 未 resolve）')
         wp = await self.debugger_impl.send(
             "Debugger.setBreakpointByUrl", main_thread,
@@ -214,7 +221,7 @@ class test_script_source_verify(TestCase):
             pending or len(w_locs) >= 1 or w_res.get('code') == 1, True)
         self.driver.log_info(f'K09 pending={pending} worker_locs={len(w_locs)}')
 
-        # ----- K08：加载后 resolve（软） -----
+    async def _k_phase_save(self, main_thread):
         Step('K08: pending 断点脚本加载后 resolve（软）')
         self.driver.log_info(
             'K08 soft: Worker 为独立 VM；主线程 pending→resolve 见 K09 + K10/A09 路径')
@@ -234,8 +241,6 @@ class test_script_source_verify(TestCase):
         paused10 = await self._hit_k07(main_thread)
         self.common_utils.assert_equal(len(paused10['params'].get('hitBreakpoints', [])) > 0, True)
         await self._safe_resume(main_thread)
-
-        await self._cleanup(websocket, main_thread)
 
     async def _cleanup(self, websocket, main_thread):
         try:

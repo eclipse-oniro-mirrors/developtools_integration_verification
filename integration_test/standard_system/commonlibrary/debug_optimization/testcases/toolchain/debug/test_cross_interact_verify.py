@@ -110,6 +110,13 @@ class test_cross_interact_verify(TestCase):
         await dbg_st.ensure_running(self.debugger_impl, self.config['websocket'], main_thread)
 
         # ----- M01–M03：Debugger × CPU 性能采样 -----
+        await self._m_phase_profiler(main_thread)
+        await self._m_phase_mixed(main_thread)
+        await self._m_phase_reenable(main_thread)
+        await self._m_phase_heap(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _m_phase_profiler(self, main_thread):
         Step('M02: Debugger + 性能采样共存 enable/start')
         await self.profiler_impl.send("Profiler.enable", main_thread)
         await self.profiler_impl.send(
@@ -156,7 +163,7 @@ class test_cross_interact_verify(TestCase):
         if r_oor.get('result', {}).get('breakpointId'):
             await self._remove_bp_by_id(main_thread, r_oor)
 
-        # ----- M14–M18：混合调试 / NativeCalling（先于 Heap，避免 UI/CDP 队列被打满）-----
+    async def _m_phase_mixed(self, main_thread):
         Step('M14: setMixedDebugEnabled + stepInto')
         await self.debugger_impl.send(
             "Debugger.setMixedDebugEnabled", main_thread,
@@ -193,6 +200,7 @@ class test_cross_interact_verify(TestCase):
         except Exception:
             pass
 
+    async def _m_phase_reenable(self, main_thread):
         Step('M08: disable→enable 后 B01 仍命中')
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
@@ -201,7 +209,7 @@ class test_cross_interact_verify(TestCase):
         await self._remove_bp_by_id(main_thread, set_m8)
         await self._safe_resume(main_thread)
 
-        # ----- M04–M06：HeapProfiler × Debugger（resume 后快照，暂停期见软注记）-----
+    async def _m_phase_heap(self, main_thread):
         Step('M06: HeapProfiler + Debugger CDP 共存')
         await self.heap_profiler_impl.send("HeapProfiler.enable", main_thread)
         Step('M04: takeHeapSnapshot（软：运行态，避免暂停期 chunk 淹没 WS）')
@@ -231,8 +239,6 @@ class test_cross_interact_verify(TestCase):
         self.driver.log_info('M09 soft: 无 crash 栈采样')
         Step('M10: 调试器不二次崩溃（软）')
         self.driver.log_info('M10 soft: 同上')
-
-        await self._cleanup(websocket, main_thread)
 
     def _bp_at(self, line: int):
         return debugger.SetBreakpointByUrlParams(

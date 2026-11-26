@@ -115,6 +115,13 @@ class test_sendable_verify(TestCase):
         await self._safe_resume(main_thread)
 
         # ----- I01：Sendable 模块断点 -----
+        await self._i_phase_bp(main_thread)
+        await self._i_phase_drop(main_thread)
+        await self._i_phase_mixed(main_thread)
+        await self._i_phase_promise(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _i_phase_bp(self, main_thread):
         Step('I01: Sendable 模块断点')
         paused = await self._hit(main_thread, self._lines['cur'], 'Sendable递增')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
@@ -143,7 +150,7 @@ class test_sendable_verify(TestCase):
         self.common_utils.assert_equal(ok_hover, True)
         self.driver.log_info(f'I03 this desc={desc!r}')
 
-        # ----- I05 / I06：DropFrame 拒绝 + MethodType -----
+    async def _i_phase_drop(self, main_thread):
         Step('I05: Sendable 方法 DropFrame')
         drop_resp, paused_after, err, msg = await self._drop(main_thread)
         rejected = self._is_sendable_rejected(msg, err, paused, paused_after)
@@ -164,7 +171,7 @@ class test_sendable_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.5)
 
-        # ----- I07：退出 Sendable 后 MethodType 弹出（非 Sendable 帧可 Drop 或行为不同） -----
+    async def _i_phase_mixed(self, main_thread):
         Step('I07: Sendable MethodType 弹出（退出后非 Sendable 帧）')
         try:
             # 先命中非 Sendable wrapper（before）
@@ -218,7 +225,7 @@ class test_sendable_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
 
-        # ----- I09：Sendable + Promise / DropFrame 队列不崩 -----
+    async def _i_phase_promise(self, main_thread):
         Step('I09: Sendable Promise 队列 / DropFrame 安全')
         try:
             # 优先 Promise 场景；按钮可能需重建 HAP
@@ -249,8 +256,6 @@ class test_sendable_verify(TestCase):
             self.driver.log_info('I04 soft: main-thread Sendable object display OK (no dual-VM Worker attach)')
         except Exception as e:
             self.driver.log_info(f'I04 soft: {e}')
-
-        await self._cleanup(websocket, main_thread)
 
     async def _cleanup(self, websocket, main_thread):
         try:

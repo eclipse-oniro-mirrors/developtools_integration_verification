@@ -119,7 +119,8 @@ class test_evaluate_verify(TestCase):
         self._e_line_sendable = LINE_SENDABLE
 
         await self._e_phase_local_basic(main_thread)
-        await self._e_phase_rich_types(main_thread)
+        await self._e_phase_rich_a(main_thread)
+        await self._e_phase_rich_b(main_thread)
         await self._e_phase_closure(main_thread)
         await self._e_phase_destruct(main_thread)
         await self._e_phase_this(main_thread)
@@ -381,7 +382,7 @@ class test_evaluate_verify(TestCase):
         if not await self._try_compound(main_thread, 'localVar>5', True):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'localVar')) > 5, True)
 
-    async def _e_phase_rich_types(self, main_thread):
+    async def _e_phase_rich_a(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_rich, '表达式丰富类型')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
 
@@ -422,6 +423,7 @@ class test_evaluate_verify(TestCase):
         Step('02-B10: 三元 mixed')
         self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'mixed')), 43)
 
+    async def _e_phase_rich_b(self, main_thread):
         Step('02-C06: 取模（复合或 n 可读）')
         if not await self._try_compound(main_thread, 'n%10', 2):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'n')), 42)

@@ -104,6 +104,13 @@ class test_spec_coverage_verify(TestCase):
         await self._safe_resume(main_thread)
 
         # ----- O01–O02：块级遮蔽 -----
+        await self._o_phase_shadow(main_thread)
+        await self._o_phase_override(main_thread)
+        await self._o_phase_branch(main_thread)
+        await self._o_phase_try(main_thread)
+        await self._cleanup(websocket, main_thread)
+
+    async def _o_phase_shadow(self, main_thread):
         Step('O01: 块级遮蔽断点')
         paused = await self._hit(main_thread, self._lines['o01'], '块级遮蔽')
         self.common_utils.assert_equal(
@@ -127,6 +134,7 @@ class test_spec_coverage_verify(TestCase):
         await self._soft('O11', 'O11 soft: 无 late-init Demo')
         await self._soft('O12', 'O12 soft: 无 late-init Demo')
 
+    async def _o_phase_override(self, main_thread):
         Step('O13: override 虚分派')
         paused = await self._hit(main_thread, self._lines['o13'], '虚分派')
         fn = paused['params']['callFrames'][0].get('functionName', '')
@@ -157,6 +165,7 @@ class test_spec_coverage_verify(TestCase):
         for oid in ('O20', 'O21', 'O22', 'O23', 'O24'):
             await self._soft(oid, f'{oid} soft: 见 test_async_stack_verify / test_worker_verify')
 
+    async def _o_phase_branch(self, main_thread):
         Step('O25: if-else then 分支')
         paused = await self._hit(main_thread, self._lines['o25_then'], 'if-else分支')
         self.common_utils.assert_equal('scenarioIfElse' in paused['params']['callFrames'][0].get('functionName', ''), True)
@@ -179,6 +188,7 @@ class test_spec_coverage_verify(TestCase):
 
         await self._soft('O27', 'O27 soft: 无 switch fall-through Demo')
 
+    async def _o_phase_try(self, main_thread):
         Step('O28: try 分支')
         paused = await self._hit(main_thread, self._lines['o28_try'], 'try-finally')
         await self._safe_resume(main_thread)
@@ -214,14 +224,6 @@ class test_spec_coverage_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=url))
-        await self._cleanup(websocket, main_thread)
-
-    def _bp(self, line: int):
-        return debugger.SetBreakpointByUrlParams(
-            url=self.config['file_path']['debug_scenarios'],
-            line_number=line,
-            condition=None,
-        )
 
     async def _cleanup(self, websocket, main_thread):
         try:
