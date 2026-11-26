@@ -26,7 +26,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestReloadFlowVerify(TestCase):
+class test_reload_flow_verify(TestCase):
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__

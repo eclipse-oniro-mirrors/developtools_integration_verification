@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""测试点：J04 文件未找到
+修改内容：patch 文件路径不存在 → FILE_NOT_FOUND
+语义断言：加载不存在的 hqf 必须被拒绝；应用仍存活，面板保持「A01: f01()=1」
+
+前置条件：
+    1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
+    2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
+       在 DevEco Studio 触发一次 Hot Reload 生成）；
+    3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,15 +23,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""测试点：J04 文件未找到
-修改内容：patch 文件路径不存在 → FILE_NOT_FOUND
-语义断言：加载不存在的 hqf 必须被拒绝；应用仍存活，面板保持「A01: f01()=1」
-
-前置条件：
-    1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
-    2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
-       在 DevEco Studio 触发一次 Hot Reload 生成）；
-    3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。"""
 
 import sys
 import time
@@ -36,7 +37,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class TestHotReloadJ04Verify(TestCase):
+class test_hot_reload_j04_verify(TestCase):
     CASE_ID = 'J04'
 
     CASE_TITLE = 'J04 文件未找到'
