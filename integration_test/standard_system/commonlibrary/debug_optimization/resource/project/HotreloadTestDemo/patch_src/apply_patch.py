@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""把面板目标源码整体切到 v2（或还原 v1）。
-
-规则：只按行尾锚点 `// <编号>` 整行替换，替换内容取自 patch_table.V2_TABLE，
-所以“补丁改了什么”和用例断言的“语义值”是同一份数据。
-
-用法：
-python patch_src/apply_patch.py            # v1 -> v2
-python patch_src/apply_patch.py --restore  # v2 -> v1（从备份恢复）
-python patch_src/apply_patch.py --check     # 只校验锚点齐全，不写文件"""
+"""把面板目标源码整体切到 v2（或还原 v1）。"""
+#
+# 规则：只按行尾锚点 `// <编号>` 整行替换，替换内容取自 patch_table.V2_TABLE，
+# 所以“补丁改了什么”和用例断言的“语义值”是同一份数据。
+#
+# 用法：
+# python patch_src/apply_patch.py            # v1 -> v2
+# python patch_src/apply_patch.py --restore  # v2 -> v1（从备份恢复）
+# python patch_src/apply_patch.py --check     # 只校验锚点齐全，不写文件
 
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
