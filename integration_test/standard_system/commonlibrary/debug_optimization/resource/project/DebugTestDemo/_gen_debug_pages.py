@@ -1,6 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Generate DebugTestDemo Index (flat grouped) + module pages."""
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+Generate DebugTestDemo Index (flat grouped) + module pages."""
 from pathlib import Path
 import json
 
@@ -120,7 +133,8 @@ def gen_page(struct_name: str, title: str, buttons) -> str:
             f"{onclick}"
         )
     btns = "\n".join(btn_blocks)
-    return f"""import {{ DebugScenarios }} from '../debug/DebugScenarios';
+    return f"""
+import {{ DebugScenarios }} from '../debug/DebugScenarios';
 
 @Entry
 @Component
@@ -179,7 +193,8 @@ def gen_index_flat() -> str:
             )
         sections.append("\n".join(btn_lines))
     body = "\n\n".join(sections)
-    return f"""import {{ DebugScenarios }} from '../debug/DebugScenarios';
+    return f"""
+import {{ DebugScenarios }} from '../debug/DebugScenarios';
 
 @Entry
 @Component

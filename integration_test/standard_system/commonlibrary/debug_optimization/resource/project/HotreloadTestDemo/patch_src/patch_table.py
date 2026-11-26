@@ -1,5 +1,18 @@
 # -*- coding: utf-8 -*-
-"""热重载测试点唯一真源表。
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+热重载测试点唯一真源表。
 
 每一行对应文档《12-ArkTS冷热重载完整测试设计》里的一个测试点，字段含义：
 
@@ -11,9 +24,7 @@
     mode    replace = 主补丁会改动该点；keep = 主补丁不动该点（结构变更类）
 
 主补丁只改 V2_TABLE 里列出的行，且每行按 `// <id>` 锚点整行替换，
-所以“补丁改了什么”与“用例断言什么”永远是同一份语义。
-"""
-
+所以“补丁改了什么”与“用例断言什么”永远是同一份语义。"""
 # 编号 → 补丁后整行代码（不含缩进与 `// 编号` 锚点）
 V2_TABLE = {
     'A01': 'static fA01(): number { return 2; }',

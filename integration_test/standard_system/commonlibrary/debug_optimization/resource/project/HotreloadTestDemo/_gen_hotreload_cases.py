@@ -1,6 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
 
 数据源：同目录 patch_src/patch_table.py
     每个测试点 = 文档里的「测试点」+「修改内容」，并给出补丁前后的“语义值”，
@@ -8,9 +21,7 @@
     用例断言的就是这两段语义文本，不是裸编号。
 
 用法（在仓库根 debug_optimization 执行）：
-    python resource/project/HotreloadTestDemo/_gen_hotreload_cases.py
-"""
-
+    python resource/project/HotreloadTestDemo/_gen_hotreload_cases.py"""
 import json
 import sys
 from pathlib import Path
@@ -52,7 +63,7 @@ JSON_TEMPLATE = '''{{
 HEADER = '''#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
