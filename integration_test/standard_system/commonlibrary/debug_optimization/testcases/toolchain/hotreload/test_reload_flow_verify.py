@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -44,6 +44,7 @@ class test_reload_flow_verify(TestCase):
             'old_button_text': '断点测试',
             'new_button_text': '断点测试1',
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -57,11 +58,13 @@ class test_reload_flow_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         Step('4.等待应用UI加载完成')
         time.sleep(3)
+
     def teardown(self):
         Step('13.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('14.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         pid_before = self.config['pid']
 
@@ -98,6 +101,7 @@ class test_reload_flow_verify(TestCase):
         self._verify_button_text(self.config['new_button_text'], 'after cold reload')
 
         self.driver.log_info('热重载和冷重载流程验证全部通过')
+
     def _verify_button_text(self, expected_text, step_label):
         """Verify if specified button text exists."""
         button = self.driver.find_component(

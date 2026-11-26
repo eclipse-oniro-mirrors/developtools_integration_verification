@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -13,7 +12,6 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
 测试点：H12 LoadPatchIfNeeded 无补丁
 修改内容：文件第一次访问且无补丁时不加载
 语义断言：本点不改变面板语义，断言热重载后进程存活且面板仍显示「A01: f01()=1」
@@ -22,8 +20,7 @@ limitations under the License.
     1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
     2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
        在 DevEco Studio 触发一次 Hot Reload 生成）；
-    3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。
-"""
+    3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。"""
 import sys
 import time
 from pathlib import Path
@@ -39,16 +36,27 @@ from all_utils import CommonUtils, UiUtils
 
 class test_hot_reload_h12_verify(TestCase):
     CASE_ID = 'H12'
+
     CASE_TITLE = 'H12 LoadPatchIfNeeded 无补丁'
+
     CASE_POINT = 'LoadPatchIfNeeded 无补丁'
+
     CHANGE_DESC = '文件第一次访问且无补丁时不加载'
+
     PATCH_VARIANT = 'main'
+
     ROW_ID = ''
+
     BUTTON_TEXT = ''
+
     OLD_TEXT = 'A01: f01()=1'
+
     NEW_TEXT = 'A01: f01()=1'
+
     MODE = 'flow'
+
     RELOAD_TIMES = 1
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -63,6 +71,7 @@ class test_hot_reload_h12_verify(TestCase):
             'hqf_local_path': '',
             'hqf_remote_path': '',
         }
+
     def setup(self):
         Step('1.安装应用')
         if not Path(self.config['hap_path']).is_file():
@@ -79,11 +88,13 @@ class test_hot_reload_h12_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         Step('4.等待应用UI加载完成')
         time.sleep(3)
+
     def teardown(self):
         Step('9.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         pid_before = self._assert_pid_alive('before reload')
 
@@ -136,25 +147,30 @@ class test_hot_reload_h12_verify(TestCase):
         self._assert_text(self.OLD_TEXT, False, 'after reload old gone')
 
         self.driver.log_info('热重载用例通过：%s %s' % (self.CASE_ID, self.CASE_TITLE))
+
     def _assert_pid_alive(self, label):
         pid = self.common_utils.get_pid(self.config['bundle_name'])
         self.common_utils.assert_equal(pid != 0, True)
         self.driver.log_info('%s: pid=%s' % (label, pid))
         return pid
+
     def _assert_text(self, text, present, label):
         visible = self._text_visible(text)
         if visible != present:
             raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
         self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
+
     def _click_row(self):
         """流程类用例没有专属行：按 A01 标题点击，用于验证 UI 仍可交互"""
         Step('辅助步骤：点击「A01 基本函数体修改」确认 UI 仍可交互')
         self.ui_utils.click_button_by_text('A01 基本函数体修改')
         time.sleep(1)
+
     def _hot_reload(self):
         self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
         self.common_utils.hot_reload(self.config['hqf_remote_path'])
         time.sleep(2)
+
     def _resolve_hqf(self):
         """主补丁走 resource/hqf/HotreloadTestDemo.hqf，其余变体走 resource/hqf/patches/<variant>.hqf"""
         if self.PATCH_VARIANT == 'main':
@@ -168,5 +184,6 @@ class test_hot_reload_h12_verify(TestCase):
                 '-> python resource/project/HotreloadTestDemo/make_assets.py --no-build 归档' % local)
         self.config['hqf_local_path'] = str(local)
         self.config['hqf_remote_path'] = '/data/%s' % local.name
+
     def _text_visible(self, text):
         return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
