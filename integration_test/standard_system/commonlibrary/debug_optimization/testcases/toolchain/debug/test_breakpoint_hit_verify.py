@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module B: 断点管理（B01–B22）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module B: 断点管理（B01–B22）"""
 import asyncio
 import json
 import sys
@@ -33,16 +34,16 @@ import debug_startup as dbg_st
 
 
 # Compiled .ts 0-based CDP lines
-LINE_BP = 25          # scenarioBreakpointTest result
-LINE_BP2 = 26         # scenarioBreakpointTest counter++
-LINE_STATE = 35       # scenarioThreeStateMachine return
-LINE_STEP = 40        # scenarioStepping → funcA
-LINE_FUNCA = 45       # funcA → funcB
-LINE_DECL = 23        # let a = 10（声明行，B12 可能跳到可执行行）
-LINE_COMMENT = 21     # 注释/文档行附近
-LINE_CROSS = 7        # CrossModuleHelper.process
-LINE_SENDABLE = 10    # SendableHelper.increment
-LINE_OUT_OF_RANGE = 99999
+line_bp = 25          # scenarioBreakpointTest result
+line_bp2 = 26         # scenarioBreakpointTest counter++
+line_state = 35       # scenarioThreeStateMachine return
+line_step = 40        # scenarioStepping → funcA
+line_funca = 45       # funcA → funcB
+line_decl = 23        # let a = 10（声明行，B12 可能跳到可执行行）
+line_comment = 21     # 注释/文档行附近
+line_cross = 7        # CrossModuleHelper.process
+line_sendable = 10    # SendableHelper.increment
+line_out_of_range = 99999
 
 
 class test_breakpoint_hit_verify(TestCase):
@@ -230,16 +231,6 @@ class test_breakpoint_hit_verify(TestCase):
         self.ui_utils.click_scenario_button('断点测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
-    async def _b_phase_adv_b(self, main_thread):
-        Step('B16: setSkipAllPauses(false) — 恢复暂停')
-        await self.debugger_impl.send(
-            "Debugger.setSkipAllPauses", main_thread,
-            debugger.SetSkipAllPausesParams(skip=False))
-        response = await self._click_pause(main_thread, '断点测试')
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        await self._safe_resume(main_thread)
-        await self._clear_url_bps(main_thread)
-
     async def _b_basic_a1(self, main_thread):
         Step('B01: 设断点并命中')
         response = await dbg_st.set_and_hit_ui(
@@ -304,10 +295,20 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(ok_comment, True)
         await self._clear_url_bps(main_thread)
 
+    async def _b_phase_adv_b(self, main_thread):
+        Step('B16: setSkipAllPauses(false) — 恢复暂停')
+        await self.debugger_impl.send(
+            "Debugger.setSkipAllPauses", main_thread,
+            debugger.SetSkipAllPausesParams(skip=False))
+        response = await self._click_pause(main_thread, '断点测试')
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        await self._safe_resume(main_thread)
+        await self._clear_url_bps(main_thread)
+
     async def _b_phase_basic_b(self, main_thread):
         Step('B07: 断点设到不存在的行')
         r_oor = await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_OUT_OF_RANGE))
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_out_of_range))
         # 错误或空 locations / 仍返回 id 均可；关键是不崩溃
         self.common_utils.assert_equal(r_oor.get('id') is not None, True)
         await self._clear_url_bps(main_thread)
@@ -352,7 +353,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(isinstance(locations, list), True)
         if len(locations) == 0:
             # 部分运行时返回空列表；用 setBreakpointByUrl.locations 作为可断点位置证据
-            # 探测断点用 LINE_BP，避免 resume 后沿单步路径误命中
+            # 探测断点用 line_bp，避免 resume 后沿单步路径误命中
             probe = await self.debugger_impl.send(
                 "Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
             probe_locs = probe.get('result', {}).get('locations', [])
@@ -372,6 +373,58 @@ class test_breakpoint_hit_verify(TestCase):
             await self._safe_resume(main_thread)
         except asyncio.TimeoutError:
             pass
+
+    async def _b_phase_sym_b(self, main_thread):
+        Step('B21: 多文件断点')
+        line_cross = self._b_aux['cross_har']
+        line_sendable = self._b_aux['sendable_inc']
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
+        await self.debugger_impl.send(
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_cross, 'cross_module'))
+        await self.debugger_impl.send(
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_sendable, 'sendable'))
+        response = await self._click_pause(main_thread, '断点测试')
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        await self._safe_resume(main_thread)
+        await dbg_st.force_to_running(
+            self.debugger_impl, self.config['websocket'], main_thread, rounds=12)
+        cross_bp = self._bp(line_cross, 'cross_module')
+        response = await dbg_st.set_and_hit_ui(
+            self.debugger_impl, self.config['websocket'], self.ui_utils,
+            main_thread, cross_bp, '跨HAR工具', scenarios_url=None)
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        await self._safe_resume(main_thread)
+        await dbg_st.clear_url_breakpoints(
+            self.debugger_impl, main_thread, self.config['file_path']['debug_scenarios'])
+        send_bp = self._bp(line_sendable, 'sendable')
+        response = await dbg_st.set_and_hit_ui(
+            self.debugger_impl, self.config['websocket'], self.ui_utils,
+            main_thread, send_bp, 'Sendable递增', scenarios_url=None)
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        await self._safe_resume(main_thread)
+        await self._clear_url_bps(main_thread)
+        await self._clear_url_bps(main_thread, 'cross_module')
+        await self._clear_url_bps(main_thread, 'sendable')
+
+    async def _b_phase_sym_tail(self, main_thread):
+        Step('B22: 运行中动态增删断点')
+        r1 = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_step)
+        id_step = r1['result']['breakpointId']
+        response = await self._click_pause(main_thread, '单步调试测试')
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        # PAUSED 中新增 funcA 断点，移除原断点
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_func_a)
+        await self.debugger_impl.send(
+            "Debugger.removeBreakpoint", main_thread,
+            debugger.RemoveBreakpointParams(breakpoint_id=id_step))
+        await self._safe_resume(main_thread)
+        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
+        self.common_utils.assert_equal(
+            response['params']['callFrames'][0]['functionName'] in ('funcA', 'funcB'), True)
+        await self._safe_resume(main_thread)
+        # 原 line_step 已移除：再点一次不应停在 scenarioStepping 行（可能无断点则不暂停）
+        # 清理后结束
+        await self._clear_url_bps(main_thread)
 
     async def _b_sym_a1(self, main_thread):
         Step('B17: setSymbolicBreakpoints — 函数名命中')
@@ -436,58 +489,6 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(line2 in (self._b_sc['bp'], self._b_sc['bp2']), True)
         self.common_utils.assert_equal(line1 != line2, True)
         await self._safe_resume(main_thread)
-        await self._clear_url_bps(main_thread)
-
-    async def _b_phase_sym_b(self, main_thread):
-        Step('B21: 多文件断点')
-        line_cross = self._b_aux['cross_har']
-        line_sendable = self._b_aux['sendable_inc']
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
-        await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_cross, 'cross_module'))
-        await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_sendable, 'sendable'))
-        response = await self._click_pause(main_thread, '断点测试')
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        await self._safe_resume(main_thread)
-        await dbg_st.force_to_running(
-            self.debugger_impl, self.config['websocket'], main_thread, rounds=12)
-        cross_bp = self._bp(line_cross, 'cross_module')
-        response = await dbg_st.set_and_hit_ui(
-            self.debugger_impl, self.config['websocket'], self.ui_utils,
-            main_thread, cross_bp, '跨HAR工具', scenarios_url=None)
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        await self._safe_resume(main_thread)
-        await dbg_st.clear_url_breakpoints(
-            self.debugger_impl, main_thread, self.config['file_path']['debug_scenarios'])
-        send_bp = self._bp(line_sendable, 'sendable')
-        response = await dbg_st.set_and_hit_ui(
-            self.debugger_impl, self.config['websocket'], self.ui_utils,
-            main_thread, send_bp, 'Sendable递增', scenarios_url=None)
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        await self._safe_resume(main_thread)
-        await self._clear_url_bps(main_thread)
-        await self._clear_url_bps(main_thread, 'cross_module')
-        await self._clear_url_bps(main_thread, 'sendable')
-
-    async def _b_phase_sym_tail(self, main_thread):
-        Step('B22: 运行中动态增删断点')
-        r1 = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_step)
-        id_step = r1['result']['breakpointId']
-        response = await self._click_pause(main_thread, '单步调试测试')
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        # PAUSED 中新增 funcA 断点，移除原断点
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_func_a)
-        await self.debugger_impl.send(
-            "Debugger.removeBreakpoint", main_thread,
-            debugger.RemoveBreakpointParams(breakpoint_id=id_step))
-        await self._safe_resume(main_thread)
-        response = await self.debugger_impl.recv("Debugger.paused", main_thread)
-        self.common_utils.assert_equal(
-            response['params']['callFrames'][0]['functionName'] in ('funcA', 'funcB'), True)
-        await self._safe_resume(main_thread)
-        # 原 LINE_STEP 已移除：再点一次不应停在 scenarioStepping 行（可能无断点则不暂停）
-        # 清理后结束
         await self._clear_url_bps(main_thread)
 
     def _bp(self, line, url_key='debug_scenarios'):

@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module J: 跨模块调试（J01–J16）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module J: 跨模块调试（J01–J16）"""
 import asyncio
 import re
 import sys
@@ -263,8 +264,6 @@ class test_cross_module_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
 
-        # J04：HAR 递归 DropFrame
-
     async def _j_har_a2(self, main_thread):
         Step('J04: HAR 跨模块 DropFrame')
         try:
@@ -311,8 +310,6 @@ class test_cross_module_verify(TestCase):
         Step('J06: HAR 工具函数 process')
         self.common_utils.assert_equal(
             any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
-
-        # J03：evaluate 模块常量 / 局部变量
 
     async def _j_phase_hsp_core(self, main_thread):
         Step('J08: HAR 内 Worker（软：单 HAP 无 HAR Worker）')

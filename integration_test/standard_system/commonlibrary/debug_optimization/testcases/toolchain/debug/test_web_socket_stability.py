@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module L: WebSocket 稳定性（L01–L14）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module L: WebSocket 稳定性（L01–L14）"""
 import asyncio
 import json
 import re
@@ -113,13 +114,70 @@ class test_web_socket_stability(TestCase):
         await self._l_phase_stress(main_thread)
         await self._cleanup(websocket, main_thread)
 
-    async def _l_phase_tcp(self, main_thread):
-        Step('L12: TCP 调试通道（hdc reverse）')
-        self.common_utils.assert_equal(self.config.get('debugger_server_port', 0) > 0, True)
-        Step('L13: ConnectServer 消息路由（connected→addInstance）')
-        self.common_utils.assert_equal(websocket is not None, True)
-        Step('L14: Inspector 库加载（软：设备侧 dlopen）')
-        self.driver.log_info('L14 soft: 由 hdc 已建立调试会话间接验证')
+    async def _cleanup(self, websocket, main_thread):
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointsActive", main_thread,
+                debugger.SetBreakpointsActiveParams(active=False))
+        except Exception:
+            pass
+        await self._safe_resume(main_thread)
+        try:
+            await self.debugger_impl.send("Debugger.disable", main_thread)
+        except Exception:
+            pass
+        await websocket.send_msg_to_debugger_server(
+            main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+
+    async def _client_disconnect_safe(self, main_thread, timeout=5.0):
+        try:
+            await asyncio.wait_for(
+                self.debugger_impl.send("Debugger.clientDisconnect", main_thread),
+                timeout=timeout)
+        except Exception as e:
+            self.driver.log_info(f'clientDisconnect (soft/no-ack): {e}')
+
+    def _compiled_scenarios_ts(self) -> str:
+        p = (
+            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
+            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
+            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets' / 'debug'
+            / 'DebugScenarios.ts'
+        )
+        if not p.is_file():
+            p = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
+        return p.read_text(encoding='utf-8', errors='replace')
+
+    async def _drain_startup(self, main_thread, n=6):
+        for i in range(n):
+            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
+            await self.debugger_impl.recv("Debugger.paused", main_thread)
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+
+    def _find_line(self, text: str, pattern: str) -> int | None:
+        for i, line in enumerate(text.splitlines()):
+            if re.search(pattern, line):
+                return i
+        return None
+
+    async def _finish_lazy_scripts(self, main_thread, rounds=3):
+        try:
+            await self.debugger_impl.send("Debugger.resume", main_thread)
+        except Exception:
+            pass
+        for _ in range(rounds):
+            try:
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
+                await asyncio.wait_for(
+                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+                try:
+                    await self.debugger_impl.send("Debugger.resume", main_thread)
+                except Exception:
+                    pass
+            except Exception:
+                break
 
     async def _l_phase_notify(self, main_thread):
         Step('L08: AllowNotify true 时 paused 送达')
@@ -188,70 +246,13 @@ class test_web_socket_stability(TestCase):
         Step('L11: Unix socket（软：本环境为 TCP/hdc）')
         self.driver.log_info('L11 soft: InitUnixWebSocket 未在 hypium 路径暴露')
 
-    async def _cleanup(self, websocket, main_thread):
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointsActive", main_thread,
-                debugger.SetBreakpointsActiveParams(active=False))
-        except Exception:
-            pass
-        await self._safe_resume(main_thread)
-        try:
-            await self.debugger_impl.send("Debugger.disable", main_thread)
-        except Exception:
-            pass
-        await websocket.send_msg_to_debugger_server(
-            main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
-
-    async def _client_disconnect_safe(self, main_thread, timeout=5.0):
-        try:
-            await asyncio.wait_for(
-                self.debugger_impl.send("Debugger.clientDisconnect", main_thread),
-                timeout=timeout)
-        except Exception as e:
-            self.driver.log_info(f'clientDisconnect (soft/no-ack): {e}')
-
-    def _compiled_scenarios_ts(self) -> str:
-        p = (
-            resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
-            / 'default' / 'cache' / 'default' / 'default@CompileArkTS'
-            / 'esmodule' / 'debug' / 'entry' / 'src' / 'main' / 'ets' / 'debug'
-            / 'DebugScenarios.ts'
-        )
-        if not p.is_file():
-            p = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
-        return p.read_text(encoding='utf-8', errors='replace')
-
-    async def _drain_startup(self, main_thread, n=6):
-        for i in range(n):
-            await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
-            await self.debugger_impl.recv("Debugger.paused", main_thread)
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-
-    def _find_line(self, text: str, pattern: str) -> int | None:
-        for i, line in enumerate(text.splitlines()):
-            if re.search(pattern, line):
-                return i
-        return None
-
-    async def _finish_lazy_scripts(self, main_thread, rounds=3):
-        try:
-            await self.debugger_impl.send("Debugger.resume", main_thread)
-        except Exception:
-            pass
-        for _ in range(rounds):
-            try:
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.scriptParsed", main_thread), timeout=2.0)
-                await asyncio.wait_for(
-                    self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-                try:
-                    await self.debugger_impl.send("Debugger.resume", main_thread)
-                except Exception:
-                    pass
-            except Exception:
-                break
+    async def _l_phase_tcp(self, main_thread):
+        Step('L12: TCP 调试通道（hdc reverse）')
+        self.common_utils.assert_equal(self.config.get('debugger_server_port', 0) > 0, True)
+        Step('L13: ConnectServer 消息路由（connected→addInstance）')
+        self.common_utils.assert_equal(websocket is not None, True)
+        Step('L14: Inspector 库加载（软：设备侧 dlopen）')
+        self.driver.log_info('L14 soft: 由 hdc 已建立调试会话间接验证')
 
     def _resolve_lines(self):
         scenarios = self._compiled_scenarios_ts()

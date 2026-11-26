@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module O: ArkTS Spec 规范覆盖（O01–O40）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module O: ArkTS Spec 规范覆盖（O01–O40）"""
 import asyncio
 import re
 import sys
@@ -110,121 +111,6 @@ class test_spec_coverage_verify(TestCase):
         await self._o_phase_try(main_thread)
         await self._cleanup(websocket, main_thread)
 
-    async def _o_phase_shadow(self, main_thread):
-        Step('O01: 块级遮蔽断点')
-        paused = await self._hit(main_thread, self._lines['o01'], '块级遮蔽')
-        self.common_utils.assert_equal(
-            'scenarioBlockShadow' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        Step('O02: 块级遮蔽恢复（软：Demo 仅内层 return）')
-        try:
-            v = await self._eval(main_thread, paused, 'x')
-            if v is not None:
-                self.common_utils.assert_equal(str(v) in ('2', '2.0'), True)
-        except Exception:
-            self.driver.log_info('O02 soft: inner x evaluate optional')
-        await self._safe_resume(main_thread)
-
-        for oid in ('O03', 'O04', 'O05', 'O06', 'O07', 'O08'):
-            await self._soft(oid, f'{oid} soft: Demo 无独立场景；见 02-J / 语言规范抽测')
-
-        Step('O09: 字段初始化（软：构造器未单列）')
-        self.driver.log_info('O09 soft')
-
-        await self._soft('O10', 'O10 soft: static 不继承无专项')
-        await self._soft('O11', 'O11 soft: 无 late-init Demo')
-        await self._soft('O12', 'O12 soft: 无 late-init Demo')
-
-    async def _o_phase_override(self, main_thread):
-        Step('O13: override 虚分派')
-        paused = await self._hit(main_thread, self._lines['o13'], '虚分派')
-        fn = paused['params']['callFrames'][0].get('functionName', '')
-        self.common_utils.assert_equal('name' in fn or 'SpecDerived' in fn, True)
-        await self._safe_resume(main_thread)
-
-        await self._soft('O14', 'O14 soft: 无 super.method 单行 Demo')
-        await self._soft('O15', 'O15 soft: 无 interface accessor Demo')
-        await self._soft('O16', 'O16 soft: readonly 编译期检查')
-
-        Step('O17/O18: async/await（G08 代理）')
-        paused = await self._hit(main_thread, self._lines['g08'], 'asyncAwait')
-        self.common_utils.assert_equal('scenarioAsyncAwait' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        await self._safe_resume(main_thread)
-
-        Step('O19: Promise.then（G07 代理）')
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(self._lines['g07']))
-        await self._safe_resume(main_thread)
-        self.ui_utils.click_button_by_text('PromiseThen')
-        try:
-            paused = await asyncio.wait_for(
-                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=5.0)
-            self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
-        except asyncio.TimeoutError:
-            self.driver.log_info('O19 soft: then 回调未在超时内暂停')
-        await self._safe_resume(main_thread)
-
-        for oid in ('O20', 'O21', 'O22', 'O23', 'O24'):
-            await self._soft(oid, f'{oid} soft: 见 test_async_stack_verify / test_worker_verify')
-
-    async def _o_phase_branch(self, main_thread):
-        Step('O25: if-else then 分支')
-        paused = await self._hit(main_thread, self._lines['o25_then'], 'if-else分支')
-        self.common_utils.assert_equal('scenarioIfElse' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-
-        Step('O25: if-else else 分支')
-        paused = await self._hit(main_thread, self._lines['o25_else'], 'if-else假分支')
-        self.common_utils.assert_equal('scenarioIfElse' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        loc = paused['params']['callFrames'][0].get('location', {})
-        self.common_utils.assert_equal(loc.get('lineNumber'), self._lines['o25_else'])
-        await self._safe_resume(main_thread)
-
-        Step('O26: for-of 迭代')
-        paused = await self._hit(main_thread, self._lines['o26'], 'for-of迭代')
-        self.common_utils.assert_equal('scenarioForOf' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray_paused(main_thread, rounds=8)
-
-        await self._soft('O27', 'O27 soft: 无 switch fall-through Demo')
-
-    async def _o_phase_try(self, main_thread):
-        Step('O28: try 分支')
-        paused = await self._hit(main_thread, self._lines['o28_try'], 'try-finally')
-        await self._safe_resume(main_thread)
-        Step('O28: finally 分支')
-        paused = await self._hit(main_thread, self._lines['o28_fin'], 'try-finally')
-        await self._safe_resume(main_thread)
-
-        await self._soft('O29', 'O29 soft: 见 test_exception_verify F05/F16')
-
-        for oid in ('O30', 'O31', 'O32'):
-            await self._soft(oid, f'{oid} soft: 无 label/do-while/for-head Demo')
-
-        await self._soft('O33', 'O33 soft: 模块顶层见 K ScriptParsed')
-        await self._soft('O34', 'O34 soft: 无 namespace merge Demo')
-        await self._soft('O35', 'O35 soft: 跨模块见 test_cross_module_verify J02')
-        await self._soft('O36', 'O36 soft: 无 re-export 链 Demo')
-
-        Step('O37: 枚举值')
-        paused = await self._hit(main_thread, self._lines['o37'], '枚举值')
-        self.common_utils.assert_equal('scenarioEnumUse' in paused['params']['callFrames'][0].get('functionName', ''), True)
-        try:
-            v = await self._eval(main_thread, paused, 'v')
-            if v is not None:
-                self.common_utils.assert_equal(int(v) == 2, True)
-        except Exception:
-            self.driver.log_info('O37: evaluate v optional')
-        await self._safe_resume(main_thread)
-
-        await self._soft('O38', 'O38 soft: 无枚举遍历 Demo')
-        await self._soft('O39', 'O39 soft: 泛型擦除无 Container<number> Demo')
-        await self._soft('O40', 'O40 soft: 类型参数运行时不可读')
-
-        await self.debugger_impl.send(
-            "Debugger.removeBreakpointsByUrl", main_thread,
-            debugger.RemoveBreakpointsUrl(url=url))
-
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -320,6 +206,121 @@ class test_spec_coverage_verify(TestCase):
         resp = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
         return resp
+
+    async def _o_phase_branch(self, main_thread):
+        Step('O25: if-else then 分支')
+        paused = await self._hit(main_thread, self._lines['o25_then'], 'if-else分支')
+        self.common_utils.assert_equal('scenarioIfElse' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+
+        Step('O25: if-else else 分支')
+        paused = await self._hit(main_thread, self._lines['o25_else'], 'if-else假分支')
+        self.common_utils.assert_equal('scenarioIfElse' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        loc = paused['params']['callFrames'][0].get('location', {})
+        self.common_utils.assert_equal(loc.get('lineNumber'), self._lines['o25_else'])
+        await self._safe_resume(main_thread)
+
+        Step('O26: for-of 迭代')
+        paused = await self._hit(main_thread, self._lines['o26'], 'for-of迭代')
+        self.common_utils.assert_equal('scenarioForOf' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray_paused(main_thread, rounds=8)
+
+        await self._soft('O27', 'O27 soft: 无 switch fall-through Demo')
+
+    async def _o_phase_override(self, main_thread):
+        Step('O13: override 虚分派')
+        paused = await self._hit(main_thread, self._lines['o13'], '虚分派')
+        fn = paused['params']['callFrames'][0].get('functionName', '')
+        self.common_utils.assert_equal('name' in fn or 'SpecDerived' in fn, True)
+        await self._safe_resume(main_thread)
+
+        await self._soft('O14', 'O14 soft: 无 super.method 单行 Demo')
+        await self._soft('O15', 'O15 soft: 无 interface accessor Demo')
+        await self._soft('O16', 'O16 soft: readonly 编译期检查')
+
+        Step('O17/O18: async/await（G08 代理）')
+        paused = await self._hit(main_thread, self._lines['g08'], 'asyncAwait')
+        self.common_utils.assert_equal('scenarioAsyncAwait' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        await self._safe_resume(main_thread)
+
+        Step('O19: Promise.then（G07 代理）')
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._bp(self._lines['g07']))
+        await self._safe_resume(main_thread)
+        self.ui_utils.click_button_by_text('PromiseThen')
+        try:
+            paused = await asyncio.wait_for(
+                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=5.0)
+            self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
+        except asyncio.TimeoutError:
+            self.driver.log_info('O19 soft: then 回调未在超时内暂停')
+        await self._safe_resume(main_thread)
+
+        for oid in ('O20', 'O21', 'O22', 'O23', 'O24'):
+            await self._soft(oid, f'{oid} soft: 见 test_async_stack_verify / test_worker_verify')
+
+    async def _o_phase_shadow(self, main_thread):
+        Step('O01: 块级遮蔽断点')
+        paused = await self._hit(main_thread, self._lines['o01'], '块级遮蔽')
+        self.common_utils.assert_equal(
+            'scenarioBlockShadow' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        Step('O02: 块级遮蔽恢复（软：Demo 仅内层 return）')
+        try:
+            v = await self._eval(main_thread, paused, 'x')
+            if v is not None:
+                self.common_utils.assert_equal(str(v) in ('2', '2.0'), True)
+        except Exception:
+            self.driver.log_info('O02 soft: inner x evaluate optional')
+        await self._safe_resume(main_thread)
+
+        for oid in ('O03', 'O04', 'O05', 'O06', 'O07', 'O08'):
+            await self._soft(oid, f'{oid} soft: Demo 无独立场景；见 02-J / 语言规范抽测')
+
+        Step('O09: 字段初始化（软：构造器未单列）')
+        self.driver.log_info('O09 soft')
+
+        await self._soft('O10', 'O10 soft: static 不继承无专项')
+        await self._soft('O11', 'O11 soft: 无 late-init Demo')
+        await self._soft('O12', 'O12 soft: 无 late-init Demo')
+
+    async def _o_phase_try(self, main_thread):
+        Step('O28: try 分支')
+        paused = await self._hit(main_thread, self._lines['o28_try'], 'try-finally')
+        await self._safe_resume(main_thread)
+        Step('O28: finally 分支')
+        paused = await self._hit(main_thread, self._lines['o28_fin'], 'try-finally')
+        await self._safe_resume(main_thread)
+
+        await self._soft('O29', 'O29 soft: 见 test_exception_verify F05/F16')
+
+        for oid in ('O30', 'O31', 'O32'):
+            await self._soft(oid, f'{oid} soft: 无 label/do-while/for-head Demo')
+
+        await self._soft('O33', 'O33 soft: 模块顶层见 K ScriptParsed')
+        await self._soft('O34', 'O34 soft: 无 namespace merge Demo')
+        await self._soft('O35', 'O35 soft: 跨模块见 test_cross_module_verify J02')
+        await self._soft('O36', 'O36 soft: 无 re-export 链 Demo')
+
+        Step('O37: 枚举值')
+        paused = await self._hit(main_thread, self._lines['o37'], '枚举值')
+        self.common_utils.assert_equal('scenarioEnumUse' in paused['params']['callFrames'][0].get('functionName', ''), True)
+        try:
+            v = await self._eval(main_thread, paused, 'v')
+            if v is not None:
+                self.common_utils.assert_equal(int(v) == 2, True)
+        except Exception:
+            self.driver.log_info('O37: evaluate v optional')
+        await self._safe_resume(main_thread)
+
+        await self._soft('O38', 'O38 soft: 无枚举遍历 Demo')
+        await self._soft('O39', 'O39 soft: 泛型擦除无 Container<number> Demo')
+        await self._soft('O40', 'O40 soft: 类型参数运行时不可读')
+
+        await self.debugger_impl.send(
+            "Debugger.removeBreakpointsByUrl", main_thread,
+            debugger.RemoveBreakpointsUrl(url=url))
 
     def _resolve_lines(self):
         scenarios = self._compiled_scenarios_ts()

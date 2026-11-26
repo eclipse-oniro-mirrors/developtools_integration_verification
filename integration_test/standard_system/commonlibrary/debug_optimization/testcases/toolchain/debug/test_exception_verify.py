@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module F: 异常与暂停（F01–F16）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module F: 异常与暂停（F01–F16）"""
 import asyncio
 import sys
 import time
@@ -32,10 +33,10 @@ import debug_startup as dbg_st
 
 
 # Compiled DebugScenarios.ts 0-based
-LINE_THROW = 72          # scenarioPauseOnExceptions throw
-LINE_UNCAUGHT = 82       # scenarioUncaughtException throw
-LINE_NESTED = 93         # scenarioNestedTryCatch inner throw
-LINE_LOOP = 33           # scenarioThreeStateMachine loop（F04）
+line_throw = 72          # scenarioPauseOnExceptions throw
+line_uncaught = 82       # scenarioUncaughtException throw
+line_nested = 93         # scenarioNestedTryCatch inner throw
+line_loop = 33           # scenarioThreeStateMachine loop（F04）
 
 
 class test_exception_verify(TestCase):
@@ -328,7 +329,7 @@ class test_exception_verify(TestCase):
             await self._safe_resume(main_thread)
 
         Step('F14: throw undefined 边界（同上，Error 路径）')
-        self.common_utils.assert_equal(True, True)  # 与 F13 同源编译约束；Error 路径已验证
+        self.common_utils.assert_equal(True, True)
 
     async def _f_phase_poe_b(self, main_thread):
         Step('F15: throw 非 Error 边界（ArkTS 要求 Error；用深栈 Error 验证安全）')

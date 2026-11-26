@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module N: 稳定性（N01–N16）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module N: 稳定性（N01–N16）"""
 import asyncio
 import re
 import sys
@@ -211,39 +212,6 @@ class test_stability_verify(TestCase):
         self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
         return resp
 
-    async def _n_phase_bps_storm(self, main_thread):
-        Step('N09: 多 URL 断点（35 个）后命中')
-        for ln in self._lines['line_span']:
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointByUrl", main_thread, self._bp(ln))
-        response = await self._hit_stability(main_thread)
-        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
-        await self._safe_resume(main_thread)
-        await self.debugger_impl.send(
-            "Debugger.removeBreakpointsByUrl", main_thread,
-            debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
-
-        # ----- N10：条件断点批量（软）-----
-        Step('N10: 条件断点 15 个（软：设计 100+）')
-        for i, ln in enumerate(self._lines['line_span'][:15]):
-            cond = 'i === 0' if i % 2 == 0 else 'false'
-            await self.debugger_impl.send(
-                "Debugger.setBreakpointByUrl", main_thread, self._bp(ln, condition=cond))
-        self.driver.log_info('N10: conditional bps set')
-        await self.debugger_impl.send(
-            "Debugger.removeBreakpointsByUrl", main_thread,
-            debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
-
-        # ----- N11：RSS 采样（软）-----
-        Step('N11: RSS 采样')
-        rss1 = self._read_vmrss_kb()
-        if self._n_rss0 and rss1:
-            delta = abs(rss1 - self._n_rss0) / max(self._n_rss0, 1)
-            self.driver.log_info(f'N11: VmRSS {self._n_rss0} -> {rss1} KB (delta {delta:.2%})')
-            self.common_utils.assert_equal(delta < 0.5, True)
-        else:
-            self.driver.log_info('N11 soft: VmRSS 不可用')
-
     async def _n_churn_a1(self, main_thread):
         Step('N01: 调试会话子集（软：设计 2h）')
         t0 = time.time()
@@ -280,8 +248,6 @@ class test_stability_verify(TestCase):
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
 
-        # ----- N04：单步组合 -----
-
     async def _n_churn_a2(self, main_thread):
         Step('N04: stepInto/Over/Out 组合')
         bp_step = self._bp(self._lines['step'])
@@ -302,8 +268,6 @@ class test_stability_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
-
-        # ----- N05：enable/disable 循环 -----
 
     async def _n_churn_b(self, main_thread):
         Step('N05: enable/disable 50 次子集（设计 100）')
@@ -330,8 +294,6 @@ class test_stability_verify(TestCase):
                     "Debugger.removeBreakpoint", main_thread,
                     debugger.RemoveBreakpointParams(breakpoint_id=bid))
 
-        # ----- N07：clientDisconnect 风暴子集 -----
-
     async def _n_churn_c(self, main_thread):
         Step('N07: clientDisconnect 风暴（10 次子集）')
         for _ in range(10):
@@ -356,6 +318,39 @@ class test_stability_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
+
+    async def _n_phase_bps_storm(self, main_thread):
+        Step('N09: 多 URL 断点（35 个）后命中')
+        for ln in self._lines['line_span']:
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointByUrl", main_thread, self._bp(ln))
+        response = await self._hit_stability(main_thread)
+        self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
+        await self._safe_resume(main_thread)
+        await self.debugger_impl.send(
+            "Debugger.removeBreakpointsByUrl", main_thread,
+            debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
+
+        # ----- N10：条件断点批量（软）-----
+        Step('N10: 条件断点 15 个（软：设计 100+）')
+        for i, ln in enumerate(self._lines['line_span'][:15]):
+            cond = 'i === 0' if i % 2 == 0 else 'false'
+            await self.debugger_impl.send(
+                "Debugger.setBreakpointByUrl", main_thread, self._bp(ln, condition=cond))
+        self.driver.log_info('N10: conditional bps set')
+        await self.debugger_impl.send(
+            "Debugger.removeBreakpointsByUrl", main_thread,
+            debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
+
+        # ----- N11：RSS 采样（软）-----
+        Step('N11: RSS 采样')
+        rss1 = self._read_vmrss_kb()
+        if self._n_rss0 and rss1:
+            delta = abs(rss1 - self._n_rss0) / max(self._n_rss0, 1)
+            self.driver.log_info(f'N11: VmRSS {self._n_rss0} -> {rss1} KB (delta {delta:.2%})')
+            self.common_utils.assert_equal(delta < 0.5, True)
+        else:
+            self.driver.log_info('N11 soft: VmRSS 不可用')
 
     async def _n_phase_soft_gc(self, main_thread):
         Step('N12: ASan（软）')

@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-"""
 import sys
 from pathlib import Path
 
@@ -110,6 +109,7 @@ class test_debugger_flow_verify(TestCase):
         await self._df_phase_stack(main_thread, websocket)
         await self._df_phase_eval(main_thread, websocket)
         await self._df_phase_done(main_thread, websocket)
+
     async def _df_phase_bp(self, main_thread, websocket):
         bp_params = debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
@@ -122,6 +122,27 @@ class test_debugger_flow_verify(TestCase):
  #######################################################################
         Step('')
         await self.debugger_impl.send("Debugger.resume", main_thread)
+
+    async def _df_phase_done(self, main_thread, websocket):
+        await self.debugger_impl.send("Debugger.removeBreakpointsByUrl", main_thread, rm_bp_params)
+        await self.debugger_impl.send("Debugger.disable", main_thread)
+        await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
+        await websocket.send_msg_to_connect_server('close')
+
+    async def _df_phase_eval(self, main_thread, websocket):
+        eval_params = debugger.EvaluateOnCallFrameParams(
+            expression='1 + 2',
+            call_frame_id=0
+        )
+        eval_response = await self.debugger_impl.send(
+            "Debugger.evaluateOnCallFrame", main_thread, eval_params)
+        self.common_utils.assert_equal(eval_response['id'] > 0, True)
+ #######################################################################
+ #
+ #######################################################################
+        Step('')
+        await self.debugger_impl.send("Debugger.resume", main_thread)
+        rm_bp_params = debugger.RemoveBreakpointsUrl(url=self.config['file_path']['debug_scenarios'])
 
     async def _df_phase_hit(self, main_thread, websocket):
         self.ui_utils.click_button_by_text('断点测试')
@@ -150,25 +171,4 @@ class test_debugger_flow_verify(TestCase):
  #
  #######################################################################
         Step('')
-
-    async def _df_phase_eval(self, main_thread, websocket):
-        eval_params = debugger.EvaluateOnCallFrameParams(
-            expression='1 + 2',
-            call_frame_id=0
-        )
-        eval_response = await self.debugger_impl.send(
-            "Debugger.evaluateOnCallFrame", main_thread, eval_params)
-        self.common_utils.assert_equal(eval_response['id'] > 0, True)
- #######################################################################
- #
- #######################################################################
-        Step('')
-        await self.debugger_impl.send("Debugger.resume", main_thread)
-        rm_bp_params = debugger.RemoveBreakpointsUrl(url=self.config['file_path']['debug_scenarios'])
-
-    async def _df_phase_done(self, main_thread, websocket):
-        await self.debugger_impl.send("Debugger.removeBreakpointsByUrl", main_thread, rm_bp_params)
-        await self.debugger_impl.send("Debugger.disable", main_thread)
-        await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
-        await websocket.send_msg_to_connect_server('close')
 
