@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-测试点：N06 新增局部类型
+"""测试点：N06 新增局部类型
 修改内容：函数内新增局部 class Point
 语义断言：补丁前界面显示「N06: 局部类型: 未定义」；热重载后应显示「N06: 局部类型 Point 可创建（有限支持）」
 
@@ -21,6 +22,7 @@ limitations under the License.
     2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
        在 DevEco Studio 触发一次 Hot Reload 生成）；
     3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。"""
+
 import sys
 import time
 from pathlib import Path
