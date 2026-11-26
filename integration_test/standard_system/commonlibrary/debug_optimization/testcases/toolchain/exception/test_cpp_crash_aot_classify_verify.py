@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -33,7 +33,6 @@ from aot_pipeline import AotPipelineHelper
 class test_cpp_crash_aot_classify_verify(TestCase):
     """TC-CP-07: AOT 路径 native crash → cppcrash 分类 AOT_CRASH"""
 
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -49,6 +48,7 @@ class test_cpp_crash_aot_classify_verify(TestCase):
             'warmup_button': 'AOT预热',
             'crash_button': 'AOT路径SIGSEGV',
         }
+
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(
@@ -59,6 +59,7 @@ class test_cpp_crash_aot_classify_verify(TestCase):
         Step('AOT 设备侧 profile + bm compile')
         self.aot.prepare_device_aot(self.ui_utils, warmup_clicks=6)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -69,6 +70,7 @@ class test_cpp_crash_aot_classify_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('触发 AOT 热点路径 SIGSEGV')
         self.ui_utils.open_cppcrash_panel()

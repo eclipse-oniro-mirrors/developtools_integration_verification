@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -30,6 +30,7 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class test_js_crash_chain_stack_verify(TestCase):
     """TC-JS-06: 多层调用链 jscrash 栈帧完整性"""
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -43,6 +44,7 @@ class test_js_crash_chain_stack_verify(TestCase):
             'expected_msg': 'crash chain deep',
             'chain_order': ['chainLevelC', 'chainLevelB', 'chainLevelA'],
         }
+
     def setup(self):
         Step('1.安装并启动')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -53,12 +55,14 @@ class test_js_crash_chain_stack_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.stop_app(self.config['bundle_name'])
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('2.进入 JSCrash 专项页并触发调用链异常')
         self.ui_utils.open_jscrash_panel()

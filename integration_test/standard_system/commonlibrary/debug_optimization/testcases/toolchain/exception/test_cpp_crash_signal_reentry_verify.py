@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -32,7 +32,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 class test_cpp_crash_signal_reentry_verify(TestCase):
     """TC-CP-13: SIGSEGV handler 重入保护"""
 
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -44,6 +43,7 @@ class test_cpp_crash_signal_reentry_verify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'button_text': '信号重入SIGSEGV',
         }
+
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(
@@ -52,6 +52,7 @@ class test_cpp_crash_signal_reentry_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -62,6 +63,7 @@ class test_cpp_crash_signal_reentry_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('触发 handler 内重入 SIGSEGV')
         self.ui_utils.open_cppcrash_panel()

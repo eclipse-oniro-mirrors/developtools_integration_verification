@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -33,6 +33,7 @@ class test_js_crash_type_error_verify(TestCase):
     TC-JS-02: 未捕获 TypeError → jscrash 回栈
     「TypeError异常」→ scenarioUncaughtTypeError() → 进程退出 → jscrash faultlog
     """
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -46,6 +47,7 @@ class test_js_crash_type_error_verify(TestCase):
             'expected_error_msg': 'uncaught type error',
             'expected_function': 'scenarioUncaughtTypeError',
         }
+
     def setup(self):
         Step('1.安装应用')
         self.common_utils.install_hap(self.config['hap_path'])
@@ -61,6 +63,7 @@ class test_js_crash_type_error_verify(TestCase):
         time.sleep(3)
         Step('5.清除历史faultlog')
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         Step('16.关闭应用(进程可能已crash)')
         try:
@@ -69,6 +72,7 @@ class test_js_crash_type_error_verify(TestCase):
             self.driver.log_info('App process already terminated by crash')
         Step('17.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('6.点击"TypeError异常"按钮触发crash')
         self.ui_utils.click_button_by_text(self.config['button_text'])

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -13,10 +12,7 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
-TC-AF-03: onBackground 阻塞 → LIFECYCLE_TIMEOUT appfreeze
-"""
-
+TC-AF-03: onBackground 阻塞 → LIFECYCLE_TIMEOUT appfreeze"""
 from pathlib import Path
 import sys
 import time
@@ -43,6 +39,7 @@ class test_app_freeze_lifecycle_timeout_verify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'button_text': '生命周期阻塞',
         }
+
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -50,6 +47,7 @@ class test_app_freeze_lifecycle_timeout_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -60,6 +58,7 @@ class test_app_freeze_lifecycle_timeout_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('退后台并标记 onForeground 阻塞，再拉起触发 LIFECYCLE_TIMEOUT')
         self.ui_utils.open_appfreeze_panel()

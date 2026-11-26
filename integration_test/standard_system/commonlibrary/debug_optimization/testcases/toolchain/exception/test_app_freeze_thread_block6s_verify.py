@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -31,6 +31,7 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 class test_app_freeze_thread_block6s_verify(TestCase):
     """TC-AF-02: 主线程长时间阻塞 → THREAD_BLOCK_6S"""
+
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -42,6 +43,7 @@ class test_app_freeze_thread_block6s_verify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'button_text': '阻塞6s',
         }
+
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -49,6 +51,7 @@ class test_app_freeze_thread_block6s_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -59,6 +62,7 @@ class test_app_freeze_thread_block6s_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         self.ui_utils.open_appfreeze_and_trigger(
             self.config['button_text'], self.common_utils)

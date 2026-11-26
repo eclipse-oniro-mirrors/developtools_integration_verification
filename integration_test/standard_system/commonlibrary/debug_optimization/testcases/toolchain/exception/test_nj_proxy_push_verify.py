@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -13,10 +12,7 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-
-TC-NJ-01: Proxy push TypeError → jscrash
-"""
-
+TC-NJ-01: Proxy push TypeError → jscrash"""
 from pathlib import Path
 import sys
 import time
@@ -45,6 +41,7 @@ class test_nj_proxy_push_verify(TestCase):
             'expected_function': 'scenarioNjProxyPushTypeError',
             'reason_tokens': ['TypeError', 'proxy reject'],
         }
+
     def setup(self):
         self.common_utils.install_hap(self.config['hap_path'])
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
@@ -52,6 +49,7 @@ class test_nj_proxy_push_verify(TestCase):
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
         self.common_utils.clear_fault_log()
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -62,6 +60,7 @@ class test_nj_proxy_push_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         self.ui_utils.open_nj_panel()
         self.ui_utils.click_button_by_text(self.config['button_text'])

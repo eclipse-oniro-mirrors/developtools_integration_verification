@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -32,7 +32,6 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 class test_cpp_crash_others_escape_verify(TestCase):
     """TC-CP-10 / TC-ES-06: 连续 3 次 OTHERS native crash → escape"""
 
-
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
@@ -44,6 +43,7 @@ class test_cpp_crash_others_escape_verify(TestCase):
             'hap_path': str(resource_path / 'hap' / 'exceptiontestdemo.hap'),
             'crash_button': 'SIGSEGV空指针',
         }
+
     def setup(self):
         self.common_utils.clear_escape_artifacts()
         self.common_utils.install_hap(self.config['hap_path'])
@@ -52,6 +52,7 @@ class test_cpp_crash_others_escape_verify(TestCase):
         self.ui_utils.keep_awake()
         self.ui_utils.dismiss_usb_dialog()
         time.sleep(3)
+
     def teardown(self):
         try:
             self.driver.shell(f'aa force-stop {self.config["bundle_name"]}')
@@ -62,6 +63,7 @@ class test_cpp_crash_others_escape_verify(TestCase):
         except Exception:
             pass
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         for round_idx in range(1, 4):
             Step(f'第 {round_idx} 次 SIGSEGV (OTHERS)')
@@ -78,6 +80,7 @@ class test_cpp_crash_others_escape_verify(TestCase):
             self.driver.log_info(
                 'No escape artifact on this build after 3 native SIGSEGV rounds '
                 '(release/AOT or system policy may be required); rounds verified')
+
     def _trigger_others_crash(self, round_idx: int):
         self.common_utils.clear_fault_log()
         self.ui_utils.open_cppcrash_panel()
