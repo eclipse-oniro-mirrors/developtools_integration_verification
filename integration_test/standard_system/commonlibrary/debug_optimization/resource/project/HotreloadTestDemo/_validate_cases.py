@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""用例静态校验：语法、json 结构、类名/文件路径、与 patch_table 的语义一致性。"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""用例静态校验：语法、json 结构、类名/文件路径、与 patch_table 的语义一致性。"""
 
 import ast
 import json

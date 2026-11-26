@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
+
+数据源：同目录 patch_src/patch_table.py
+    每个测试点 = 文档里的「测试点」+「修改内容」，并给出补丁前后的“语义值”，
+    例如 A02 函数逻辑修改：return x → return x * 2，补丁前 f02(3)=3，补丁后 f02(3)=6。
+    用例断言的就是这两段语义文本，不是裸编号。
+
+用法（在仓库根 debug_optimization 执行）：
+    python resource/project/HotreloadTestDemo/_gen_hotreload_cases.py"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,15 +23,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
-
-数据源：同目录 patch_src/patch_table.py
-    每个测试点 = 文档里的「测试点」+「修改内容」，并给出补丁前后的“语义值”，
-    例如 A02 函数逻辑修改：return x → return x * 2，补丁前 f02(3)=3，补丁后 f02(3)=6。
-    用例断言的就是这两段语义文本，不是裸编号。
-
-用法（在仓库根 debug_optimization 执行）：
-    python resource/project/HotreloadTestDemo/_gen_hotreload_cases.py"""
 
 import json
 import sys
