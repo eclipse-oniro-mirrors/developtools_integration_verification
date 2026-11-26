@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestJsCrashAsyncAwaitVerify(TestCase):
+class test_js_crash_async_await_verify(TestCase):
     """TC-JS-20: async 未捕获 → jscrash（Stacktrace + 可选 AsyncStack）"""
 
     def __init__(self, controllers):

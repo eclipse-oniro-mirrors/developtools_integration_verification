@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestJsCrashChainStackVerify(TestCase):
+class test_js_crash_chain_stack_verify(TestCase):
     """TC-JS-06: 多层调用链 jscrash 栈帧完整性"""
 
     def __init__(self, controllers):

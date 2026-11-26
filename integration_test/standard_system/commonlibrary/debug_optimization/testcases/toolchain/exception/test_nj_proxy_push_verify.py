@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""TC-NJ-01: Proxy push TypeError → jscrash"""
+
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -13,7 +15,6 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""TC-NJ-01: Proxy push TypeError → jscrash"""
 
 from pathlib import Path
 import sys
@@ -28,7 +29,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestNjProxyPushVerify(TestCase):
+class test_nj_proxy_push_verify(TestCase):
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__

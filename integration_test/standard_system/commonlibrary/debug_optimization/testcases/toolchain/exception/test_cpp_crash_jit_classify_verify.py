@@ -27,7 +27,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestCppCrashJitClassifyVerify(TestCase):
+class test_cpp_crash_jit_classify_verify(TestCase):
     """TC-CP-08: debug JIT 路径 native crash 分类 / jitCode dump"""
 
     def __init__(self, controllers):

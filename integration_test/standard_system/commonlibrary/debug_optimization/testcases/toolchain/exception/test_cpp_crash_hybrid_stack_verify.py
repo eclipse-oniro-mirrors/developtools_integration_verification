@@ -27,7 +27,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestCppCrashHybridStackVerify(TestCase):
+class test_cpp_crash_hybrid_stack_verify(TestCase):
     """TC-CP-06: JS→NAPI→C++ 混合栈 cppcrash"""
 
     def __init__(self, controllers):

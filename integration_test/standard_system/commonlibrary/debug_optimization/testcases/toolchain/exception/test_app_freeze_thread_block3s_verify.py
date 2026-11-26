@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestAppFreezeThreadBlock3sVerify(TestCase):
+class test_app_freeze_thread_block3s_verify(TestCase):
     """TC-AF-01: 主线程阻塞 → THREAD_BLOCK_3S appfreeze"""
 
     def __init__(self, controllers):

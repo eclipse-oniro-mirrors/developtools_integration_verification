@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestJsCrashTypeErrorVerify(TestCase):
+class test_js_crash_type_error_verify(TestCase):
     """
     TC-JS-02: 未捕获 TypeError → jscrash 回栈
     「TypeError异常」→ scenarioUncaughtTypeError() → 进程退出 → jscrash faultlog

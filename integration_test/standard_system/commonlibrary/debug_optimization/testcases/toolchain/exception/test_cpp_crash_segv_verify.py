@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestCppCrashSegvVerify(TestCase):
+class test_cpp_crash_segv_verify(TestCase):
     """TC-CP-01: SIGSEGV 空指针 → cppcrash"""
 
     def __init__(self, controllers):

@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class TestAppFreezeDumpContentVerify(TestCase):
+class test_app_freeze_dump_content_verify(TestCase):
     """TC-AF-07: appfreeze MsgContent 各 dump 段存在"""
 
     def __init__(self, controllers):
