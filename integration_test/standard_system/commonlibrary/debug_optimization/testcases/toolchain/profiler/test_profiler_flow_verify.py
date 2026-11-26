@@ -28,7 +28,7 @@ from cdp import profiler, heap_profiler
 from implement_api import debugger_api, runtime_api, profiler_api, heap_profiler_api
 
 
-class test_profiler_flow_verify(TestCase):
+class TestProfilerFlowVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
