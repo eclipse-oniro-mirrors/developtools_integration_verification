@@ -19,4 +19,4 @@ OpenHarmony **G.NAM.01** 要求 Python 模块文件名为 **snake_case**。
 
 **CodeCheck 整改范围**：仅修改 `debug_optimization/testcases/` 与 `debug_optimization/resource/` 下的文件（**不含** `resource/md/`、`resource/hap/`，见仓库根 `SUBMIT_SCOPE.md`）；**不改** `aw/`、`docs/`、`skills/`、`scripts/` 等。WordsTool / G.CLS.06 / OAT.4 等脚本默认只扫可提交范围（`codecheck_wordtool_md.py` 已跳过 `resource/md/`）。
 
-**integration 仓同步**：`skills/integration-verify-sync/integration_verify_sync.py` 镜像 `testcases/` + `resource/` 到 `developtools_integration_verification/.../debug_optimization/`；`resource/md/`、`resource/hap/` 同样不提交。
+**integration 仓同步**：`skills/integration-verify-sync/integration_verify_sync.py` 镜像 `testcases/` + `resource/` 到 `developtools_integration_verification/.../debug_optimization/`；`resource/md/`、`resource/hap/` 同样不提交。**push 后**执行 `integration_verify_sync.py gate --mr 1169`（`check dco` + `start build`）。
