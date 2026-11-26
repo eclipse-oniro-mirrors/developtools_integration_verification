@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module A: 会话管理 enable/disable + WebSocket（A01–A18）
-"""
+docs/11 module A: 会话管理 enable/disable + WebSocket（A01–A18）"""
 import asyncio
 import json
 import re
@@ -65,6 +63,7 @@ class test_session_enable_disable(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -81,11 +80,13 @@ class test_session_enable_disable(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -95,6 +96,7 @@ class test_session_enable_disable(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         Step('A11: WebSocket 连接建立')
@@ -140,6 +142,7 @@ class test_session_enable_disable(TestCase):
         await self._a_phase_session_reconnect(main_thread)
         _ = self._a_bp_id
         await self._cleanup(websocket, main_thread)
+
     async def _a_phase_enable_bps(self, main_thread):
         Step('A01: enable 进入 ENABLED — 设断点并命中')
         response = await self._set_and_hit(main_thread, self._a_bp_state, '状态机测试')
@@ -323,12 +326,14 @@ class test_session_enable_disable(TestCase):
             raise AssertionError(f'Unexpected debugger message while expecting silence: {msg}')
         except asyncio.TimeoutError:
             return
+
     def _bp(self, line):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=line,
             condition=None
         )
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -346,6 +351,7 @@ class test_session_enable_disable(TestCase):
             pass
         await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _client_disconnect_safe(self, main_thread, timeout=5.0):
         try:
             await asyncio.wait_for(
@@ -353,6 +359,7 @@ class test_session_enable_disable(TestCase):
                 timeout=timeout)
         except Exception as e:
             self.driver.log_info(f'clientDisconnect (soft/no-ack): {e!r}')
+
     async def _drain_startup(self, main_thread, n=7):
         first_script = None
         for i in range(n):
@@ -362,9 +369,11 @@ class test_session_enable_disable(TestCase):
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
         return first_script
+
     async def _enable_resilient(self, main_thread):
         return await dbg_st.send_cdp_retry(
             self.debugger_impl, "Debugger.enable", main_thread, retries=4)
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         for _ in range(rounds):
             try:
@@ -378,6 +387,7 @@ class test_session_enable_disable(TestCase):
                     pass
             except Exception:
                 break
+
     async def _hit_or_reset(self, main_thread, bp_params, button_text):
         """Prefer pending restore; if no paused, re-set BP and retry."""
         try:
@@ -395,14 +405,17 @@ class test_session_enable_disable(TestCase):
         self.ui_utils.click_scenario_button(button_text)
         return await dbg_st.recv_paused_after_ui(
             self.debugger_impl, self.config['websocket'], main_thread, timeout=30.0)
+
     def _resolve_lines(self):
         self._lines = dbg_st.resolve_scenario_lines(resource_path)
         self.driver.log_info(f'Session lines: {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _set_and_hit(self, main_thread, bp_params, button_text):
         scenarios_url = self.config['file_path']['debug_scenarios']
         response = await dbg_st.set_and_hit_ui(
@@ -415,6 +428,7 @@ class test_session_enable_disable(TestCase):
         else:
             self.common_utils.assert_equal(len(hits) > 0, True)
         return response
+
     async def _set_breakpoint(self, main_thread, bp_params):
         r = await self.debugger_impl.send(
             "Debugger.setBreakpointByUrl", main_thread, bp_params)

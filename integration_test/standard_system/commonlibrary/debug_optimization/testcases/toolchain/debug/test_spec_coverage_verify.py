@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module O: ArkTS Spec 规范覆盖（O01–O40）
-"""
+docs/11 module O: ArkTS Spec 规范覆盖（O01–O40）"""
 import asyncio
 import re
 import sys
@@ -59,6 +57,7 @@ class test_spec_coverage_verify(TestCase):
             }
         }
         self._lines: dict[str, int] = {}
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -75,11 +74,13 @@ class test_spec_coverage_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -89,6 +90,7 @@ class test_spec_coverage_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         url = self.config['file_path']['debug_scenarios']
@@ -213,12 +215,14 @@ class test_spec_coverage_verify(TestCase):
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=url))
         await self._cleanup(websocket, main_thread)
+
     def _bp(self, line: int):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=line,
             condition=None,
         )
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -234,6 +238,7 @@ class test_spec_coverage_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, main_thread):
         url = self.config['file_path']['debug_scenarios']
         try:
@@ -242,6 +247,7 @@ class test_spec_coverage_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=url))
         except Exception:
             pass
+
     def _compiled_scenarios_ts(self) -> str:
         p = (
             resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
@@ -255,11 +261,13 @@ class test_spec_coverage_verify(TestCase):
                 / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
             )
         return p.read_text(encoding='utf-8', errors='replace')
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     async def _drain_stray_paused(self, main_thread, rounds=6):
         for _ in range(rounds):
             try:
@@ -268,6 +276,7 @@ class test_spec_coverage_verify(TestCase):
                 await self._safe_resume(main_thread)
             except asyncio.TimeoutError:
                 break
+
     async def _eval(self, main_thread, paused, expr: str) -> str | None:
         cid = paused['params']['callFrames'][0].get('callFrameId', '0')
         r = await self.debugger_impl.send(
@@ -275,11 +284,13 @@ class test_spec_coverage_verify(TestCase):
             debugger.EvaluateOnCallFrameParams(expression=expr, call_frame_id=cid))
         val = r.get('result', {}).get('result', {}).get('value')
         return val
+
     def _find_line(self, text: str, pattern: str) -> int | None:
         for i, line in enumerate(text.splitlines()):
             if re.search(pattern, line):
                 return i
         return None
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -297,6 +308,7 @@ class test_spec_coverage_verify(TestCase):
                     pass
             except Exception:
                 break
+
     async def _hit(self, main_thread, line: int, button: str):
         await self._clear_bps(main_thread)
         await self._drain_stray_paused(main_thread)
@@ -306,6 +318,7 @@ class test_spec_coverage_verify(TestCase):
         resp = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
         return resp
+
     def _resolve_lines(self):
         scenarios = self._compiled_scenarios_ts()
         self._lines = {
@@ -321,11 +334,13 @@ class test_spec_coverage_verify(TestCase):
             'g08': self._find_line(scenarios, r'G08') or 130,
         }
         self.driver.log_info(f'Spec lines (compiled ts): {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _soft(self, step_id: str, msg: str):
         Step(step_id)
         self.driver.log_info(msg)

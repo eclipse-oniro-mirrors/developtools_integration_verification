@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module K: 源码与脚本管理（K01–K10）
-"""
+docs/11 module K: 源码与脚本管理（K01–K10）"""
 import asyncio
 import json
 import re
@@ -61,6 +59,7 @@ class test_script_source_verify(TestCase):
         }
         self._lines: dict[str, int] = {}
         self._script_by_url: dict[str, str] = {}
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -77,11 +76,13 @@ class test_script_source_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -91,6 +92,7 @@ class test_script_source_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
@@ -234,6 +236,7 @@ class test_script_source_verify(TestCase):
         await self._safe_resume(main_thread)
 
         await self._cleanup(websocket, main_thread)
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -249,6 +252,7 @@ class test_script_source_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, main_thread, url_key: str = 'debug_scenarios'):
         try:
             await self.debugger_impl.send(
@@ -256,6 +260,7 @@ class test_script_source_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
         except Exception:
             pass
+
     def _compiled_ts(self, *parts: str) -> Path:
         base = (
             resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
@@ -267,6 +272,7 @@ class test_script_source_verify(TestCase):
             return p
         ets = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets'
         return ets.joinpath(*[x.replace('.ts', '.ets') for x in parts])
+
     async def _drain_startup(self, main_thread, n=6) -> list[dict]:
         parsed_list: list[dict] = []
         for i in range(n):
@@ -279,11 +285,13 @@ class test_script_source_verify(TestCase):
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
         return parsed_list
+
     def _find_line(self, text: str, pattern: str) -> int | None:
         for i, line in enumerate(text.splitlines()):
             if re.search(pattern, line):
                 return i
         return None
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         """Consume late break-on-start (e.g. Index.ts) before CDP request/response pairs."""
         await self._safe_resume(main_thread)
@@ -300,6 +308,7 @@ class test_script_source_verify(TestCase):
                 await self._safe_resume(main_thread)
             except Exception:
                 break
+
     async def _hit_k07(self, main_thread):
         await dbg_st.ensure_running(
             self.debugger_impl, self.config['websocket'], main_thread, seconds=0.4)
@@ -315,6 +324,7 @@ class test_script_source_verify(TestCase):
         return await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, bp, '脚本源码目标', scenarios_url)
+
     def _resolve_lines(self):
         sc = dbg_st.resolve_scenario_lines(resource_path)
         wk = dbg_st.resolve_worker_lines(resource_path)
@@ -323,11 +333,13 @@ class test_script_source_verify(TestCase):
             'worker_acc': wk['worker_acc'],
         }
         self.driver.log_info(f'ScriptSource lines: {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _try_recv_method(self, main_thread, method: str, timeout=3.0):
         end = time.time() + timeout
         while time.time() < end:

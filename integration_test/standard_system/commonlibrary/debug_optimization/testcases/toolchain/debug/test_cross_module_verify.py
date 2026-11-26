@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module J: 跨模块调试（J01–J16）
-"""
+docs/11 module J: 跨模块调试（J01–J16）"""
 import asyncio
 import re
 import sys
@@ -60,6 +58,7 @@ class test_cross_module_verify(TestCase):
             }
         }
         self._lines: dict[str, int] = {}
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -76,11 +75,13 @@ class test_cross_module_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -90,6 +91,7 @@ class test_cross_module_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
@@ -107,6 +109,7 @@ class test_cross_module_verify(TestCase):
         await self._j_phase_hsp_core(main_thread)
         await self._j_phase_hsp_tail(main_thread)
         await self._cleanup(websocket, main_thread)
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -122,9 +125,11 @@ class test_cross_module_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_all_bps(self, main_thread):
         for key in ('debug_scenarios', 'cross_module', 'hsp_sim'):
             await self._clear_bps(main_thread, key)
+
     async def _clear_bps(self, main_thread, url_key: str = 'debug_scenarios'):
         url = self.config['file_path'].get(url_key)
         if not url:
@@ -135,6 +140,7 @@ class test_cross_module_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=url))
         except Exception:
             pass
+
     def _compiled_debug_ts(self, name: str) -> Path:
         base = (
             resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
@@ -145,11 +151,13 @@ class test_cross_module_verify(TestCase):
         if p.is_file():
             return p
         return resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets' / 'debug' / name.replace('.ts', '.ets')
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     async def _drain_stray(self, main_thread, seconds=0.45):
         end = time.time() + seconds
         while time.time() < end:
@@ -159,19 +167,23 @@ class test_cross_module_verify(TestCase):
                 await self._safe_resume(main_thread)
             except Exception:
                 await asyncio.sleep(0.05)
+
     async def _drop(self, main_thread):
         return await self.debugger_impl.send(
             "Debugger.dropFrame", main_thread,
             debugger.DropFrameParams(dropped_depth=1))
+
     async def _eval(self, main_thread, expression: str, call_frame_id=0):
         return await self.debugger_impl.send(
             "Debugger.evaluateOnCallFrame", main_thread,
             debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
+
     def _find_line(self, text: str, pattern: str) -> int | None:
         for i, line in enumerate(text.splitlines()):
             if re.search(pattern, line):
                 return i
         return None
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -190,8 +202,10 @@ class test_cross_module_verify(TestCase):
             except Exception:
                 break
         await self._safe_resume(main_thread)
+
     def _frames(self, paused):
         return (paused or {}).get('params', {}).get('callFrames', []) or []
+
     def _has_cross_stack(self, paused) -> bool:
         blob = self._urls_joined(paused) + ' '.join(self._names(paused))
         return (
@@ -200,6 +214,7 @@ class test_cross_module_verify(TestCase):
             or 'DebugScenarios' in blob
             or 'scenarioCross' in blob
         )
+
     async def _hit(self, main_thread, url_key: str, line: int, button: str, timeout=12.0):
         await self._clear_all_bps(main_thread)
         await self._safe_resume(main_thread)
@@ -210,6 +225,7 @@ class test_cross_module_verify(TestCase):
         self.ui_utils.click_button_by_text(button)
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
+
     async def _j_phase_har(self, main_thread):
         Step('J01: HAR 跨模块断点（entry→Helper）')
         paused = await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具')
@@ -291,6 +307,7 @@ class test_cross_module_verify(TestCase):
         await self._clear_all_bps(main_thread)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
+
     async def _j_phase_hsp_core(self, main_thread):
         Step('J08: HAR 内 Worker（软：单 HAP 无 HAR Worker）')
         self.driver.log_info('J08 soft-skip: 需多模块工程；本 Demo 不测双 VM')
@@ -326,6 +343,7 @@ class test_cross_module_verify(TestCase):
         await self._clear_all_bps(main_thread)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.35)
+
     async def _j_phase_hsp_tail(self, main_thread):
         Step('J13: HSP 跨模块异步栈')
         try:
@@ -375,11 +393,14 @@ class test_cross_module_verify(TestCase):
             self.driver.log_info('J16 soft: post-chain BP still hits in single HAP (no unload)')
         except Exception as e:
             self.driver.log_info(f'J16 soft: {e}')
+
     def _names(self, paused) -> list[str]:
         return [str(f.get('functionName') or '') for f in self._frames(paused)]
+
     def _read_src(self, compiled_name: str) -> str:
         path = self._compiled_debug_ts(compiled_name)
         return path.read_text(encoding='utf-8', errors='replace')
+
     def _resolve_lines(self):
         cross = self._read_src('CrossModuleHelper.ts')
         hsp = self._read_src('HspSimHelper.ts')
@@ -396,11 +417,13 @@ class test_cross_module_verify(TestCase):
             'hsp_ctor': self._find_line(hsp, r'this\.id = seed \+ 1000') or 13,
         }
         self.driver.log_info(f'CrossModule lines (compiled ts): {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _set_bp(self, main_thread, url_key: str, line: int):
         params = debugger.SetBreakpointByUrlParams(
             url=self.config['file_path'][url_key],
@@ -408,5 +431,6 @@ class test_cross_module_verify(TestCase):
             condition=None,
         )
         return await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, params)
+
     def _urls_joined(self, paused) -> str:
         return ' '.join(str(f.get('url') or '') for f in self._frames(paused))

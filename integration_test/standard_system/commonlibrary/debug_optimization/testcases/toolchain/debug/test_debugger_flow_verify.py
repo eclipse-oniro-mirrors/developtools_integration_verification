@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -49,6 +49,7 @@ class test_debugger_flow_verify(TestCase):
                 'debug_scenarios': 'entry|entry|1.0.0|src/main/ets/debug/DebugScenarios.ts',
             }
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -64,11 +65,13 @@ class test_debugger_flow_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -78,6 +81,7 @@ class test_debugger_flow_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
  #
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)

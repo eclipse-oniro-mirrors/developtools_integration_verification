@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module C: 单步执行（C01–C20）
-"""
+docs/11 module C: 单步执行（C01–C20）"""
 import asyncio
 import sys
 import time
@@ -57,6 +55,7 @@ class test_step_into_verify(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -73,11 +72,13 @@ class test_step_into_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -87,6 +88,7 @@ class test_step_into_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -129,12 +131,14 @@ class test_step_into_verify(TestCase):
         _ = self._c_line_funcb
         _ = self._c_depths
         await self._cleanup(websocket, main_thread)
+
     def _bp(self, line):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=line,
             condition=None
         )
+
     async def _c_phase_bp_mixed(self, main_thread):
         Step('C12: 单步后断点命中（断点优先于单步）')
         await self._safe_resume(main_thread)
@@ -204,6 +208,7 @@ class test_step_into_verify(TestCase):
                 debugger.SetMixedDebugEnabledParams(enabled=False, mixed_stack_enabled=False))
         except Exception:
             pass
+
     async def _c_phase_core(self, main_thread):
         Step('C01: stepInto 进入子函数')
         response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
@@ -305,6 +310,7 @@ class test_step_into_verify(TestCase):
         self.common_utils.assert_equal(isinstance(loc_line, int), True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
+
     async def _c_phase_loop_smart(self, main_thread):
         Step('C07: stepOver 在循环中')
         response = await self._hit(main_thread, self._c_line_loop, '状态机测试')
@@ -367,6 +373,7 @@ class test_step_into_verify(TestCase):
         await self._clear_bps(main_thread)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -384,6 +391,7 @@ class test_step_into_verify(TestCase):
             pass
         await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, main_thread):
         try:
             await self.debugger_impl.send(
@@ -391,11 +399,13 @@ class test_step_into_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path']['debug_scenarios']))
         except Exception:
             pass
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     async def _drain_stray(self, main_thread, timeout=0.5):
         try:
             await self.config['websocket'].recv_msg_of_debugger_server(
@@ -403,6 +413,7 @@ class test_step_into_verify(TestCase):
             await self._safe_resume(main_thread)
         except asyncio.TimeoutError:
             pass
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -421,6 +432,7 @@ class test_step_into_verify(TestCase):
             except Exception:
                 break
         await self._safe_resume(main_thread)
+
     async def _hit(self, main_thread, line, button):
         # 先清旧断点再 resume，避免循环断点在 resume 时再次 paused 打乱消息序
         await self._clear_bps(main_thread)
@@ -430,6 +442,7 @@ class test_step_into_verify(TestCase):
         time.sleep(0.3)
         self.ui_utils.click_scenario_button(button)
         return await self.debugger_impl.recv("Debugger.paused", main_thread)
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)

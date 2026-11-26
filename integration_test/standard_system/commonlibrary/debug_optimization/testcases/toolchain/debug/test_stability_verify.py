@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module N: 稳定性（N01–N16）
-"""
+docs/11 module N: 稳定性（N01–N16）"""
 import asyncio
 import re
 import sys
@@ -59,6 +57,7 @@ class test_stability_verify(TestCase):
             }
         }
         self._lines: dict[str, int] = {}
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -77,11 +76,13 @@ class test_stability_verify(TestCase):
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
         self.profiler_impl = profiler_api.ProfilerImpl(self.id_generator, self.config['websocket'])
         self.heap_profiler_impl = heap_profiler_api.HeapProfilerImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -91,6 +92,7 @@ class test_stability_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         scenarios_url = self.config['file_path']['debug_scenarios']
@@ -113,12 +115,14 @@ class test_stability_verify(TestCase):
         await self._n_phase_bps_storm(main_thread)
         await self._n_phase_soft_gc(main_thread)
         await self._cleanup(websocket, main_thread)
+
     def _bp(self, line: int, condition: str | None = None):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=line,
             condition=condition,
         )
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.profiler_impl.send("Profiler.disable", main_thread)
@@ -142,6 +146,7 @@ class test_stability_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _client_disconnect_safe(self, main_thread, timeout=5.0):
         try:
             await asyncio.wait_for(
@@ -149,6 +154,7 @@ class test_stability_verify(TestCase):
                 timeout=timeout)
         except Exception as e:
             self.driver.log_info(f'clientDisconnect soft: {e}')
+
     def _compiled_scenarios_ts(self) -> str:
         p = (
             resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'build'
@@ -162,16 +168,19 @@ class test_stability_verify(TestCase):
                 / 'main' / 'ets' / 'debug' / 'DebugScenarios.ets'
             )
         return p.read_text(encoding='utf-8', errors='replace')
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     def _find_line(self, text: str, pattern: str) -> int | None:
         for i, line in enumerate(text.splitlines()):
             if re.search(pattern, line):
                 return i
         return None
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -189,6 +198,7 @@ class test_stability_verify(TestCase):
                     pass
             except Exception:
                 break
+
     async def _hit_stability(self, main_thread):
         bp = self._bp(self._lines['n09'])
         await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp)
@@ -197,6 +207,7 @@ class test_stability_verify(TestCase):
         resp = await self.debugger_impl.recv("Debugger.paused", main_thread)
         self.common_utils.assert_equal(len(resp['params'].get('hitBreakpoints', [])) > 0, True)
         return resp
+
     async def _n_phase_bps_storm(self, main_thread):
         Step('N09: 多 URL 断点（35 个）后命中')
         for ln in self._lines['line_span']:
@@ -229,6 +240,7 @@ class test_stability_verify(TestCase):
             self.common_utils.assert_equal(delta < 0.5, True)
         else:
             self.driver.log_info('N11 soft: VmRSS 不可用')
+
     async def _n_phase_churn_steps(self, main_thread):
         Step('N01: 调试会话子集（软：设计 2h）')
         t0 = time.time()
@@ -335,6 +347,7 @@ class test_stability_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.removeBreakpointsByUrl", main_thread,
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
+
     async def _n_phase_soft_gc(self, main_thread):
         Step('N12: ASan（软）')
         self.driver.log_info('N12 soft: 未在 hypium 包 ASan 构建')
@@ -353,6 +366,7 @@ class test_stability_verify(TestCase):
             self.driver.log_info('N16: collectGarbage OK')
         except Exception as e:
             self.driver.log_info(f'N16 soft: {e}')
+
     def _read_vmrss_kb(self) -> int | None:
         pid = self.config.get('pid') or 0
         if pid <= 0:
@@ -365,6 +379,7 @@ class test_stability_verify(TestCase):
         except Exception as e:
             self.driver.log_info(f'VmRSS read soft: {e}')
         return None
+
     def _resolve_lines(self):
         scenarios = self._compiled_scenarios_ts()
         bp_line = self._find_line(scenarios, r'// @breakpoint B01') or 26
@@ -375,6 +390,7 @@ class test_stability_verify(TestCase):
             'line_span': list(range(bp_line, min(bp_line + 35, bp_line + 80))),
         }
         self.driver.log_info(f'Stability lines (compiled ts): {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)

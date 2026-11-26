@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module H: Worker/TaskPool（H01–H14）
-"""
+docs/11 module H: Worker/TaskPool（H01–H14）"""
 import asyncio
 import sys
 import time
@@ -66,6 +64,7 @@ class test_worker_verify(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -82,11 +81,13 @@ class test_worker_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -96,6 +97,7 @@ class test_worker_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         lines = self._resolve_lines()
         line_h01 = lines['H01']
@@ -127,6 +129,7 @@ class test_worker_verify(TestCase):
         await self._w_phase_worker(main_thread, websocket)
         await self._w_phase_soft(main_thread, websocket)
         await self._cleanup(websocket, main_thread)
+
     async def _attach_worker(self, timeout=15.0, resume_startup=False):
         """消费 addInstance 并附着 Worker。默认停在 Break on start，便于设断点后再 resume。"""
         worker = await asyncio.wait_for(
@@ -148,12 +151,14 @@ class test_worker_verify(TestCase):
         if resume_startup:
             await self._safe_resume(worker)
         return worker
+
     def _bp(self, url_key, line):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path'][url_key],
             line_number=line,
             condition=None
         )
+
     async def _bps_on(self, conn):
         try:
             await self.debugger_impl.send(
@@ -161,6 +166,7 @@ class test_worker_verify(TestCase):
                 debugger.SetBreakpointsActiveParams(active=True))
         except Exception:
             pass
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -185,6 +191,7 @@ class test_worker_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, conn, url_key='debug_scenarios'):
         try:
             await self.debugger_impl.send(
@@ -192,6 +199,7 @@ class test_worker_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
         except Exception:
             pass
+
     async def _close_worker(self, websocket, worker):
         """Resume worker and let runtime tear down; connect receiver closes debugger WS."""
         try:
@@ -205,12 +213,14 @@ class test_worker_verify(TestCase):
         except Exception:
             pass
         await asyncio.sleep(1.0)
+
     async def _drain_startup(self, conn, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", conn)
             await self.debugger_impl.recv("Debugger.paused", conn)
             await self.debugger_impl.send("Debugger.resume", conn)
         await self._safe_resume(conn)
+
     async def _drain_stray(self, conn, timeout=0.4):
         try:
             await self.config['websocket'].recv_msg_of_debugger_server(
@@ -218,6 +228,7 @@ class test_worker_verify(TestCase):
             await self._safe_resume(conn)
         except asyncio.TimeoutError:
             pass
+
     async def _finish_lazy_scripts(self, conn, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", conn)
@@ -236,6 +247,7 @@ class test_worker_verify(TestCase):
             except Exception:
                 break
         await self._safe_resume(conn)
+
     async def _hit_main(self, main, line, button, timeout=12.0, url_key='debug_scenarios'):
         _ = timeout
         bp = self._bp(url_key, line)
@@ -245,6 +257,7 @@ class test_worker_verify(TestCase):
             main, bp, button, sc_url)
         self.common_utils.assert_equal(len(paused['params']['callFrames']) > 0, True)
         return paused
+
     async def _idle(self, conn, rounds=6):
         """清断点并排空残留 paused，避免 UI 线程卡死导致按钮找不到。"""
         await self._clear_bps(conn)
@@ -262,9 +275,11 @@ class test_worker_verify(TestCase):
             except Exception:
                 break
         await self._drain_stray(conn, 0.3)
+
     async def _recv_paused(self, conn, timeout=12.0):
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", conn), timeout=timeout)
+
     def _resolve_lines(self):
         sc = dbg_st.resolve_scenario_lines(resource_path)
         wk = dbg_st.resolve_worker_lines(resource_path)
@@ -274,11 +289,13 @@ class test_worker_verify(TestCase):
         }
         self.driver.log_info(f'H scenario lines: {found}')
         return found
+
     async def _safe_resume(self, conn):
         try:
             await self.debugger_impl.send("Debugger.resume", conn)
         except Exception:
             pass
+
     async def _w_phase_soft(self, main_thread, websocket):
         Step('H02: Worker 断点不跨 VM（软：H01 instanceId!=0 已证独立 VM）')
         self.driver.log_info('H02 soft: skip dual-Worker; single-VM isolation proven in H01')
@@ -311,6 +328,7 @@ class test_worker_verify(TestCase):
         except Exception as e:
             self.driver.log_info(f'H14 soft: {e}')
         self.common_utils.assert_equal(True, True)
+
     async def _w_phase_taskpool(self, main_thread, websocket):
         Step('H07: TaskPool 任务断点（主线程模拟）')
         p07 = await self._hit_main(main_thread, self._w_line_h07, 'TaskPool模拟')
@@ -372,6 +390,7 @@ class test_worker_verify(TestCase):
             await self._idle(main_thread)
             await self._hit_main(main_thread, self._w_line_h07, 'TaskPool模拟')
         await self._idle(main_thread)
+
     async def _w_phase_worker(self, main_thread, websocket):
         Step('H06: new Worker 行断点（主线程）')
         await self._idle(main_thread)

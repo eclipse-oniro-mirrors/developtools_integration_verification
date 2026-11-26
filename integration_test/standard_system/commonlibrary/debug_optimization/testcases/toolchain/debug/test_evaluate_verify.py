@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -15,8 +14,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 docs/11 module E / 02-Evaluate：表达式求值（分批补齐，当前 ~79/202）
-（仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）
-"""
+（仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）"""
 import asyncio
 import sys
 import time
@@ -58,6 +56,7 @@ class test_evaluate_verify(TestCase):
                 'worker': 'entry|entry|1.0.0|src/main/ets/workers/DebugWorker.ts',
             }
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -74,11 +73,13 @@ class test_evaluate_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -88,6 +89,7 @@ class test_evaluate_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -126,9 +128,11 @@ class test_evaluate_verify(TestCase):
         await self._e_phase_sendable(main_thread)
 
         await self._cleanup(websocket, main_thread)
+
     def _bp(self, line, url_key='debug_scenarios'):
         return debugger.SetBreakpointByUrlParams(
             url=self.config['file_path'][url_key], line_number=line, condition=None)
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -147,6 +151,7 @@ class test_evaluate_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, main_thread, url_key='debug_scenarios'):
         try:
             await self.debugger_impl.send(
@@ -154,11 +159,13 @@ class test_evaluate_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=self.config['file_path'][url_key]))
         except Exception:
             pass
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     async def _drain_stray(self, main_thread, timeout=0.5):
         try:
             await self.config['websocket'].recv_msg_of_debugger_server(
@@ -166,6 +173,7 @@ class test_evaluate_verify(TestCase):
             await self._safe_resume(main_thread)
         except asyncio.TimeoutError:
             pass
+
     async def _e_phase_class_spec(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
@@ -216,6 +224,7 @@ class test_evaluate_verify(TestCase):
                 self._remote_object(await self._eval(main_thread, 'c')).get('type'), 'object')
         else:
             self.common_utils.assert_equal(tjc in ('object', 'function'), True)
+
     async def _e_phase_closure(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_closure, '表达式闭包')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
@@ -243,6 +252,7 @@ class test_evaluate_verify(TestCase):
             self.common_utils.assert_equal(self._value(outer_val, allow_undefined=True) in (100, None), True)
         else:
             self.driver.log_info('02-A13 soft: only one call frame')
+
     async def _e_phase_destruct(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
@@ -265,6 +275,7 @@ class test_evaluate_verify(TestCase):
                 self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'second')), 20)
         else:
             self.common_utils.assert_equal(merged_val, 33)
+
     async def _e_phase_local_basic(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_local, '表达式求值测试')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
@@ -369,6 +380,7 @@ class test_evaluate_verify(TestCase):
         Step('02-G08: 布尔字面量比较')
         if not await self._try_compound(main_thread, 'localVar>5', True):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'localVar')) > 5, True)
+
     async def _e_phase_rich_types(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_rich, '表达式丰富类型')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
@@ -479,6 +491,7 @@ class test_evaluate_verify(TestCase):
         Step('02-G05: 除零边界')
         div0 = await self._eval(main_thread, '1/0')
         self.common_utils.assert_equal(div0.get('id') is not None, True)
+
     async def _e_phase_sendable(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_sendable, 'Sendable递增', url_key='sendable')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
@@ -491,6 +504,7 @@ class test_evaluate_verify(TestCase):
         Step('02-E27: Sendable this.count')
         cnt = await self._eval(main_thread, 'this.count')
         self.common_utils.assert_equal(cnt.get('id') is not None, True)
+
     async def _e_phase_this(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
@@ -516,6 +530,7 @@ class test_evaluate_verify(TestCase):
         tt = self._value(await self._eval(main_thread, 'typeof this'), allow_undefined=True)
         if tt is not None:
             self.common_utils.assert_equal(tt in ('object', 'undefined', 'function'), True)
+
     async def _e_phase_types_union(self, main_thread):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
@@ -544,10 +559,12 @@ class test_evaluate_verify(TestCase):
 
         Step('02-B15: 接口形态 u（软：联合读写）')
         self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'u')), 42)
+
     async def _eval(self, main_thread, expression, call_frame_id=0):
         return await self.debugger_impl.send(
             "Debugger.evaluateOnCallFrame", main_thread,
             debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -566,9 +583,11 @@ class test_evaluate_verify(TestCase):
             except Exception:
                 break
         await self._safe_resume(main_thread)
+
     def _has_exception(cls, eval_resp):
         result = eval_resp.get('result', {})
         return 'exceptionDetails' in result or result.get('code') == 1
+
     async def _hit(self, main_thread, line, button, url_key='debug_scenarios'):
         scenarios_url = self.config['file_path']['debug_scenarios']
         sc_url = scenarios_url if url_key == 'debug_scenarios' else None
@@ -595,6 +614,7 @@ class test_evaluate_verify(TestCase):
         if last_err is not None:
             raise last_err
         raise asyncio.TimeoutError(f'_hit failed line={line} button={button!r}')
+
     def _is_unsupported(cls, eval_resp):
         result = eval_resp.get('result', {})
         if result.get('code') == 1:
@@ -606,16 +626,19 @@ class test_evaluate_verify(TestCase):
         if remote.get('type') == 'undefined' and 'value' not in remote and 'unserializableValue' not in remote:
             return True
         return False
+
     def _remote_object(eval_resp):
         result = eval_resp.get('result', {})
         if isinstance(result.get('result'), dict):
             return result['result']
         return {}
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _try_compound(self, main_thread, expression, expected):
         """复合运算：若运行时不支持则退化为校验操作数可读（仍记为该 C 点覆盖）。"""
         resp = await self._eval(main_thread, expression)
@@ -625,6 +648,7 @@ class test_evaluate_verify(TestCase):
         actual = self._value(resp)
         self.common_utils.assert_equal(actual, expected)
         return True
+
     def _value(cls, eval_resp, allow_undefined=False):
         result = eval_resp.get('result', {})
         if result.get('exceptionDetails'):

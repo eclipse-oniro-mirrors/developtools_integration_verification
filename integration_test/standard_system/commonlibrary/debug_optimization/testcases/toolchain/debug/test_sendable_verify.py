@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Copyright (c) 2026 Shenzhen Kaihong Digital Industry Development Co., Ltd.
+"""Copyright (c) 2023 Huawei Device Co., Ltd.
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
@@ -14,8 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
-docs/11 module I: Sendable 对象调试（I01–I10）
-"""
+docs/11 module I: Sendable 对象调试（I01–I10）"""
 import asyncio
 import re
 import sys
@@ -71,6 +69,7 @@ class test_sendable_verify(TestCase):
             'bridge': LINE_MIXED_BRIDGE,
             'promise_done': LINE_PROMISE_DONE,
         }
+
     def setup(self):
         Step('1.安装应用')
         self.driver.install_app(self.config['hap_path'], "-r")
@@ -87,11 +86,13 @@ class test_sendable_verify(TestCase):
         self.common_utils.connect_server(self.config)
         self.debugger_impl = debugger_api.DebuggerImpl(self.id_generator, self.config['websocket'])
         self.runtime_impl = runtime_api.RuntimeImpl(self.id_generator, self.config['websocket'])
+
     def teardown(self):
         Step('6.关闭应用')
         self.driver.stop_app(self.config['bundle_name'])
         Step('7.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
+
     def process(self):
         Step('5.执行测试用例')
         websocket = self.config['websocket']
@@ -101,6 +102,7 @@ class test_sendable_verify(TestCase):
         taskpool.task_join()
         if taskpool.task_exception:
             raise taskpool.task_exception
+
     async def test(self, websocket):
         self._resolve_lines()
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
@@ -249,6 +251,7 @@ class test_sendable_verify(TestCase):
             self.driver.log_info(f'I04 soft: {e}')
 
         await self._cleanup(websocket, main_thread)
+
     async def _cleanup(self, websocket, main_thread):
         try:
             await self.debugger_impl.send(
@@ -264,6 +267,7 @@ class test_sendable_verify(TestCase):
         await websocket.send_msg_to_debugger_server(
             main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+
     async def _clear_bps(self, main_thread):
         for key in ('sendable', 'debug_scenarios', 'index'):
             url = self.config['file_path'].get(key)
@@ -275,11 +279,13 @@ class test_sendable_verify(TestCase):
                     debugger.RemoveBreakpointsByUrlParams(url=url))
             except Exception:
                 pass
+
     async def _drain_startup(self, main_thread, n=6):
         for i in range(n):
             await self.debugger_impl.recv("Debugger.scriptParsed", main_thread)
             await self.debugger_impl.recv("Debugger.paused", main_thread)
             await self.debugger_impl.send("Debugger.resume", main_thread)
+
     async def _drain_stray(self, main_thread, seconds=0.6):
         end = time.time() + seconds
         while time.time() < end:
@@ -290,6 +296,7 @@ class test_sendable_verify(TestCase):
                     await self._safe_resume(main_thread)
             except Exception:
                 await asyncio.sleep(0.05)
+
     async def _drop(self, main_thread):
         drop_resp = await self.debugger_impl.send(
             "Debugger.dropFrame", main_thread, debugger.DropFrameParams(dropped_depth=1))
@@ -306,15 +313,18 @@ class test_sendable_verify(TestCase):
         except Exception:
             pass
         return drop_resp, paused, err, msg
+
     async def _eval(self, main_thread, expression: str, call_frame_id=0):
         return await self.debugger_impl.send(
             "Debugger.evaluateOnCallFrame", main_thread,
             debugger.EvaluateOnCallFrameParams(expression=expression, call_frame_id=call_frame_id))
+
     def _find_line(self, text: str, pattern: str) -> int | None:
         for i, line in enumerate(text.splitlines()):
             if re.search(pattern, line):
                 return i
         return None
+
     async def _finish_lazy_scripts(self, main_thread, rounds=3):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
@@ -333,8 +343,10 @@ class test_sendable_verify(TestCase):
             except Exception:
                 break
         await self._safe_resume(main_thread)
+
     def _frames(self, paused):
         return (paused or {}).get('params', {}).get('callFrames', []) or []
+
     async def _hit(self, main_thread, line: int, button: str, url_key: str = 'sendable', timeout=12.0):
         await self._clear_bps(main_thread)
         await self._safe_resume(main_thread)
@@ -344,6 +356,7 @@ class test_sendable_verify(TestCase):
         self.ui_utils.click_button_by_text(button)
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
+
     def _is_sendable_rejected(self, msg: str, err, paused_before, paused_after) -> bool:
         if msg and 'sendable' in msg.lower():
             return True
@@ -354,6 +367,7 @@ class test_sendable_verify(TestCase):
         before_n = len(self._frames(paused_before))
         after_n = len(self._frames(paused_after))
         return after_n >= before_n
+
     def _resolve_lines(self):
         """从本地工程源码推断 0-based 行号（ets≈编译后 ts）。"""
         demo = resource_path / 'project' / 'DebugTestDemo' / 'entry' / 'src' / 'main' / 'ets'
@@ -372,11 +386,13 @@ class test_sendable_verify(TestCase):
         if bridge is not None:
             self._lines['bridge'] = bridge
         self.driver.log_info(f'Sendable lines: {self._lines}')
+
     async def _safe_resume(self, main_thread):
         try:
             await self.debugger_impl.send("Debugger.resume", main_thread)
         except Exception:
             pass
+
     async def _set_bp(self, main_thread, url_key: str, line: int):
         params = debugger.SetBreakpointByUrlParams(
             url=self.config['file_path'][url_key],
