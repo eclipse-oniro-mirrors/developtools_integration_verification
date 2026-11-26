@@ -46,7 +46,7 @@ line_sendable = 10    # SendableHelper.increment
 line_out_of_range = 99999
 
 
-class test_breakpoint_hit_verify(TestCase):
+class TestBreakpointHitVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

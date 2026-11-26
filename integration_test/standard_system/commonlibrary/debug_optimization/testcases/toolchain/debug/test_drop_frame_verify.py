@@ -35,7 +35,7 @@ import debug_startup as dbg_st
 line_sendable = 10         # SendableHelper.increment
 
 
-class test_drop_frame_verify(TestCase):
+class TestDropFrameVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

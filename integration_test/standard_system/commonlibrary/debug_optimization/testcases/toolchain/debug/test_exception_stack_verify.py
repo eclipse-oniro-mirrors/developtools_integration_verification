@@ -27,7 +27,7 @@ from cdp import debugger
 from implement_api import debugger_api, runtime_api
 
 
-class test_exception_stack_verify(TestCase):
+class TestExceptionStackVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

@@ -34,7 +34,7 @@ from implement_api import debugger_api, runtime_api, profiler_api, heap_profiler
 import debug_startup as dbg_st
 
 
-class test_cross_interact_verify(TestCase):
+class TestCrossInteractVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

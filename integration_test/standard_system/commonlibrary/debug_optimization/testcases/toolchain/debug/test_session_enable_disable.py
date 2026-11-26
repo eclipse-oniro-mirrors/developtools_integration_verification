@@ -40,7 +40,7 @@ line_state = 35       # scenarioThreeStateMachine return
 line_step = 40        # scenarioStepping → funcA
 
 
-class test_session_enable_disable(TestCase):
+class TestSessionEnableDisable(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

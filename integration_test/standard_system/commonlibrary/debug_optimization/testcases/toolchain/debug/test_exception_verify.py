@@ -39,7 +39,7 @@ line_nested = 93         # scenarioNestedTryCatch inner throw
 line_loop = 33           # scenarioThreeStateMachine loop（F04）
 
 
-class test_exception_verify(TestCase):
+class TestExceptionVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)

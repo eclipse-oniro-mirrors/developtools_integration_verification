@@ -43,7 +43,7 @@ line_reject = 175        # G10 Promise.reject
 line_all = 182           # G11 Promise.all
 
 
-class test_async_stack_verify(TestCase):
+class TestAsyncStackVerify(TestCase):
     def __init__(self, controllers):
         self.tag = self.__class__.__name__
         TestCase.__init__(self, self.tag, controllers)
