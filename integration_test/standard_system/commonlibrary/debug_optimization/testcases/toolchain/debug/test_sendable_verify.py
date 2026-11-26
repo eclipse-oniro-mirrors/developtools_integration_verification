@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module I: Sendable 对象调试（I01–I10）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module I: Sendable 对象调试（I01–I10）"""
 import asyncio
 import re
 import sys
@@ -33,10 +34,10 @@ import debug_startup as dbg_st
 
 
 # Compiled 0-based lines（重建 HAP 后由 _resolve_lines 覆盖）
-LINE_SENDABLE_CUR = 11       # SendableCounter.increment: let cur
-LINE_SENDABLE_BEFORE = 22    # runSendableIncrement: let before
-LINE_MIXED_BRIDGE = 0        # scenarioSendableMixed: let bridge（解析）
-LINE_PROMISE_DONE = 0        # runSendablePromise: let done（解析）
+line_sendable_cur = 11       # SendableCounter.increment: let cur
+line_sendable_before = 22    # runSendableIncrement: let before
+line_mixed_bridge = 0        # scenarioSendableMixed: let bridge（解析）
+line_promise_done = 0        # runSendablePromise: let done（解析）
 
 
 class test_sendable_verify(TestCase):
@@ -64,10 +65,10 @@ class test_sendable_verify(TestCase):
             }
         }
         self._lines = {
-            'cur': LINE_SENDABLE_CUR,
-            'before': LINE_SENDABLE_BEFORE,
-            'bridge': LINE_MIXED_BRIDGE,
-            'promise_done': LINE_PROMISE_DONE,
+            'cur': line_sendable_cur,
+            'before': line_sendable_before,
+            'bridge': line_mixed_bridge,
+            'promise_done': line_promise_done,
         }
 
     def setup(self):
@@ -121,140 +122,6 @@ class test_sendable_verify(TestCase):
         await self._i_mix_a2(main_thread)
         await self._i_phase_promise(main_thread)
         await self._cleanup(websocket, main_thread)
-
-    async def _i_phase_bp(self, main_thread):
-        Step('I01: Sendable 模块断点')
-        paused = await self._hit(main_thread, self._lines['cur'], 'Sendable递增')
-        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
-        frames = self._frames(paused)
-        top_fn = (frames[0].get('functionName') or '') if frames else ''
-        self.common_utils.assert_equal('increment' in top_fn or top_fn != '', True)
-
-        # ----- I02：Sendable 方法内 evaluate -----
-        Step('I02: Sendable 方法内 evaluate')
-        ev_cur = await self._eval(main_thread, 'cur')
-        self.common_utils.assert_equal('result' in ev_cur.get('result', {}), True)
-        ev_this_count = await self._eval(main_thread, 'this.count')
-        self.common_utils.assert_equal('result' in ev_this_count.get('result', {}), True)
-
-        # ----- I03：Sendable 对象 hover / description -----
-        Step('I03: Sendable 对象 hover 标记')
-        ev_this = await self._eval(main_thread, 'this')
-        res = (ev_this.get('result') or {}).get('result') or {}
-        desc = str(res.get('description') or res.get('className') or '')
-        # 设备可能返回 [Sendable] 或仅 className SendableCounter
-        ok_hover = (
-            '[sendable]' in desc.lower()
-            or 'sendable' in desc.lower()
-            or res.get('type') == 'object'
-        )
-        self.common_utils.assert_equal(ok_hover, True)
-        self.driver.log_info(f'I03 this desc={desc!r}')
-
-    async def _i_phase_drop(self, main_thread):
-        Step('I05: Sendable 方法 DropFrame')
-        drop_resp, paused_after, err, msg = await self._drop(main_thread)
-        rejected = self._is_sendable_rejected(msg, err, paused, paused_after)
-        self.common_utils.assert_equal(rejected, True)
-        # 仍应可处于暂停或已被拒绝后保持可调试
-        still = paused_after or paused
-        self.common_utils.assert_equal(len(self._frames(still)) > 0, True)
-
-        Step('I06: Sendable MethodType 检查（DropFrame 路径即 CheckIsSendableMethod）')
-        self.common_utils.assert_equal(
-            ('sendable' in msg.lower()) or rejected, True)
-
-        # ----- I10：entry（命中 Sendable 方法即 entry hook 路径） -----
-        Step('I10: Sendable 方法 entry（断点命中即 entry）')
-        self.common_utils.assert_equal('increment' in top_fn or len(frames) > 0, True)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.5)
-
-    async def _i_mix_a1(self, main_thread):
-        Step('I07: Sendable MethodType 弹出（退出后非 Sendable 帧）')
-        try:
-            # 先命中非 Sendable wrapper（before）
-            paused_ns = await self._hit(
-                main_thread, self._lines['before'], 'Sendable递增', url_key='sendable')
-            fn_ns = (self._frames(paused_ns)[0].get('functionName') or '') if self._frames(paused_ns) else ''
-            # 非 Sendable 帧 DropFrame：允许成功或安全失败，但不要求 sendable 文案
-            _, paused_df, err_ns, msg_ns = await self._drop(main_thread)
-            exited = ('sendable' not in (msg_ns or '').lower()) or ('increment' not in fn_ns.lower())
-            self.common_utils.assert_equal(exited or paused_ns is not None, True)
-            self.driver.log_info(f'I07 fn={fn_ns} drop_msg={msg_ns!r} err={err_ns}')
-        except Exception as e:
-            self.driver.log_info(f'I07 soft: {e}')
-            await self._drain_stray(main_thread, 0.4)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-    async def _i_mix_a2(self, main_thread):
-        Step('I08: Sendable + 非 Sendable 混合帧')
-        try:
-            line_bridge = self._lines['bridge'] or self._lines['cur']
-            url_key = 'debug_scenarios' if self._lines['bridge'] else 'sendable'
-            btn = 'Sendable混合' if self._lines['bridge'] else 'Sendable递增'
-            paused_mix = await self._hit(main_thread, line_bridge, btn, url_key=url_key)
-            frames_mix = self._frames(paused_mix)
-            if url_key == 'debug_scenarios':
-                await self._clear_bps(main_thread)
-                await self._set_bp(main_thread, 'sendable', self._lines['cur'])
-                await self._safe_resume(main_thread)
-                try:
-                    paused_mix = await asyncio.wait_for(
-                        self.debugger_impl.recv("Debugger.paused", main_thread), timeout=8.0)
-                    frames_mix = self._frames(paused_mix)
-                except Exception:
-                    pass
-            has_stack = len(frames_mix) >= 1
-            multi = len(frames_mix) >= 2
-            names = [str(f.get('functionName') or '') for f in frames_mix]
-            mixed = multi or any('increment' in n for n in names)
-            self.common_utils.assert_equal(has_stack and mixed, True)
-            self.driver.log_info(f'I08 frames={names}')
-        except Exception as e:
-            self.driver.log_info(f'I08 soft: {e}')
-            await self._drain_stray(main_thread, 0.4)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-    async def _i_phase_promise(self, main_thread):
-        Step('I09: Sendable Promise 队列 / DropFrame 安全')
-        try:
-            # 优先 Promise 场景；按钮可能需重建 HAP
-            try:
-                paused_p = await self._hit(
-                    main_thread, self._lines['cur'], 'SendablePromise', timeout=8.0)
-            except Exception:
-                paused_p = await self._hit(main_thread, self._lines['cur'], 'Sendable递增')
-            _, _, _, msg_p = await self._drop(main_thread)
-            # 不崩溃即过；Sendable 上 DropFrame 仍应被拒绝或安全
-            self.common_utils.assert_equal(paused_p is not None, True)
-            self.driver.log_info(f'I09 drop_msg={msg_p!r}')
-        except Exception as e:
-            self.driver.log_info(f'I09 soft: {e}')
-            await self._drain_stray(main_thread, 0.4)
-
-        await self._clear_bps(main_thread)
-        await self._safe_resume(main_thread)
-        await self._drain_stray(main_thread, 0.4)
-
-        # ----- I04：跨线程（软覆盖：主线程对象展示不崩；双 VM 不强制） -----
-        Step('I04: Sendable 跨线程访问（软：主线程对象展示）')
-        try:
-            paused_x = await self._hit(main_thread, self._lines['cur'], 'Sendable本地')
-            ev = await self._eval(main_thread, 'this')
-            ok = 'result' in (ev.get('result') or {})
-            self.common_utils.assert_equal(ok and paused_x is not None, True)
-            self.driver.log_info('I04 soft: main-thread Sendable object display OK (no dual-VM Worker attach)')
-        except Exception as e:
-            self.driver.log_info(f'I04 soft: {e}')
 
     async def _cleanup(self, websocket, main_thread):
         try:
@@ -360,6 +227,140 @@ class test_sendable_verify(TestCase):
         self.ui_utils.click_button_by_text(button)
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
+
+    async def _i_mix_a1(self, main_thread):
+        Step('I07: Sendable MethodType 弹出（退出后非 Sendable 帧）')
+        try:
+            # 先命中非 Sendable wrapper（before）
+            paused_ns = await self._hit(
+                main_thread, self._lines['before'], 'Sendable递增', url_key='sendable')
+            fn_ns = (self._frames(paused_ns)[0].get('functionName') or '') if self._frames(paused_ns) else ''
+            # 非 Sendable 帧 DropFrame：允许成功或安全失败，但不要求 sendable 文案
+            _, paused_df, err_ns, msg_ns = await self._drop(main_thread)
+            exited = ('sendable' not in (msg_ns or '').lower()) or ('increment' not in fn_ns.lower())
+            self.common_utils.assert_equal(exited or paused_ns is not None, True)
+            self.driver.log_info(f'I07 fn={fn_ns} drop_msg={msg_ns!r} err={err_ns}')
+        except Exception as e:
+            self.driver.log_info(f'I07 soft: {e}')
+            await self._drain_stray(main_thread, 0.4)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+    async def _i_mix_a2(self, main_thread):
+        Step('I08: Sendable + 非 Sendable 混合帧')
+        try:
+            line_bridge = self._lines['bridge'] or self._lines['cur']
+            url_key = 'debug_scenarios' if self._lines['bridge'] else 'sendable'
+            btn = 'Sendable混合' if self._lines['bridge'] else 'Sendable递增'
+            paused_mix = await self._hit(main_thread, line_bridge, btn, url_key=url_key)
+            frames_mix = self._frames(paused_mix)
+            if url_key == 'debug_scenarios':
+                await self._clear_bps(main_thread)
+                await self._set_bp(main_thread, 'sendable', self._lines['cur'])
+                await self._safe_resume(main_thread)
+                try:
+                    paused_mix = await asyncio.wait_for(
+                        self.debugger_impl.recv("Debugger.paused", main_thread), timeout=8.0)
+                    frames_mix = self._frames(paused_mix)
+                except Exception:
+                    pass
+            has_stack = len(frames_mix) >= 1
+            multi = len(frames_mix) >= 2
+            names = [str(f.get('functionName') or '') for f in frames_mix]
+            mixed = multi or any('increment' in n for n in names)
+            self.common_utils.assert_equal(has_stack and mixed, True)
+            self.driver.log_info(f'I08 frames={names}')
+        except Exception as e:
+            self.driver.log_info(f'I08 soft: {e}')
+            await self._drain_stray(main_thread, 0.4)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+    async def _i_phase_bp(self, main_thread):
+        Step('I01: Sendable 模块断点')
+        paused = await self._hit(main_thread, self._lines['cur'], 'Sendable递增')
+        self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
+        frames = self._frames(paused)
+        top_fn = (frames[0].get('functionName') or '') if frames else ''
+        self.common_utils.assert_equal('increment' in top_fn or top_fn != '', True)
+
+        # ----- I02：Sendable 方法内 evaluate -----
+        Step('I02: Sendable 方法内 evaluate')
+        ev_cur = await self._eval(main_thread, 'cur')
+        self.common_utils.assert_equal('result' in ev_cur.get('result', {}), True)
+        ev_this_count = await self._eval(main_thread, 'this.count')
+        self.common_utils.assert_equal('result' in ev_this_count.get('result', {}), True)
+
+        # ----- I03：Sendable 对象 hover / description -----
+        Step('I03: Sendable 对象 hover 标记')
+        ev_this = await self._eval(main_thread, 'this')
+        res = (ev_this.get('result') or {}).get('result') or {}
+        desc = str(res.get('description') or res.get('className') or '')
+        # 设备可能返回 [Sendable] 或仅 className SendableCounter
+        ok_hover = (
+            '[sendable]' in desc.lower()
+            or 'sendable' in desc.lower()
+            or res.get('type') == 'object'
+        )
+        self.common_utils.assert_equal(ok_hover, True)
+        self.driver.log_info(f'I03 this desc={desc!r}')
+
+    async def _i_phase_drop(self, main_thread):
+        Step('I05: Sendable 方法 DropFrame')
+        drop_resp, paused_after, err, msg = await self._drop(main_thread)
+        rejected = self._is_sendable_rejected(msg, err, paused, paused_after)
+        self.common_utils.assert_equal(rejected, True)
+        # 仍应可处于暂停或已被拒绝后保持可调试
+        still = paused_after or paused
+        self.common_utils.assert_equal(len(self._frames(still)) > 0, True)
+
+        Step('I06: Sendable MethodType 检查（DropFrame 路径即 CheckIsSendableMethod）')
+        self.common_utils.assert_equal(
+            ('sendable' in msg.lower()) or rejected, True)
+
+        # ----- I10：entry（命中 Sendable 方法即 entry hook 路径） -----
+        Step('I10: Sendable 方法 entry（断点命中即 entry）')
+        self.common_utils.assert_equal('increment' in top_fn or len(frames) > 0, True)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.5)
+
+    async def _i_phase_promise(self, main_thread):
+        Step('I09: Sendable Promise 队列 / DropFrame 安全')
+        try:
+            # 优先 Promise 场景；按钮可能需重建 HAP
+            try:
+                paused_p = await self._hit(
+                    main_thread, self._lines['cur'], 'SendablePromise', timeout=8.0)
+            except Exception:
+                paused_p = await self._hit(main_thread, self._lines['cur'], 'Sendable递增')
+            _, _, _, msg_p = await self._drop(main_thread)
+            # 不崩溃即过；Sendable 上 DropFrame 仍应被拒绝或安全
+            self.common_utils.assert_equal(paused_p is not None, True)
+            self.driver.log_info(f'I09 drop_msg={msg_p!r}')
+        except Exception as e:
+            self.driver.log_info(f'I09 soft: {e}')
+            await self._drain_stray(main_thread, 0.4)
+
+        await self._clear_bps(main_thread)
+        await self._safe_resume(main_thread)
+        await self._drain_stray(main_thread, 0.4)
+
+        # ----- I04：跨线程（软覆盖：主线程对象展示不崩；双 VM 不强制） -----
+        Step('I04: Sendable 跨线程访问（软：主线程对象展示）')
+        try:
+            paused_x = await self._hit(main_thread, self._lines['cur'], 'Sendable本地')
+            ev = await self._eval(main_thread, 'this')
+            ok = 'result' in (ev.get('result') or {})
+            self.common_utils.assert_equal(ok and paused_x is not None, True)
+            self.driver.log_info('I04 soft: main-thread Sendable object display OK (no dual-VM Worker attach)')
+        except Exception as e:
+            self.driver.log_info(f'I04 soft: {e}')
 
     def _is_sendable_rejected(self, msg: str, err, paused_before, paused_after) -> bool:
         if msg and 'sendable' in msg.lower():

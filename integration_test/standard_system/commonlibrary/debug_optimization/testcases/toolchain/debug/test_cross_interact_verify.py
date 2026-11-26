@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""docs/11 module M: 跨模块交互（M01–M18）"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-docs/11 module M: 跨模块交互（M01–M18）"""
 import asyncio
 import json
 import re
@@ -115,130 +116,6 @@ class test_cross_interact_verify(TestCase):
         await self._m_phase_reenable(main_thread)
         await self._m_phase_heap(main_thread)
         await self._cleanup(websocket, main_thread)
-
-    async def _m_phase_profiler(self, main_thread):
-        Step('M02: Debugger + 性能采样共存 enable/start')
-        await self.profiler_impl.send("Profiler.enable", main_thread)
-        await self.profiler_impl.send(
-            "Profiler.setSamplingInterval", main_thread, profiler.SamplingInterval(1000))
-        await self.profiler_impl.send("Profiler.start", main_thread)
-
-        Step('M01/M02: 暂停期 性能采样 仍存活')
-        set_prof, _ = await self._hit_button(main_thread, bp_prof, 'CPU Profiler')
-        time.sleep(1.5)
-        await self._remove_bp_by_id(main_thread, set_prof)
-        await self._safe_resume(main_thread)
-        time.sleep(3)
-
-        Step('M03: resume 后 Profiler.stop 有 profile')
-        stop_resp = await self.profiler_impl.send("Profiler.stop", main_thread)
-        profile = stop_resp.get('result', {}).get('profile', {})
-        self.common_utils.assert_equal('nodes' in profile and len(profile.get('nodes', [])) > 0, True)
-
-        # ----- M11–M13：SourceMap / 断点（先于 Heap 重压测）-----
-        Step('M13: SourceMap 正确 — B01 命中')
-        set_b01, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
-        await self._remove_bp_by_id(main_thread, set_b01)
-        await self._safe_resume(main_thread)
-
-        Step('M12: 越界行安全降级')
-        bp_oor = self._bp_at(99999)
-        r_oor = await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, bp_oor)
-        ok_oor = (
-            'breakpointId' in r_oor.get('result', {})
-            or r_oor.get('result', {}).get('code') is not None
-        )
-        self.common_utils.assert_equal(ok_oor, True)
-        self.ui_utils.click_button_by_text('断点测试')
-        try:
-            await asyncio.wait_for(
-                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
-            raise AssertionError('M12: out-of-range bp should not pause')
-        except asyncio.TimeoutError:
-            self.driver.log_info('M12: no pause on OOR line (expected)')
-
-        Step('M11: 编译 ts 行号设断（软：与 M13 同路径）')
-        self.driver.log_info('M11 covered by compiled-line B01/M prof lines')
-        if r_oor.get('result', {}).get('breakpointId'):
-            await self._remove_bp_by_id(main_thread, r_oor)
-
-    async def _m_phase_mixed(self, main_thread):
-        Step('M14: setMixedDebugEnabled + stepInto')
-        await self.debugger_impl.send(
-            "Debugger.setMixedDebugEnabled", main_thread,
-            debugger.SetMixedDebugEnabledParams(enabled=True, mixed_stack_enabled=True))
-        set_step, paused_step = await self._hit_button(main_thread, bp_step, '单步调试测试')
-        await self.debugger_impl.send("Debugger.stepInto", main_thread)
-
-        Step('M15–M17: NativeCalling / Return / Out（软）')
-        native_evt = None
-        try:
-            msg = await asyncio.wait_for(
-                self.config['websocket'].recv_msg_of_debugger_server(
-                    main_thread.instance_id, main_thread.received_msg_queue),
-                timeout=2.0)
-            data = json.loads(msg)
-            if data.get('method') == 'Debugger.nativeCalling':
-                native_evt = data
-            else:
-                self.driver.log_info(f'M15–M17 soft: got {data.get("method")}, not nativeCalling')
-        except asyncio.TimeoutError:
-            self.driver.log_info('M15–M17 soft: no NativeCalling without NAPI demo entry')
-        if native_evt:
-            Step('M18: replyNativeCalling')
-            await self.debugger_impl.send(
-                "Debugger.replyNativeCalling", main_thread,
-                debugger.ReplyNativeCallingParams(user_code=True))
-
-        await self._remove_bp_by_id(main_thread, set_step)
-        await self._safe_resume(main_thread)
-        try:
-            await self.debugger_impl.send(
-                "Debugger.setMixedDebugEnabled", main_thread,
-                debugger.SetMixedDebugEnabledParams(enabled=False, mixed_stack_enabled=False))
-        except Exception:
-            pass
-
-    async def _m_phase_reenable(self, main_thread):
-        Step('M08: disable→enable 后 B01 仍命中')
-        await self.debugger_impl.send("Debugger.disable", main_thread)
-        await self.debugger_impl.send("Debugger.enable", main_thread)
-        await self._safe_resume(main_thread)
-        set_m8, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
-        await self._remove_bp_by_id(main_thread, set_m8)
-        await self._safe_resume(main_thread)
-
-    async def _m_phase_heap(self, main_thread):
-        Step('M06: HeapProfiler + Debugger CDP 共存')
-        await self.heap_profiler_impl.send("HeapProfiler.enable", main_thread)
-        Step('M04: takeHeapSnapshot（软：运行态，避免暂停期 chunk 淹没 WS）')
-        try:
-            await self.heap_profiler_impl.send("HeapProfiler.takeHeapSnapshot", main_thread)
-            self.driver.log_info('M04: takeHeapSnapshot OK')
-        except Exception as e:
-            self.driver.log_info(f'M04 soft: {e}')
-        Step('M05: collectGarbage 与调试并存')
-        try:
-            await self.heap_profiler_impl.send("HeapProfiler.collectGarbage", main_thread)
-            self.driver.log_info('M05: collectGarbage OK')
-        except Exception as e:
-            self.driver.log_info(f'M05 soft: {e}')
-        Step('M04 补充: 暂停期 GC（B01 一次命中）')
-        set_gc, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
-        try:
-            await self.heap_profiler_impl.send("HeapProfiler.collectGarbage", main_thread)
-        except Exception as e:
-            self.driver.log_info(f'M04 paused GC soft: {e}')
-        await self._remove_bp_by_id(main_thread, set_gc)
-        await self._safe_resume(main_thread)
-
-        Step('M07: 调试中 crash 分类（软）')
-        self.driver.log_info('M07 soft: 无受控 crash 注入')
-        Step('M09: crash 栈含调试帧（软）')
-        self.driver.log_info('M09 soft: 无 crash 栈采样')
-        Step('M10: 调试器不二次崩溃（软）')
-        self.driver.log_info('M10 soft: 同上')
 
     def _bp_at(self, line: int):
         return debugger.SetBreakpointByUrlParams(
@@ -368,6 +245,130 @@ class test_cross_interact_verify(TestCase):
         if last_err is not None:
             raise last_err
         raise asyncio.TimeoutError(f'_hit_button failed for {button_text}')
+
+    async def _m_phase_heap(self, main_thread):
+        Step('M06: HeapProfiler + Debugger CDP 共存')
+        await self.heap_profiler_impl.send("HeapProfiler.enable", main_thread)
+        Step('M04: takeHeapSnapshot（软：运行态，避免暂停期 chunk 淹没 WS）')
+        try:
+            await self.heap_profiler_impl.send("HeapProfiler.takeHeapSnapshot", main_thread)
+            self.driver.log_info('M04: takeHeapSnapshot OK')
+        except Exception as e:
+            self.driver.log_info(f'M04 soft: {e}')
+        Step('M05: collectGarbage 与调试并存')
+        try:
+            await self.heap_profiler_impl.send("HeapProfiler.collectGarbage", main_thread)
+            self.driver.log_info('M05: collectGarbage OK')
+        except Exception as e:
+            self.driver.log_info(f'M05 soft: {e}')
+        Step('M04 补充: 暂停期 GC（B01 一次命中）')
+        set_gc, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        try:
+            await self.heap_profiler_impl.send("HeapProfiler.collectGarbage", main_thread)
+        except Exception as e:
+            self.driver.log_info(f'M04 paused GC soft: {e}')
+        await self._remove_bp_by_id(main_thread, set_gc)
+        await self._safe_resume(main_thread)
+
+        Step('M07: 调试中 crash 分类（软）')
+        self.driver.log_info('M07 soft: 无受控 crash 注入')
+        Step('M09: crash 栈含调试帧（软）')
+        self.driver.log_info('M09 soft: 无 crash 栈采样')
+        Step('M10: 调试器不二次崩溃（软）')
+        self.driver.log_info('M10 soft: 同上')
+
+    async def _m_phase_mixed(self, main_thread):
+        Step('M14: setMixedDebugEnabled + stepInto')
+        await self.debugger_impl.send(
+            "Debugger.setMixedDebugEnabled", main_thread,
+            debugger.SetMixedDebugEnabledParams(enabled=True, mixed_stack_enabled=True))
+        set_step, paused_step = await self._hit_button(main_thread, bp_step, '单步调试测试')
+        await self.debugger_impl.send("Debugger.stepInto", main_thread)
+
+        Step('M15–M17: NativeCalling / Return / Out（软）')
+        native_evt = None
+        try:
+            msg = await asyncio.wait_for(
+                self.config['websocket'].recv_msg_of_debugger_server(
+                    main_thread.instance_id, main_thread.received_msg_queue),
+                timeout=2.0)
+            data = json.loads(msg)
+            if data.get('method') == 'Debugger.nativeCalling':
+                native_evt = data
+            else:
+                self.driver.log_info(f'M15–M17 soft: got {data.get("method")}, not nativeCalling')
+        except asyncio.TimeoutError:
+            self.driver.log_info('M15–M17 soft: no NativeCalling without NAPI demo entry')
+        if native_evt:
+            Step('M18: replyNativeCalling')
+            await self.debugger_impl.send(
+                "Debugger.replyNativeCalling", main_thread,
+                debugger.ReplyNativeCallingParams(user_code=True))
+
+        await self._remove_bp_by_id(main_thread, set_step)
+        await self._safe_resume(main_thread)
+        try:
+            await self.debugger_impl.send(
+                "Debugger.setMixedDebugEnabled", main_thread,
+                debugger.SetMixedDebugEnabledParams(enabled=False, mixed_stack_enabled=False))
+        except Exception:
+            pass
+
+    async def _m_phase_profiler(self, main_thread):
+        Step('M02: Debugger + 性能采样共存 enable/start')
+        await self.profiler_impl.send("Profiler.enable", main_thread)
+        await self.profiler_impl.send(
+            "Profiler.setSamplingInterval", main_thread, profiler.SamplingInterval(1000))
+        await self.profiler_impl.send("Profiler.start", main_thread)
+
+        Step('M01/M02: 暂停期 性能采样 仍存活')
+        set_prof, _ = await self._hit_button(main_thread, bp_prof, 'CPU Profiler')
+        time.sleep(1.5)
+        await self._remove_bp_by_id(main_thread, set_prof)
+        await self._safe_resume(main_thread)
+        time.sleep(3)
+
+        Step('M03: resume 后 Profiler.stop 有 profile')
+        stop_resp = await self.profiler_impl.send("Profiler.stop", main_thread)
+        profile = stop_resp.get('result', {}).get('profile', {})
+        self.common_utils.assert_equal('nodes' in profile and len(profile.get('nodes', [])) > 0, True)
+
+        # ----- M11–M13：SourceMap / 断点（先于 Heap 重压测）-----
+        Step('M13: SourceMap 正确 — B01 命中')
+        set_b01, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        await self._remove_bp_by_id(main_thread, set_b01)
+        await self._safe_resume(main_thread)
+
+        Step('M12: 越界行安全降级')
+        bp_oor = self._bp_at(99999)
+        r_oor = await self.debugger_impl.send(
+            "Debugger.setBreakpointByUrl", main_thread, bp_oor)
+        ok_oor = (
+            'breakpointId' in r_oor.get('result', {})
+            or r_oor.get('result', {}).get('code') is not None
+        )
+        self.common_utils.assert_equal(ok_oor, True)
+        self.ui_utils.click_button_by_text('断点测试')
+        try:
+            await asyncio.wait_for(
+                self.debugger_impl.recv("Debugger.paused", main_thread), timeout=2.0)
+            raise AssertionError('M12: out-of-range bp should not pause')
+        except asyncio.TimeoutError:
+            self.driver.log_info('M12: no pause on OOR line (expected)')
+
+        Step('M11: 编译 ts 行号设断（软：与 M13 同路径）')
+        self.driver.log_info('M11 covered by compiled-line B01/M prof lines')
+        if r_oor.get('result', {}).get('breakpointId'):
+            await self._remove_bp_by_id(main_thread, r_oor)
+
+    async def _m_phase_reenable(self, main_thread):
+        Step('M08: disable→enable 后 B01 仍命中')
+        await self.debugger_impl.send("Debugger.disable", main_thread)
+        await self.debugger_impl.send("Debugger.enable", main_thread)
+        await self._safe_resume(main_thread)
+        set_m8, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        await self._remove_bp_by_id(main_thread, set_m8)
+        await self._safe_resume(main_thread)
 
     async def _remove_bp_by_id(self, main_thread, set_resp: dict):
         bid = set_resp.get('result', {}).get('breakpointId')
