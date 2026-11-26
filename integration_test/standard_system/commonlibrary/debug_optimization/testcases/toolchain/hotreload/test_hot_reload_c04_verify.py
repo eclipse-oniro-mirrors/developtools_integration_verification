@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""测试点：C04 getter/setter 修改
-修改内容：get val() return this.v → this.v * 2
-语义断言：补丁前界面显示「C04: new C(5).val=5」；热重载后应显示「C04: new C(5).val=10」
-
-前置条件：
-1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
-2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
-在 DevEco Studio 触发一次 Hot Reload 生成）；
-3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。"""
+"""测试点：C04 getter/setter 修改"""
+# 修改内容：get val() return this.v → this.v * 2
+# 语义断言：补丁前界面显示「C04: new C(5).val=5」；热重载后应显示「C04: new C(5).val=10」
+#
+# 前置条件：
+# 1. hotreload_test.hap 已由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
+# 2. 热重载补丁：resource/hqf/HotreloadTestDemo.hqf（由 patch_src/apply_patch.py 切 v2 后，
+# 在 DevEco Studio 触发一次 Hot Reload 生成）；
+# 3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。
 
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
