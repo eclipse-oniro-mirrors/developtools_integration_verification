@@ -45,7 +45,7 @@ function emitFinalHap(moduleDir: string): void {
 
 const emitFinalHapPlugin = {
     pluginId: 'emitFinalHapName',
-    apply(node: any) {
+    apply(node: { registerTask: (task: object) => void; getNodePath: () => string }) {
         node.registerTask({
             name: 'emitFinalHapName',
             postDependencies: ['assembleHap'],

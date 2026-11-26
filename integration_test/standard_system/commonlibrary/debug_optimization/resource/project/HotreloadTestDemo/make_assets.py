@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-HotreloadTestDemo 产物归档脚本
+"""HotreloadTestDemo 产物归档脚本
 
 职责：
   1) 构建工程，产出 hap；
@@ -28,6 +28,7 @@ HotreloadTestDemo 产物归档脚本
 用法（在 debug_optimization 仓库根目录下）：
   python resource/project/HotreloadTestDemo/make_assets.py            # 构建并归档
   python resource/project/HotreloadTestDemo/make_assets.py --no-build # 只归档现有产物"""
+
 import argparse
 import hashlib
 import json
@@ -47,8 +48,9 @@ OUTPUT_DIR = PROJECT_DIR / 'entry' / 'build' / 'default' / 'outputs' / 'default'
 
 DEFAULT_HAP_NAME = 'hotreload_test.hap'
 DEFAULT_HQF_NAME = 'HotreloadTestDemo.hqf'
-STUDIO_SDK = r'C:\Program Files\Huawei\DevEco Studio\sdk'
-HVIGORW = r'C:\Program Files\Huawei\DevEco Studio\tools\hvigor\bin\hvigorw.bat'
+_DEVECO = Path(os.environ.get("DEVECO_HOME", r"C:\Program Files\DevEco Studio"))
+STUDIO_SDK = str(_DEVECO / "sdk")
+HVIGORW = str(_DEVECO / "tools" / "hvigor" / "bin" / "hvigorw.bat")
 
 
 def sha256(path: Path) -> str:

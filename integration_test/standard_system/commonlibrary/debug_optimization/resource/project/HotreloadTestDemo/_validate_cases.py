@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
+"""用例静态校验：语法、json 结构、类名/文件路径、与 patch_table 的语义一致性。"""
 
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-用例静态校验：语法、json 结构、类名/文件路径、与 patch_table 的语义一致性。"""
 import ast
 import json
 import sys
@@ -28,15 +29,22 @@ from patch_table import ROWS  # noqa: E402
 ROW_MAP = {r[0]: r for r in ROWS}
 
 
+def _class_constants(cls: ast.ClassDef) -> dict:
+    out: dict = {}
+    for item in cls.body:
+        if not isinstance(item, ast.Assign) or len(item.targets) != 1:
+            continue
+        tgt = item.targets[0]
+        if isinstance(tgt, ast.Name) and isinstance(item.value, ast.Constant):
+            out[tgt.id] = item.value.value
+    return out
+
+
 def consts(tree):
-    out = {}
+    out: dict = {}
     for node in tree.body:
         if isinstance(node, ast.ClassDef):
-            for item in node.body:
-                if isinstance(item, ast.Assign) and len(item.targets) == 1 \
-                        and isinstance(item.targets[0], ast.Name) \
-                        and isinstance(item.value, ast.Constant):
-                    out[item.targets[0].id] = item.value.value
+            out.update(_class_constants(node))
     return out
 
 

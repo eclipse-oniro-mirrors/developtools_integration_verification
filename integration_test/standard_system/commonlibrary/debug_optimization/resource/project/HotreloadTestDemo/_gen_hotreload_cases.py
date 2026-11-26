@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
+"""生成 testcases/toolchain/hotreload 下的热重载用例（每个测试点一对 .json + .py）。
 
 数据源：同目录 patch_src/patch_table.py
     每个测试点 = 文档里的「测试点」+「修改内容」，并给出补丁前后的“语义值”，
@@ -22,6 +22,7 @@ limitations under the License.
 
 用法（在仓库根 debug_optimization 执行）：
     python resource/project/HotreloadTestDemo/_gen_hotreload_cases.py"""
+
 import json
 import sys
 from pathlib import Path
@@ -312,7 +313,7 @@ def infra_block(mode):
     return _infra_resolve(mode), _infra_setup(mode)
 
 
-inf_resolve_placeholder = ''
+INF_RESOLVE_PLACEHOLDER = ''
 
 PY_ASSERT_HELPERS = '''
     # ------------------------------------------------------------------ 断言封装

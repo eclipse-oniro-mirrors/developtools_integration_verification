@@ -203,7 +203,7 @@ export class ExceptionScenarios {
 
     scenarioNjProxyPushTypeError(): void {
         const handler = new ProxyRejectHandler();
-        const target: Object = new Object();
+        const target: Record<string, Object> = {};
         const p = new Proxy(target, handler);
         Reflect.set(p, 'x', 1);
     }

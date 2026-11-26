@@ -1,18 +1,18 @@
 # -*- coding: utf-8 -*-
-"""Copyright (c) 2023 Huawei Device Co., Ltd.
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
+# Copyright (c) 2023 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
-
-静态校验：patch_table（用例断言）、面板源码、补丁代码三者是否仍然一致。
+"""静态校验：patch_table（用例断言）、面板源码、补丁代码三者是否仍然一致。
 
 检查项：
 1. 每个测试点在 HotreloadScenarios.ets 里有且仅有一个 `// <编号>` 锚点；
@@ -20,6 +20,7 @@ limitations under the License.
 3. 数值型测试点：OLD/NEW 的后半段数字与设计值一致（EXPECTED）；
 4. titleOf / changeOf 的返回值与 patch_table 的「测试点」「修改内容」逐字一致；
 5. keep 模式（C09/C10）不出现在 V2_TABLE。"""
+
 import re
 import sys
 from pathlib import Path
