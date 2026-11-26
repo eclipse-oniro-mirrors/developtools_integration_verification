@@ -34,12 +34,12 @@ import debug_startup as dbg_st
 
 
 # Compiled 0-based lines（重建 HAP 后由 _resolve_lines 覆盖）
-line_worker_new = 189     # scenarioWorkerStart: new ThreadWorker  H06
-line_task_loop = 225      # _taskPoolWork loop  H07
-line_task_ret = 227       # _taskPoolWork return H08
-line_task_throw = 231     # scenarioTaskPoolThrow H09
-line_task_await = 236     # scenarioTaskPoolAwait done H10
-line_worker_acc = 7       # DebugWorker.workerCompute loop H01
+LINE_WORKER_NEW = 189     # scenarioWorkerStart: new ThreadWorker  H06
+LINE_TASK_LOOP = 225      # _taskPoolWork loop  H07
+LINE_TASK_RET = 227       # _taskPoolWork return H08
+LINE_TASK_THROW = 231     # scenarioTaskPoolThrow H09
+LINE_TASK_AWAIT = 236     # scenarioTaskPoolAwait done H10
+LINE_WORKER_ACC = 7       # DebugWorker.workerCompute loop H01
 
 
 class test_worker_verify(TestCase):

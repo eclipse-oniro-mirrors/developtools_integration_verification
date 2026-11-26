@@ -34,10 +34,10 @@ import debug_startup as dbg_st
 
 
 # Compiled DebugScenarios.ts 0-based
-line_throw = 72          # scenarioPauseOnExceptions throw
-line_uncaught = 82       # scenarioUncaughtException throw
-line_nested = 93         # scenarioNestedTryCatch inner throw
-line_loop = 33           # scenarioThreeStateMachine loop（F04）
+LINE_THROW = 72          # scenarioPauseOnExceptions throw
+LINE_UNCAUGHT = 82       # scenarioUncaughtException throw
+LINE_NESTED = 93         # scenarioNestedTryCatch inner throw
+LINE_LOOP = 33           # scenarioThreeStateMachine loop（F04）
 
 
 class test_exception_verify(TestCase):

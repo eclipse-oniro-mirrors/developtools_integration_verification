@@ -34,14 +34,14 @@ import debug_startup as dbg_st
 
 
 # Compiled DebugScenarios.ts 0-based（2026-11-06 HAP）
-line_timeout = 115       # G04 setTimeout
-line_promise = 121       # G07 Promise.then
-line_async = 128         # G08 async/await
-line_nested = 135        # G05 nested setTimeout
-line_sync_to = 145       # G06 timeout+sync
-line_deep_p = 168        # G09 deep Promise chain
-line_reject = 175        # G10 Promise.reject
-line_all = 182           # G11 Promise.all
+LINE_TIMEOUT = 115       # G04 setTimeout
+LINE_PROMISE = 121       # G07 Promise.then
+LINE_ASYNC = 128         # G08 async/await
+LINE_NESTED = 135        # G05 nested setTimeout
+LINE_SYNC_TO = 145       # G06 timeout+sync
+LINE_DEEP_P = 168        # G09 deep Promise chain
+LINE_REJECT = 175        # G10 Promise.reject
+LINE_ALL = 182           # G11 Promise.all
 
 
 class test_async_stack_verify(TestCase):
@@ -115,17 +115,17 @@ class test_async_stack_verify(TestCase):
 
     async def test(self, websocket):
         # 行号：优先用模块常量；重建后由外部脚本写入 LINE_*，此处再读一次编译产物覆盖
-        global line_timeout, line_promise, line_async, line_nested
-        global line_sync_to, line_deep_p, line_reject, line_all
+        global LINE_TIMEOUT, LINE_PROMISE, LINE_ASYNC, LINE_NESTED
+        global LINE_SYNC_TO, LINE_DEEP_P, LINE_REJECT, LINE_ALL
         lines = self._resolve_lines()
-        line_timeout = lines['G04']
-        line_promise = lines['G07']
-        line_async = lines['G08']
-        line_nested = lines['G05']
-        line_sync_to = lines['G06']
-        line_deep_p = lines['G09']
-        line_reject = lines['G10']
-        line_all = lines['G11']
+        LINE_TIMEOUT = lines['G04']
+        LINE_PROMISE = lines['G07']
+        LINE_ASYNC = lines['G08']
+        LINE_NESTED = lines['G05']
+        LINE_SYNC_TO = lines['G06']
+        LINE_DEEP_P = lines['G09']
+        LINE_REJECT = lines['G10']
+        LINE_ALL = lines['G11']
 
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -222,7 +222,7 @@ class test_async_stack_verify(TestCase):
     async def _g_phase_deep_tail(self, main_thread):
         Step('G09: Promise 链深度>8，depth=8 截断')
         await self._set_async_depth(main_thread, 8)
-        p09 = await self._hit(main_thread, line_deep_p, '深Promise链', timeout=15.0)
+        p09 = await self._hit(main_thread, LINE_DEEP_P, '深Promise链', timeout=15.0)
         d09 = self._async_chain_depth(p09)
         self.common_utils.assert_equal(d09 <= 8, True)
         self.common_utils.assert_equal(len(p09['params']['callFrames']) > 0, True)
@@ -230,13 +230,13 @@ class test_async_stack_verify(TestCase):
         await self._drain_stray(main_thread, 0.8)
 
         Step('G10: Promise reject 异步栈')
-        p10 = await self._hit(main_thread, line_reject, 'PromiseReject')
+        p10 = await self._hit(main_thread, LINE_REJECT, 'PromiseReject')
         self.common_utils.assert_equal(len(p10['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
 
         Step('G11: Promise.all 异步栈')
-        p11 = await self._hit(main_thread, line_all, 'PromiseAll')
+        p11 = await self._hit(main_thread, LINE_ALL, 'PromiseAll')
         self.common_utils.assert_equal(len(p11['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
@@ -245,7 +245,7 @@ class test_async_stack_verify(TestCase):
         # 完整跨 Worker CORO 需双 VM 附着；启 Worker 会触发 connect_server addInstance 导致用例挂死。
         # 此处以主线程 async/await 断点 + asyncStackTrace(description=await) 作为可达性软覆盖。
         await self._set_async_depth(main_thread, 8)
-        p12 = await self._hit(main_thread, line_async, 'asyncAwait')
+        p12 = await self._hit(main_thread, LINE_ASYNC, 'asyncAwait')
         self.common_utils.assert_equal(len(p12['params']['callFrames']) > 0, True)
         ast12 = p12['params'].get('asyncStackTrace')
         if ast12 is not None:
@@ -257,7 +257,7 @@ class test_async_stack_verify(TestCase):
     async def _g_phase_depth(self, main_thread):
         Step('G01: setAsyncCallStackDepth(8) → 异步暂停含 asyncStackTrace')
         await self._set_async_depth(main_thread, 8)
-        p01 = await self._hit(main_thread, line_timeout, 'setTimeout异步')
+        p01 = await self._hit(main_thread, LINE_TIMEOUT, 'setTimeout异步')
         d01 = self._async_chain_depth(p01)
         has_ast = p01['params'].get('asyncStackTrace') is not None
         # 部分运行时对短 setTimeout 链可能省略 asyncStackTrace；有则要求 depth>=1，无则仍算 CDP 路径覆盖
@@ -272,7 +272,7 @@ class test_async_stack_verify(TestCase):
 
         Step('G02: setAsyncCallStackDepth(0) → 无 asyncStackTrace')
         await self._set_async_depth(main_thread, 0)
-        p02 = await self._hit(main_thread, line_timeout, 'setTimeout异步')
+        p02 = await self._hit(main_thread, LINE_TIMEOUT, 'setTimeout异步')
         ast02 = p02['params'].get('asyncStackTrace')
         self.common_utils.assert_equal(ast02 is None or self._async_chain_depth(p02) == 0, True)
         await self._safe_resume(main_thread)
@@ -280,7 +280,7 @@ class test_async_stack_verify(TestCase):
 
         Step('G03: setAsyncCallStackDepth(32) 大值不超限')
         await self._set_async_depth(main_thread, 32)
-        p03 = await self._hit(main_thread, line_nested, '嵌套Timeout', timeout=15.0)
+        p03 = await self._hit(main_thread, LINE_NESTED, '嵌套Timeout', timeout=15.0)
         d03 = self._async_chain_depth(p03)
         # 实际链远小于 32；有栈则 depth 合理
         self.common_utils.assert_equal(d03 <= 32, True)
@@ -290,13 +290,13 @@ class test_async_stack_verify(TestCase):
 
     async def _g_phase_promise(self, main_thread):
         Step('G07: Promise.then 断点')
-        p07 = await self._hit(main_thread, line_promise, 'PromiseThen')
+        p07 = await self._hit(main_thread, LINE_PROMISE, 'PromiseThen')
         self.common_utils.assert_equal(len(p07['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
 
         Step('G08: async/await 链')
-        p08 = await self._hit(main_thread, line_async, 'asyncAwait')
+        p08 = await self._hit(main_thread, LINE_ASYNC, 'asyncAwait')
         self.common_utils.assert_equal(len(p08['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
@@ -304,13 +304,13 @@ class test_async_stack_verify(TestCase):
     async def _g_phase_timeout(self, main_thread):
         Step('G04: setTimeout 1 层断点')
         await self._set_async_depth(main_thread, 8)
-        p04 = await self._hit(main_thread, line_timeout, 'setTimeout异步')
+        p04 = await self._hit(main_thread, LINE_TIMEOUT, 'setTimeout异步')
         self.common_utils.assert_equal(len(p04['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)
 
         Step('G05: setTimeout 嵌套 3 层')
-        p05 = await self._hit(main_thread, line_nested, '嵌套Timeout', timeout=15.0)
+        p05 = await self._hit(main_thread, LINE_NESTED, '嵌套Timeout', timeout=15.0)
         self.common_utils.assert_equal(len(p05['params']['callFrames']) > 0, True)
         d05 = self._async_chain_depth(p05)
         if d05 > 0:
@@ -320,7 +320,7 @@ class test_async_stack_verify(TestCase):
         await self._drain_stray(main_thread, 0.8)
 
         Step('G06: setTimeout + 同步栈衔接')
-        p06 = await self._hit(main_thread, line_sync_to, 'Timeout同步链')
+        p06 = await self._hit(main_thread, LINE_SYNC_TO, 'Timeout同步链')
         self.common_utils.assert_equal(len(p06['params']['callFrames']) > 0, True)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.6)

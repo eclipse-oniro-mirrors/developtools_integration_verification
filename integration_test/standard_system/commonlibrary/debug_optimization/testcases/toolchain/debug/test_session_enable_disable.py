@@ -36,9 +36,9 @@ import debug_startup as dbg_st
 
 
 # Compiled DebugScenarios.ts 0-based CDP lines
-line_bp = 25          # scenarioBreakpointTest
-line_state = 35       # scenarioThreeStateMachine return
-line_step = 40        # scenarioStepping → funcA
+LINE_BP = 25          # scenarioBreakpointTest
+LINE_STATE = 35       # scenarioThreeStateMachine return
+LINE_STEP = 40        # scenarioStepping → funcA
 
 
 class test_session_enable_disable(TestCase):

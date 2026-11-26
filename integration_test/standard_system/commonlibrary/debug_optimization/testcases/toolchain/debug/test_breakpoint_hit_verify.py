@@ -35,16 +35,16 @@ import debug_startup as dbg_st
 
 
 # Compiled .ts 0-based CDP lines
-line_bp = 25          # scenarioBreakpointTest result
-line_bp2 = 26         # scenarioBreakpointTest counter++
-line_state = 35       # scenarioThreeStateMachine return
-line_step = 40        # scenarioStepping → funcA
-line_funca = 45       # funcA → funcB
-line_decl = 23        # let a = 10（声明行，B12 可能跳到可执行行）
-line_comment = 21     # 注释/文档行附近
-line_cross = 7        # CrossModuleHelper.process
-line_sendable = 10    # SendableHelper.increment
-line_out_of_range = 99999
+LINE_BP = 25          # scenarioBreakpointTest result
+LINE_BP2 = 26         # scenarioBreakpointTest counter++
+LINE_STATE = 35       # scenarioThreeStateMachine return
+LINE_STEP = 40        # scenarioStepping → funcA
+LINE_FUNCA = 45       # funcA → funcB
+LINE_DECL = 23        # let a = 10（声明行，B12 可能跳到可执行行）
+LINE_COMMENT = 21     # 注释/文档行附近
+LINE_CROSS = 7        # CrossModuleHelper.process
+LINE_SENDABLE = 10    # SendableHelper.increment
+LINE_OUT_OF_RANGE = 99999
 
 
 class test_breakpoint_hit_verify(TestCase):
@@ -309,7 +309,7 @@ class test_breakpoint_hit_verify(TestCase):
     async def _b_phase_basic_b(self, main_thread):
         Step('B07: 断点设到不存在的行')
         r_oor = await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_out_of_range))
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_OUT_OF_RANGE))
         # 错误或空 locations / 仍返回 id 均可；关键是不崩溃
         self.common_utils.assert_equal(r_oor.get('id') is not None, True)
         await self._clear_url_bps(main_thread)
@@ -354,7 +354,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(isinstance(locations, list), True)
         if len(locations) == 0:
             # 部分运行时返回空列表；用 setBreakpointByUrl.locations 作为可断点位置证据
-            # 探测断点用 line_bp，避免 resume 后沿单步路径误命中
+            # 探测断点用 LINE_BP，避免 resume 后沿单步路径误命中
             probe = await self.debugger_impl.send(
                 "Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
             probe_locs = probe.get('result', {}).get('locations', [])
@@ -423,7 +423,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(
             response['params']['callFrames'][0]['functionName'] in ('funcA', 'funcB'), True)
         await self._safe_resume(main_thread)
-        # 原 line_step 已移除：再点一次不应停在 scenarioStepping 行（可能无断点则不暂停）
+        # 原 LINE_STEP 已移除：再点一次不应停在 scenarioStepping 行（可能无断点则不暂停）
         # 清理后结束
         await self._clear_url_bps(main_thread)
 

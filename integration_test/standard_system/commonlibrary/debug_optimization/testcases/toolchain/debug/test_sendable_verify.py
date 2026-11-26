@@ -35,10 +35,10 @@ import debug_startup as dbg_st
 
 
 # Compiled 0-based lines（重建 HAP 后由 _resolve_lines 覆盖）
-line_sendable_cur = 11       # SendableCounter.increment: let cur
-line_sendable_before = 22    # runSendableIncrement: let before
-line_mixed_bridge = 0        # scenarioSendableMixed: let bridge（解析）
-line_promise_done = 0        # runSendablePromise: let done（解析）
+LINE_SENDABLE_CUR = 11       # SendableCounter.increment: let cur
+LINE_SENDABLE_BEFORE = 22    # runSendableIncrement: let before
+LINE_MIXED_BRIDGE = 0        # scenarioSendableMixed: let bridge（解析）
+LINE_PROMISE_DONE = 0        # runSendablePromise: let done（解析）
 
 
 class test_sendable_verify(TestCase):
@@ -66,10 +66,10 @@ class test_sendable_verify(TestCase):
             }
         }
         self._lines = {
-            'cur': line_sendable_cur,
-            'before': line_sendable_before,
-            'bridge': line_mixed_bridge,
-            'promise_done': line_promise_done,
+            'cur': LINE_SENDABLE_CUR,
+            'before': LINE_SENDABLE_BEFORE,
+            'bridge': LINE_MIXED_BRIDGE,
+            'promise_done': LINE_PROMISE_DONE,
         }
 
     def setup(self):

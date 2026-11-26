@@ -33,7 +33,7 @@ from implement_api import debugger_api, runtime_api
 import debug_startup as dbg_st
 
 
-line_sendable = 10         # SendableHelper.increment
+LINE_SENDABLE = 10         # SendableHelper.increment
 
 
 class test_drop_frame_verify(TestCase):
@@ -302,7 +302,7 @@ class test_drop_frame_verify(TestCase):
 
     async def _d_phase_sendable(self, main_thread):
         Step('D09: DropFrame 在 Sendable 方法')
-        response = await self._hit(main_thread, line_sendable, 'Sendable递增', url_key='sendable')
+        response = await self._hit(main_thread, LINE_SENDABLE, 'Sendable递增', url_key='sendable')
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
         drop_resp, paused, err = await self._drop_and_pause(main_thread, timeout=2.0)
         msg = ''
