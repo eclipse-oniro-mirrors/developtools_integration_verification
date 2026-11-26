@@ -14,7 +14,7 @@
  */
 /** AppFreeze TC-AF-03: 在 Ability onBackground 中阻塞主线程 */
 export class LifecycleFreezeFlag {
-    static blockOnBackground: boolean = false;
-    static blockOnForeground: boolean = false;
-    static blockOnDestroy: boolean = false;
+    public static blockOnBackground: boolean = false;
+    public static blockOnForeground: boolean = false;
+    public static blockOnDestroy: boolean = false;
 }

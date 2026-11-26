@@ -11,7 +11,7 @@ export function hspSimProcess(value: number): number {
 }
 
 export class HspSimModel {
-  id: number = 0;
+  public id: number = 0;
 
   constructor(seed: number) {
     this.id = seed + 1000; // @breakpoint J14 aboutToAppear 等效构造

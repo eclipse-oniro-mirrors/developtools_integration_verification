@@ -36,11 +36,11 @@ class SpecDerived extends SpecBase {
 }
 
 class EvalPet {
-  kind: string = 'pet';
+  public kind: string = 'pet';
 }
 
 class EvalCat extends EvalPet {
-  kind: string = 'cat';
+  public kind: string = 'cat';
 }
 
 export class DebugScenarios {

@@ -42,8 +42,8 @@ class ProxyRejectHandler implements ProxyHandler<Object> {
 }
 
 class CircularJsonHolder {
-    name: string = 'nj';
-    self: CircularJsonHolder | null = null;
+    public name: string = 'nj';
+    public self: CircularJsonHolder | null = null;
 }
 
 export class ExceptionScenarios {

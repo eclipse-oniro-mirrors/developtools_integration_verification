@@ -4,8 +4,8 @@
 
 @Sendable
 export class SendableCounter {
-  id: string = 'sendable-1';
-  count: number = 0;
+  public id: string = 'sendable-1';
+  public count: number = 0;
 
   increment(): number {
     this.count = this.count + 1;

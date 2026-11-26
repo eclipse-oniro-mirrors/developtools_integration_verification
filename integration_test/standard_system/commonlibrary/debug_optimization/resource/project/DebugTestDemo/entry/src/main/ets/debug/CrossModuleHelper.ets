@@ -6,7 +6,7 @@
 export const HAR_MODULE_CONSTANT: number = 42;
 
 export class HarDataModel {
-  value: number = 0;
+  public value: number = 0;
 
   constructor(seed: number) {
     this.value = seed; // @breakpoint J07

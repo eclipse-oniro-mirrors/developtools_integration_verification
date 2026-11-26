@@ -3,18 +3,18 @@
 """HotreloadTestDemo 产物归档脚本
 
 职责：
-  1) 构建工程，产出 hap；
-  2) 把最新的 signed hap 复制为 resource/hap/hotreload_test.hap；
-  3) 把工程 outputs 目录里最新的热重载 hqf 复制为 resource/hqf/HotreloadTestDemo.hqf，
-     并写一份 .meta.json（含 patch.json 内容与 sha256），供用例核对基线。
+1) 构建工程，产出 hap；
+2) 把最新的 signed hap 复制为 resource/hap/hotreload_test.hap；
+3) 把工程 outputs 目录里最新的热重载 hqf 复制为 resource/hqf/HotreloadTestDemo.hqf，
+并写一份 .meta.json（含 patch.json 内容与 sha256），供用例核对基线。
 
 说明：
-  hqf 只能由 DevEco Studio 的热重载/增量调试构建生成（hvigor 命令行没有 assembleHqf 任务），
-  本脚本不伪造补丁，只做「选取最新产物 + 归档 + 记录元信息」。
+hqf 只能由 DevEco Studio 的热重载/增量调试构建生成（hvigor 命令行没有 assembleHqf 任务），
+本脚本不伪造补丁，只做「选取最新产物 + 归档 + 记录元信息」。
 
 用法（在 debug_optimization 仓库根目录下）：
-  python resource/project/HotreloadTestDemo/make_assets.py            # 构建并归档
-  python resource/project/HotreloadTestDemo/make_assets.py --no-build # 只归档现有产物"""
+python resource/project/HotreloadTestDemo/make_assets.py            # 构建并归档
+python resource/project/HotreloadTestDemo/make_assets.py --no-build # 只归档现有产物"""
 
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");

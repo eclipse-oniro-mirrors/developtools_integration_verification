@@ -138,7 +138,7 @@ export class DebugScenarios {
      * 场景9: 热重载可变值
      * 此变量的值可通过HQF补丁修改,用于验证热/冷重载
      */
-    static reloadValue: string = 'before-reload';
+    public static reloadValue: string = 'before-reload';
 
     scenarioReloadTest(): string {
         return DebugScenarios.reloadValue; // @breakpoint
