@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_cpp_crash_signal_reentry_verify(TestCase):
+class TestCppCrashSignalReentryVerify(TestCase):
     """TC-CP-13: SIGSEGV handler 重入保护"""
 
     def __init__(self, controllers):

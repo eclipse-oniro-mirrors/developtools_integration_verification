@@ -28,7 +28,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_nj_ark_ui_framework_verify(TestCase):
+class TestNjArkUiFrameworkVerify(TestCase):
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__

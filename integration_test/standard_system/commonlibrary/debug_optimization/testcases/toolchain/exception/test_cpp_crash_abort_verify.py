@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_cpp_crash_abort_verify(TestCase):
+class TestCppCrashAbortVerify(TestCase):
     """TC-CP-02: SIGABRT → cppcrash"""
 
     def __init__(self, controllers):

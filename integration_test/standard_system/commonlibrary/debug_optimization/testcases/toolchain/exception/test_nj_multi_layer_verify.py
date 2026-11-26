@@ -28,7 +28,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_nj_multi_layer_verify(TestCase):
+class TestNjMultiLayerVerify(TestCase):
 
     def __init__(self, controllers):
         self.tag = self.__class__.__name__

@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_app_freeze_main_stack_verify(TestCase):
+class TestAppFreezeMainStackVerify(TestCase):
     """TC-AF-06: appfreeze 主线程栈含 freeze 调用链"""
 
     def __init__(self, controllers):

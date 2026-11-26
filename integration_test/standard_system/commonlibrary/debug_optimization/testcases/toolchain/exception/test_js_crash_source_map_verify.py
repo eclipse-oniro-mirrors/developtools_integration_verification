@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_js_crash_source_map_verify(TestCase):
+class TestJsCrashSourceMapVerify(TestCase):
     """TC-JS-07: jscrash SourceMap 翻译（栈顶 .ets 行号>0）"""
 
     def __init__(self, controllers):

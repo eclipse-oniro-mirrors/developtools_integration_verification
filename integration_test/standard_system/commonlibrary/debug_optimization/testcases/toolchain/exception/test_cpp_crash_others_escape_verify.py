@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_cpp_crash_others_escape_verify(TestCase):
+class TestCppCrashOthersEscapeVerify(TestCase):
     """TC-CP-10 / TC-ES-06: 连续 3 次 OTHERS native crash → escape"""
 
     def __init__(self, controllers):

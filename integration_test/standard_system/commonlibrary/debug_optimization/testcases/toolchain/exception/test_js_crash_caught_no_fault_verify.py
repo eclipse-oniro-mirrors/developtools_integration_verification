@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_js_crash_caught_no_fault_verify(TestCase):
+class TestJsCrashCaughtNoFaultVerify(TestCase):
     """TC-JS-10: try-catch 捕获后不产生 jscrash"""
 
     def __init__(self, controllers):

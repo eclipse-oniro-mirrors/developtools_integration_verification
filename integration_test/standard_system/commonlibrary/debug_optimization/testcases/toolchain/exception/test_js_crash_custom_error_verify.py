@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_js_crash_custom_error_verify(TestCase):
+class TestJsCrashCustomErrorVerify(TestCase):
     """TC-JS-05: 未捕获自定义异常类 → jscrash"""
 
     def __init__(self, controllers):

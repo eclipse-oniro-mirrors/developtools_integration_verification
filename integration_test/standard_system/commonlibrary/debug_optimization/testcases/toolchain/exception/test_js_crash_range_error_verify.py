@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_js_crash_range_error_verify(TestCase):
+class TestJsCrashRangeErrorVerify(TestCase):
     """TC-JS-03: 未捕获 RangeError → jscrash 回栈"""
 
     def __init__(self, controllers):

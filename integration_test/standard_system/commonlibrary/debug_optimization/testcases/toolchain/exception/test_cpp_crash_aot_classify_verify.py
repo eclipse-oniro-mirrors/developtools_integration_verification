@@ -27,7 +27,7 @@ from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 from aot_pipeline import AotPipelineHelper
 
 
-class test_cpp_crash_aot_classify_verify(TestCase):
+class TestCppCrashAotClassifyVerify(TestCase):
     """TC-CP-07: AOT 路径 native crash → cppcrash 分类 AOT_CRASH"""
 
     def __init__(self, controllers):

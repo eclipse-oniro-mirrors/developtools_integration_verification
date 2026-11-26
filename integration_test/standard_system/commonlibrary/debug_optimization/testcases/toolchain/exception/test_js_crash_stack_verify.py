@@ -26,7 +26,7 @@ from hypium import UiDriver
 from exception_all_utils import ExceptionCommonUtils, ExceptionUiUtils
 
 
-class test_js_crash_stack_verify(TestCase):
+class TestJsCrashStackVerify(TestCase):
     """
     JSCrash异常回栈验证
     : "未捕获异常" → scenarioUncaughtException() throw Error → JSCrash → faultlog
