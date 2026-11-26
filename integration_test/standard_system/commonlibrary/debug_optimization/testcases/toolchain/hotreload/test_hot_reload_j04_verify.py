@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_j04_verify(TestCase):
+class TestHotReloadJ04Verify(TestCase):
     CASE_ID = 'J04'
 
     CASE_TITLE = 'J04 文件未找到'

@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_e09_verify(TestCase):
+class TestHotReloadE09Verify(TestCase):
     CASE_ID = 'E09'
 
     CASE_TITLE = 'E09 新增 import'

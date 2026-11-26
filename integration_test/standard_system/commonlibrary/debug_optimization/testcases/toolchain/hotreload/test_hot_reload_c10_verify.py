@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_c10_verify(TestCase):
+class TestHotReloadC10Verify(TestCase):
     CASE_ID = 'C10'
 
     CASE_TITLE = 'C10 修改接口实现'

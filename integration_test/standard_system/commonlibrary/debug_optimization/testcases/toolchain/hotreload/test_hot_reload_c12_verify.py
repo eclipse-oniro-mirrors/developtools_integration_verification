@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_c12_verify(TestCase):
+class TestHotReloadC12Verify(TestCase):
     CASE_ID = 'C12'
 
     CASE_TITLE = 'C12 删除类'

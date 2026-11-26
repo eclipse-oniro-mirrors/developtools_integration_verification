@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_c06_verify(TestCase):
+class TestHotReloadC06Verify(TestCase):
     CASE_ID = 'C06'
 
     CASE_TITLE = 'C06 IMM8 vs IMM16 字节码'

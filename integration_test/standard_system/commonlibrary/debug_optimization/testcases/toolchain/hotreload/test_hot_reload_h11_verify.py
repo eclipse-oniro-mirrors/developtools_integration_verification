@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_h11_verify(TestCase):
+class TestHotReloadH11Verify(TestCase):
     CASE_ID = 'H11'
 
     CASE_TITLE = 'H11 LoadPatchIfNeeded 基本流程'

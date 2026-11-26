@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_a06_verify(TestCase):
+class TestHotReloadA06Verify(TestCase):
     CASE_ID = 'A06'
 
     CASE_TITLE = 'A06 连续两次热重载同一函数'

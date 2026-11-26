@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_h06_verify(TestCase):
+class TestHotReloadH06Verify(TestCase):
     CASE_ID = 'H06'
 
     CASE_TITLE = 'H06 LoadPatch cold patch 路径'

@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_a12_verify(TestCase):
+class TestHotReloadA12Verify(TestCase):
     CASE_ID = 'A12'
 
     CASE_TITLE = 'A12 全局变量当前值保留'

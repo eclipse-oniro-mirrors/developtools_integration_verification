@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_d11_verify(TestCase):
+class TestHotReloadD11Verify(TestCase):
     CASE_ID = 'D11'
 
     CASE_TITLE = 'D11 已访问页面热重载'

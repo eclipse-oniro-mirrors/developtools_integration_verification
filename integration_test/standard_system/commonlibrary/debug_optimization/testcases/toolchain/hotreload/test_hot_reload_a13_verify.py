@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_a13_verify(TestCase):
+class TestHotReloadA13Verify(TestCase):
     CASE_ID = 'A13'
 
     CASE_TITLE = 'A13 新增全局变量'

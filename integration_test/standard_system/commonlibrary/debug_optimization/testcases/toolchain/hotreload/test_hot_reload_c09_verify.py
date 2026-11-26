@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_c09_verify(TestCase):
+class TestHotReloadC09Verify(TestCase):
     CASE_ID = 'C09'
 
     CASE_TITLE = 'C09 修改类继承关系'

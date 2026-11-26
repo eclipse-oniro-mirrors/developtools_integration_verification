@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_d09_verify(TestCase):
+class TestHotReloadD09Verify(TestCase):
     CASE_ID = 'D09'
 
     CASE_TITLE = 'D09 backgroundColor 修改'

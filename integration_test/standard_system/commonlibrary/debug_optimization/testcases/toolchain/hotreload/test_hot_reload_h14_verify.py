@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_h14_verify(TestCase):
+class TestHotReloadH14Verify(TestCase):
     CASE_ID = 'H14'
 
     CASE_TITLE = 'H14 CheckAndGetPatch 冷重载入口'

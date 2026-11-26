@@ -36,7 +36,7 @@ from hypium import UiDriver, BY, MatchPattern
 from all_utils import CommonUtils, UiUtils
 
 
-class test_hot_reload_d05_verify(TestCase):
+class TestHotReloadD05Verify(TestCase):
     CASE_ID = 'D05'
 
     CASE_TITLE = 'D05 @Link 修改'
