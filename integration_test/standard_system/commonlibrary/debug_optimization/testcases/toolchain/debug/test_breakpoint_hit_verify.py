@@ -376,19 +376,19 @@ class test_breakpoint_hit_verify(TestCase):
 
     async def _b_phase_sym_b(self, main_thread):
         Step('B21: 多文件断点')
-        line_cross = self._b_aux['cross_har']
-        line_sendable = self._b_aux['sendable_inc']
+        har_line = self._b_aux['cross_har']
+        sendable_line = self._b_aux['sendable_inc']
         await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
         await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_cross, 'cross_module'))
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(har_line, 'cross_module'))
         await self.debugger_impl.send(
-            "Debugger.setBreakpointByUrl", main_thread, self._bp(line_sendable, 'sendable'))
+            "Debugger.setBreakpointByUrl", main_thread, self._bp(sendable_line, 'sendable'))
         response = await self._click_pause(main_thread, '断点测试')
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
         await self._safe_resume(main_thread)
         await dbg_st.force_to_running(
             self.debugger_impl, self.config['websocket'], main_thread, rounds=12)
-        cross_bp = self._bp(line_cross, 'cross_module')
+        cross_bp = self._bp(har_line, 'cross_module')
         response = await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, cross_bp, '跨HAR工具', scenarios_url=None)
@@ -396,7 +396,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._safe_resume(main_thread)
         await dbg_st.clear_url_breakpoints(
             self.debugger_impl, main_thread, self.config['file_path']['debug_scenarios'])
-        send_bp = self._bp(line_sendable, 'sendable')
+        send_bp = self._bp(sendable_line, 'sendable')
         response = await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, send_bp, 'Sendable递增', scenarios_url=None)

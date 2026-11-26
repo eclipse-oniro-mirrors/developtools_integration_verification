@@ -109,12 +109,12 @@ class test_exception_verify(TestCase):
         await self._set_poe(main_thread, debugger.PauseOnExceptionsState.NONE)
         await self._clear_bps(main_thread)
         sc = dbg_st.resolve_scenario_lines(resource_path)
-        line_loop = sc['state_loop']
-        self.driver.log_info(f'F lines: loop={line_loop} throw={sc["throw_f05"]}')
+        loop_line = sc['state_loop']
+        self.driver.log_info(f'F lines: loop={loop_line} throw={sc["throw_f05"]}')
 
         # ----- F-1 主动暂停 -----
         # 说明：空闲 UI 线程上 Debugger.pause 可能只回 result、等下次 JS 才 paused
-        self._f_line_loop = line_loop
+        self._f_line_loop = loop_line
         self._f_scenarios_url = self.config['file_path']['debug_scenarios']
 
         await self._f_phase_pause(main_thread)
