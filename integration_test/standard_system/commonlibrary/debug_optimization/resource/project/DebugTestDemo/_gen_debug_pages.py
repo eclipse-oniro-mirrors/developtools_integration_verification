@@ -164,34 +164,41 @@ struct {struct_name} {{
 """
 
 
+def _index_section(header: str, page: str, buttons, seen: set) -> str:
+    nav = (
+        f"            Button('进入{header}')\n"
+        f"              .width('85%')\n"
+        f"              .margin({{ top: 6 }})\n"
+        f"              .fontSize(12)\n"
+        f"              .onClick(() => {{\n"
+        f"                this.getUIContext().getRouter().pushUrl({{ url: 'pages/{page}' }});\n"
+        f"              }})"
+    )
+    btn_lines = [
+        f"            Text('{header}')\n"
+        f"              .fontSize(18)\n"
+        f"              .fontWeight(FontWeight.Medium)\n"
+        f"              .margin({{ top: 16, bottom: 4 }})",
+        nav,
+    ]
+    for label, call, is_async in buttons:
+        if label in seen:
+            continue
+        seen.add(label)
+        onclick = onclick_for(label, call, is_async)
+        btn_lines.append(
+            f"            Button('{label}')\n"
+            f"              .width('85%')\n"
+            f"              .margin({{ top: 8 }})\n"
+            f"{onclick}"
+        )
+    return "\n".join(btn_lines)
+
+
 def gen_index_flat() -> str:
     """Flat Index: module headers + all buttons (hypium-friendly, no router)."""
-    # dedupe buttons by label keeping first occurrence order across modules
-    seen = set()
-    sections = []
-    for _k, header, page, _t, buttons in MODULES:
-        nav = (
-            f"            Button('进入{header}')\n"
-            f"              .width('85%')\n"
-            f"              .margin({{ top: 6 }})\n"
-            f"              .fontSize(12)\n"
-            f"              .onClick(() => {{\n"
-            f"                this.getUIContext().getRouter().pushUrl({{ url: 'pages/{page}' }});\n"
-            f"              }})"
-        )
-        btn_lines = [f"            Text('{header}')\n              .fontSize(18)\n              .fontWeight(FontWeight.Medium)\n              .margin({{ top: 16, bottom: 4 }})", nav]
-        for label, call, is_async in buttons:
-            if label in seen:
-                continue
-            seen.add(label)
-            onclick = onclick_for(label, call, is_async)
-            btn_lines.append(
-                f"            Button('{label}')\n"
-                f"              .width('85%')\n"
-                f"              .margin({{ top: 8 }})\n"
-                f"{onclick}"
-            )
-        sections.append("\n".join(btn_lines))
+    seen: set = set()
+    sections = [_index_section(header, page, buttons, seen) for _k, header, page, _t, buttons in MODULES]
     body = "\n\n".join(sections)
     return f"""
 import {{ DebugScenarios }} from '../debug/DebugScenarios';

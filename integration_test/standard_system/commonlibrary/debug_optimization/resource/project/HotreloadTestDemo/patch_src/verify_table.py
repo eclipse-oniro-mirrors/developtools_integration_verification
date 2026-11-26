@@ -50,11 +50,7 @@ def fail(msg):
     errors.append(msg)
 
 
-def main():
-    text = ETS.read_text(encoding='utf-8')
-    lines = text.splitlines()
-
-    # 1. 锚点
+def _check_anchors(lines) -> dict:
     anchors = {}
     for line in lines:
         m = ANCHOR.match(line)
@@ -68,8 +64,10 @@ def main():
             fail('缺少锚点：%s' % row[0])
     if set(V2_TABLE) - set(anchors):
         fail('V2_TABLE 里的编号缺锚点：%s' % sorted(set(V2_TABLE) - set(anchors)))
+    return anchors
 
-    # 2/3. 语义值
+
+def _check_semantics(lines) -> None:
     src_consts = {}
     for line in lines:
         m = CONST.search(line)
@@ -99,7 +97,8 @@ def main():
     if 'C09' in V2_TABLE or 'C10' in V2_TABLE:
         fail('C09/C10 属结构变更（编译侧拒绝），不应出现在 V2_TABLE')
 
-    # 4. 标题 / 修改内容
+
+def _check_titles(text: str) -> None:
     title_block = text.split('static titleOf')[1].split('static changeOf')[0] if 'static titleOf' in text else ''
     change_block = text.split('static changeOf')[1].split('static probe')[0] if 'static changeOf' in text else ''
     titles = {m.group('id'): (m.group('val') if m.group('val') is not None else m.group('dval'))
@@ -112,6 +111,14 @@ def main():
             fail('%s titleOf 与 patch_table 不一致：%r' % (rid, titles.get(rid)))
         if changes.get(rid) != change:
             fail('%s changeOf 与 patch_table 不一致：\n  源码 %r\n  表   %r' % (rid, changes.get(rid), change))
+
+
+def main():
+    text = ETS.read_text(encoding='utf-8')
+    lines = text.splitlines()
+    _check_anchors(lines)
+    _check_semantics(lines)
+    _check_titles(text)
 
     if errors:
         print('[FAIL] %s 处不一致' % len(errors))

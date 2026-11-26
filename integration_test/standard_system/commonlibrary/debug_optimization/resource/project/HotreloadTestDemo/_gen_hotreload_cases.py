@@ -243,8 +243,7 @@ REJECT_HELPERS = '''
 '''
 
 
-def infra_block(mode):
-    """公共基础设施：hqf 解析 / setup / teardown / 断言封装 / 动作封装。"""
+def _infra_resolve(mode: str) -> str:
     reject = mode.startswith('reject')
     resolve = '''
     def _resolve_hqf(self):
@@ -275,25 +274,18 @@ def infra_block(mode):
         self.config['hqf_local_path'] = str(local)
         self.config['hqf_remote_path'] = '/data/%s' % local.name
 '''
-    if reject and mode == 'reject_no_base':
-        setup_start = '''
-    def setup(self):
+    return resolve
+
+
+_SETUP_INSTALL = '''
         Step('1.安装应用')
         if not Path(self.config['hap_path']).is_file():
             raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
         self.driver.install_app(self.config['hap_path'], '-r')
         self._resolve_hqf()
-        Step('2.不启动应用：base ABC 未执行，用于构造 FILE_NOT_EXECUTED')
-        time.sleep(1)
 '''
-    elif reject and mode == 'reject_no_file':
-        setup_start = '''
-    def setup(self):
-        Step('1.安装应用')
-        if not Path(self.config['hap_path']).is_file():
-            raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
-        self.driver.install_app(self.config['hap_path'], '-r')
-        self._resolve_hqf()
+
+_SETUP_LAUNCH = '''
         Step('2.启动应用(普通模式)')
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
         self.config['pid'] = self.common_utils.get_pid(self.config['bundle_name'])
@@ -305,30 +297,62 @@ def infra_block(mode):
         Step('4.等待应用UI加载完成')
         time.sleep(3)
 '''
+
+
+def _infra_setup(mode: str) -> str:
+    if mode.startswith('reject') and mode == 'reject_no_base':
+        body = _SETUP_INSTALL + "        Step('2.不启动应用：base ABC 未执行，用于构造 FILE_NOT_EXECUTED')\n        time.sleep(1)\n"
     else:
-        setup_start = '''
-    def setup(self):
-        Step('1.安装应用')
-        if not Path(self.config['hap_path']).is_file():
-            raise AssertionError('缺少 hap 文件 %s，请先执行 make_assets.py' % self.config['hap_path'])
-        self.driver.install_app(self.config['hap_path'], '-r')
-        self._resolve_hqf()
-        Step('2.启动应用(普通模式)')
-        self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
-        self.config['pid'] = self.common_utils.get_pid(self.config['bundle_name'])
-        if not (self.config['pid'] != 0):
-            raise AssertionError('Failed to get pid of %s' % self.config['bundle_name'])
-        Step('3.设置屏幕常亮并关闭 USB 弹窗')
-        self.ui_utils.keep_awake()
-        self.ui_utils.dismiss_usb_dialog()
-        Step('4.等待应用UI加载完成')
-        time.sleep(3)
-'''
-    body = resolve + setup_start
-    return resolve, setup_start
+        body = _SETUP_INSTALL + _SETUP_LAUNCH
+    return '    def setup(self):\n' + body
+
+
+def infra_block(mode):
+    """公共基础设施：hqf 解析 / setup / teardown / 断言封装 / 动作封装。"""
+    return _infra_resolve(mode), _infra_setup(mode)
 
 
 inf_resolve_placeholder = ''
+
+PY_ASSERT_HELPERS = '''
+    # ------------------------------------------------------------------ 断言封装
+    def _text_visible(self, text):
+        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
+
+    def _assert_text(self, text, present, label):
+        visible = self._text_visible(text)
+        if visible != present:
+            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
+        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
+
+    def _assert_pid_alive(self, label):
+        pid = self.common_utils.get_pid(self.config['bundle_name'])
+        self.common_utils.assert_equal(pid != 0, True)
+        self.driver.log_info('%s: pid=%s' % (label, pid))
+        return pid
+
+    def _hot_reload(self):
+        self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
+        self.common_utils.hot_reload(self.config['hqf_remote_path'])
+        time.sleep(2)
+
+    def _click_row(self):
+        if not self.ROW_ID:
+            return
+        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
+        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
+        time.sleep(1)
+'''
+
+PY_ASSERT_HELPERS_FLOW_CLICK = PY_ASSERT_HELPERS.replace(
+    "    def _click_row(self):\n        if not self.ROW_ID:\n            return\n"
+    "        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)\n"
+    "        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)\n        time.sleep(1)\n",
+    "    def _click_row(self):\n"
+    '        """流程类用例没有专属行：按 A01 标题点击，用于验证 UI 仍可交互"""\n'
+    "        Step('辅助步骤：点击「A01 基本函数体修改」确认 UI 仍可交互')\n"
+    "        self.ui_utils.click_button_by_text('A01 基本函数体修改')\n        time.sleep(1)\n",
+)
 
 
 def py_for_row(row):
@@ -367,35 +391,7 @@ def py_for_row(row):
 '''
     text += TAIL
     text += resolve
-    text += '''
-    # ------------------------------------------------------------------ 断言封装
-    def _text_visible(self, text):
-        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
-
-    def _assert_text(self, text, present, label):
-        visible = self._text_visible(text)
-        if visible != present:
-            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
-        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
-
-    def _assert_pid_alive(self, label):
-        pid = self.common_utils.get_pid(self.config['bundle_name'])
-        self.common_utils.assert_equal(pid != 0, True)
-        self.driver.log_info('%s: pid=%s' % (label, pid))
-        return pid
-
-    def _hot_reload(self):
-        self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
-        self.common_utils.hot_reload(self.config['hqf_remote_path'])
-        time.sleep(2)
-
-    def _click_row(self):
-        if not self.ROW_ID:
-            return
-        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
-        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
-        time.sleep(1)
-'''
+    text += PY_ASSERT_HELPERS
     return text
 
 
@@ -438,35 +434,20 @@ def py_for_flow(item):
 '''
     text += TAIL
     text += resolve
-    text += '''
-    # ------------------------------------------------------------------ 断言封装
-    def _text_visible(self, text):
-        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
-
-    def _assert_text(self, text, present, label):
-        visible = self._text_visible(text)
-        if visible != present:
-            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
-        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
-
-    def _assert_pid_alive(self, label):
-        pid = self.common_utils.get_pid(self.config['bundle_name'])
-        self.common_utils.assert_equal(pid != 0, True)
-        self.driver.log_info('%s: pid=%s' % (label, pid))
-        return pid
-
-    def _hot_reload(self):
-        self.common_utils.push_hqf(self.config['hqf_local_path'], self.config['hqf_remote_path'])
-        self.common_utils.hot_reload(self.config['hqf_remote_path'])
-        time.sleep(2)
-
-    def _click_row(self):
-        """流程类用例没有专属行：按 A01 标题点击，用于验证 UI 仍可交互"""
-        Step('辅助步骤：点击「A01 基本函数体修改」确认 UI 仍可交互')
-        self.ui_utils.click_button_by_text('A01 基本函数体修改')
-        time.sleep(1)
-'''
+    text += PY_ASSERT_HELPERS_FLOW_CLICK
     return text
+
+
+def _reject_process_preamble(mode: str) -> str:
+    if mode == 'reject_no_base':
+        return "        Step('5.应用未启动（base 未执行），直接尝试加载补丁')\n"
+    return (
+        "        pid_before = self._assert_pid_alive('before reload')\n"
+        "        Step('5.确认补丁前面板语义值为 v1：%s（点击按钮后才求值）' % self.OLD_TEXT)\n"
+        "        self._click_row()\n"
+        "        self._assert_text(self.OLD_TEXT, True, 'before reload')\n"
+        "        self.common_utils.assert_equal(pid_before != 0, True)\n"
+    )
 
 
 def py_for_reject(case_id, point, change, mode, semantic):
@@ -499,43 +480,9 @@ def py_for_reject(case_id, point, change, mode, semantic):
         self.driver.stop_app(self.config['bundle_name'])
         Step('10.卸载应用')
         self.driver.uninstall_app(self.config['bundle_name'])
-
-    # ------------------------------------------------------------------ 断言封装
-    def _text_visible(self, text):
-        return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
-
-    def _assert_text(self, text, present, label):
-        visible = self._text_visible(text)
-        if visible != present:
-            raise AssertionError('%s: text "%s" expect present=%s, actual=%s' % (label, text, present, visible))
-        self.driver.log_info('%s: text "%s" present=%s ok' % (label, text, present))
-
-    def _assert_pid_alive(self, label):
-        pid = self.common_utils.get_pid(self.config['bundle_name'])
-        self.common_utils.assert_equal(pid != 0, True)
-        self.driver.log_info('%s: pid=%s' % (label, pid))
-        return pid
-
-    def _click_row(self):
-        if not self.ROW_ID:
-            return
-        Step('辅助步骤：按标题定位并点击行按钮「%s」' % self.BUTTON_TEXT)
-        self.ui_utils.click_button_by_text(self.BUTTON_TEXT)
-        time.sleep(1)
-''' + REJECT_HELPERS + '''
+''' + PY_ASSERT_HELPERS + REJECT_HELPERS + '''
     def process(self):
-'''
-    if mode == 'reject_no_base':
-        text += '''        Step('5.应用未启动（base 未执行），直接尝试加载补丁')
-'''
-    else:
-        text += '''        pid_before = self._assert_pid_alive('before reload')
-        Step('5.确认补丁前面板语义值为 v1：%s（点击按钮后才求值）' % self.OLD_TEXT)
-        self._click_row()
-        self._assert_text(self.OLD_TEXT, True, 'before reload')
-        self.common_utils.assert_equal(pid_before != 0, True)
-'''
-    text += REJECT_BODY[mode]
+''' + _reject_process_preamble(mode) + REJECT_BODY[mode]
     return text
 
 
