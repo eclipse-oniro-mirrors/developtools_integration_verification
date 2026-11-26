@@ -15,7 +15,7 @@ OpenHarmony **G.NAM.01** 要求 Python 模块文件名为 **snake_case**。
 
 批量工具：`debug_optimization/tools/codecheck_snake_debug_cases.py`（Windows 下 `Test*.py` glob 会误匹配已改名的 `test_*.py`，脚本内已加 `stem.startswith("Test")` 防护）。
 
-`exception` / `hotreload` / `profiler` 目录命名整改可复用 `tools/codecheck_snake_debug_cases.py`。
+`exception`、`hotreload` 及 CPU/堆采样用例子目录（与 debug 同级，见仓库 `testcases/toolchain/` 树形布局）命名整改可复用 `tools/codecheck_snake_debug_cases.py`。
 
 **CodeCheck 整改范围**：仅修改 `debug_optimization/testcases/` 与 `debug_optimization/resource/` 下的文件（**不含** `resource/md/`、`resource/hap/`，见仓库根 `SUBMIT_SCOPE.md`）；**不改** `aw/`、`docs/`、`skills/`、`scripts/` 等。WordsTool / G.CLS.06 / OAT.4 等脚本默认只扫可提交范围（`codecheck_wordtool_md.py` 已跳过 `resource/md/`）。
 
