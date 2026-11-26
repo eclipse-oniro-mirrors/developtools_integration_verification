@@ -117,7 +117,8 @@ class test_sendable_verify(TestCase):
         # ----- I01：Sendable 模块断点 -----
         await self._i_phase_bp(main_thread)
         await self._i_phase_drop(main_thread)
-        await self._i_phase_mixed(main_thread)
+        await self._i_mix_a1(main_thread)
+        await self._i_mix_a2(main_thread)
         await self._i_phase_promise(main_thread)
         await self._cleanup(websocket, main_thread)
 
@@ -171,7 +172,7 @@ class test_sendable_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.5)
 
-    async def _i_phase_mixed(self, main_thread):
+    async def _i_mix_a1(self, main_thread):
         Step('I07: Sendable MethodType 弹出（退出后非 Sendable 帧）')
         try:
             # 先命中非 Sendable wrapper（before）
@@ -191,14 +192,13 @@ class test_sendable_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
 
-        # ----- I08：混合帧 -----
+    async def _i_mix_a2(self, main_thread):
         Step('I08: Sendable + 非 Sendable 混合帧')
         try:
             line_bridge = self._lines['bridge'] or self._lines['cur']
             url_key = 'debug_scenarios' if self._lines['bridge'] else 'sendable'
             btn = 'Sendable混合' if self._lines['bridge'] else 'Sendable递增'
             paused_mix = await self._hit(main_thread, line_bridge, btn, url_key=url_key)
-            # 若停在 bridge，再 resume 到 increment；或直接在 increment 看多层帧
             frames_mix = self._frames(paused_mix)
             if url_key == 'debug_scenarios':
                 await self._clear_bps(main_thread)
@@ -210,7 +210,6 @@ class test_sendable_verify(TestCase):
                     frames_mix = self._frames(paused_mix)
                 except Exception:
                     pass
-            # 至少一层；若多层则认为混合栈成立
             has_stack = len(frames_mix) >= 1
             multi = len(frames_mix) >= 2
             names = [str(f.get('functionName') or '') for f in frames_mix]

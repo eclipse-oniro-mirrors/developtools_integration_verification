@@ -122,10 +122,13 @@ class test_step_into_verify(TestCase):
         self._c_line_drop_base = LINE_DROP_BASE
         self._c_depths = None
 
-        await self._c_phase_core_a(main_thread)
+        await self._c_core_a1(main_thread)
+        await self._c_core_a2(main_thread)
         await self._c_phase_core_b(main_thread)
-        await self._c_phase_loop_smart(main_thread)
-        await self._c_phase_bp_mix_a(main_thread)
+        await self._c_loop_a(main_thread)
+        await self._c_loop_b(main_thread)
+        await self._c_bp_a1(main_thread)
+        await self._c_bp_a2(main_thread)
         await self._c_phase_bp_mix_b(main_thread)
         _ = self._c_line_drop_base
         _ = self._c_line_smart_c
@@ -141,7 +144,7 @@ class test_step_into_verify(TestCase):
             condition=None
         )
 
-    async def _c_phase_bp_mix_a(self, main_thread):
+    async def _c_bp_a1(self, main_thread):
         Step('C12: 单步后断点命中（断点优先于单步）')
         await self._safe_resume(main_thread)
         await self._clear_bps(main_thread)
@@ -192,6 +195,7 @@ class test_step_into_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
+    async def _c_bp_a2(self, main_thread):
         Step('C17/C20: 同语言 stepInto — Hybrid flag 不残留')
         response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
@@ -214,7 +218,7 @@ class test_step_into_verify(TestCase):
     async def _c_phase_bp_mix_b(self, main_thread):
         pass
 
-    async def _c_phase_core_a(self, main_thread):
+    async def _c_core_a1(self, main_thread):
         Step('C01: stepInto 进入子函数')
         response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         self.common_utils.assert_equal(
@@ -251,6 +255,7 @@ class test_step_into_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
+    async def _c_core_a2(self, main_thread):
         Step('C06: stepInto 到最深层')
         response = await self._hit(main_thread, self._c_line_step, '单步调试测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
@@ -317,7 +322,7 @@ class test_step_into_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
-    async def _c_phase_loop_smart(self, main_thread):
+    async def _c_loop_a(self, main_thread):
         Step('C07: stepOver 在循环中')
         response = await self._hit(main_thread, self._c_line_loop, '状态机测试')
         self.common_utils.assert_equal(
@@ -363,6 +368,7 @@ class test_step_into_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread)
 
+    async def _c_loop_b(self, main_thread):
         Step('C10: smartStepInto 多级')
         response = await self._hit(main_thread, self._c_line_smart_a, '智能步入测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)

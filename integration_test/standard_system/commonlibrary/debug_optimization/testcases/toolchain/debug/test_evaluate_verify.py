@@ -118,9 +118,13 @@ class test_evaluate_verify(TestCase):
         self._e_line_class = LINE_CLASS
         self._e_line_sendable = LINE_SENDABLE
 
-        await self._e_phase_local_basic(main_thread)
+        await self._e_local_a(main_thread)
+        await self._e_local_b(main_thread)
+        await self._e_local_c(main_thread)
         await self._e_phase_rich_a(main_thread)
-        await self._e_phase_rich_b(main_thread)
+        await self._e_rich_b_a1(main_thread)
+        await self._e_rich_b_a2(main_thread)
+        await self._e_rich_b_b(main_thread)
         await self._e_phase_closure(main_thread)
         await self._e_phase_destruct(main_thread)
         await self._e_phase_this(main_thread)
@@ -277,7 +281,7 @@ class test_evaluate_verify(TestCase):
         else:
             self.common_utils.assert_equal(merged_val, 33)
 
-    async def _e_phase_local_basic(self, main_thread):
+    async def _e_local_a(self, main_thread):
         paused = await self._hit(main_thread, self._e_line_local, '表达式求值测试')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
         frames = paused['params']['callFrames']
@@ -317,6 +321,7 @@ class test_evaluate_verify(TestCase):
         self.common_utils.assert_equal(
             self._remote_object(this_resp).get('type') in ('object', 'undefined'), True)
 
+    async def _e_local_b(self, main_thread):
         Step('02-C01: 加法（复合或预计算 result）')
         if not await self._try_compound(main_thread, 'a+b', 10):
             # result = a+b+localVar；用 result/localVar 验证加法链路
@@ -340,6 +345,7 @@ class test_evaluate_verify(TestCase):
         if not await self._try_compound(main_thread, 'a===3', True):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'a')), 3)
 
+    async def _e_local_c(self, main_thread):
         Step('02-D01: evaluate 赋值修改 localVar')
         assign1 = await self._eval(main_thread, 'localVar=99')
         after1 = self._value(await self._eval(main_thread, 'localVar'), allow_undefined=True)
@@ -423,7 +429,7 @@ class test_evaluate_verify(TestCase):
         Step('02-B10: 三元 mixed')
         self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'mixed')), 43)
 
-    async def _e_phase_rich_b(self, main_thread):
+    async def _e_rich_b_a1(self, main_thread):
         Step('02-C06: 取模（复合或 n 可读）')
         if not await self._try_compound(main_thread, 'n%10', 2):
             self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'n')), 42)
@@ -463,6 +469,7 @@ class test_evaluate_verify(TestCase):
         Step('02-C11: 缺失字段 ?? 默认值（optMiss）')
         self.common_utils.assert_equal(self._value(await self._eval(main_thread, 'optMiss')), 5)
 
+    async def _e_rich_b_a2(self, main_thread):
         Step('02-D04: 修改 number n')
         await self._eval(main_thread, 'n=100')
         after_n = self._value(await self._eval(main_thread, 'n'), allow_undefined=True)
@@ -485,6 +492,7 @@ class test_evaluate_verify(TestCase):
         else:
             self.common_utils.assert_equal(typeof_s, 'string')
 
+    async def _e_rich_b_b(self, main_thread):
         Step('02-G04: 超长表达式边界')
         long_expr = '+'.join(['1'] * 50)
         long_resp = await self._eval(main_thread, long_expr)

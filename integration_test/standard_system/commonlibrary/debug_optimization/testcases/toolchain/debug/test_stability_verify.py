@@ -111,7 +111,10 @@ class test_stability_verify(TestCase):
         self._n_scenarios_url = scenarios_url
         self._n_rss0 = rss0
 
-        await self._n_phase_churn_steps(main_thread)
+        await self._n_churn_a1(main_thread)
+        await self._n_churn_a2(main_thread)
+        await self._n_churn_b(main_thread)
+        await self._n_churn_c(main_thread)
         await self._n_phase_bps_storm(main_thread)
         await self._n_phase_soft_gc(main_thread)
         await self._cleanup(websocket, main_thread)
@@ -241,7 +244,7 @@ class test_stability_verify(TestCase):
         else:
             self.driver.log_info('N11 soft: VmRSS 不可用')
 
-    async def _n_phase_churn_steps(self, main_thread):
+    async def _n_churn_a1(self, main_thread):
         Step('N01: 调试会话子集（软：设计 2h）')
         t0 = time.time()
         churn_lines = self._lines['line_span'][:20]
@@ -278,6 +281,8 @@ class test_stability_verify(TestCase):
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
 
         # ----- N04：单步组合 -----
+
+    async def _n_churn_a2(self, main_thread):
         Step('N04: stepInto/Over/Out 组合')
         bp_step = self._bp(self._lines['step'])
         await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp_step)
@@ -299,6 +304,8 @@ class test_stability_verify(TestCase):
             debugger.RemoveBreakpointsUrl(url=self._n_scenarios_url))
 
         # ----- N05：enable/disable 循环 -----
+
+    async def _n_churn_b(self, main_thread):
         Step('N05: enable/disable 50 次子集（设计 100）')
         for _ in range(50):
             await self.debugger_impl.send("Debugger.disable", main_thread)
@@ -324,6 +331,8 @@ class test_stability_verify(TestCase):
                     debugger.RemoveBreakpointParams(breakpoint_id=bid))
 
         # ----- N07：clientDisconnect 风暴子集 -----
+
+    async def _n_churn_c(self, main_thread):
         Step('N07: clientDisconnect 风暴（10 次子集）')
         for _ in range(10):
             await self._client_disconnect_safe(main_thread, timeout=3.0)

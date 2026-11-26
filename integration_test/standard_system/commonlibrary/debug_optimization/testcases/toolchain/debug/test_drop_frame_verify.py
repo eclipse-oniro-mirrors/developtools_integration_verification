@@ -110,7 +110,8 @@ class test_drop_frame_verify(TestCase):
         self._d_line_drop_lex = LINE_DROP_LEX
         self._d_line_promise = LINE_PROMISE
 
-        await self._d_phase_recursion_lex(main_thread)
+        await self._d_phase_rec_a(main_thread)
+        await self._d_phase_rec_b(main_thread)
         await self._d_phase_root_promise(main_thread)
         await self._d_phase_sendable(main_thread)
         await self._cleanup(websocket, main_thread)
@@ -152,7 +153,7 @@ class test_drop_frame_verify(TestCase):
         except Exception:
             pass
 
-    async def _d_phase_recursion_lex(self, main_thread):
+    async def _d_phase_rec_a(self, main_thread):
         Step('D01: 递归中 DropFrame')
         response = await self._hit(main_thread, self._d_line_drop_base, 'DropFrame递归')
         depth_before = len(response['params']['callFrames'])
@@ -189,6 +190,8 @@ class test_drop_frame_verify(TestCase):
             d_prev = di
 
         # ----- D06：DropFrame 后 resume -----
+
+    async def _d_phase_rec_b(self, main_thread):
         Step('D06: DropFrame 后 resume')
         await self._clear_bps(main_thread)
         await self.debugger_impl.send(

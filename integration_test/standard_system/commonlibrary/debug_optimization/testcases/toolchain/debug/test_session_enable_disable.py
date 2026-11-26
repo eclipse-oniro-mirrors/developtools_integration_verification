@@ -137,13 +137,16 @@ class test_session_enable_disable(TestCase):
         self._a_bp_step = bp_step
         self._a_bp_id = None
 
-        await self._a_phase_enable_bps(main_thread)
-        await self._a_phase_pending_quiet(main_thread)
-        await self._a_phase_session_reconnect(main_thread)
+        await self._a_enable_a(main_thread)
+        await self._a_enable_b(main_thread)
+        await self._a_pending_a(main_thread)
+        await self._a_pending_b(main_thread)
+        await self._a_sess_a(main_thread)
+        await self._a_sess_b(main_thread)
         _ = self._a_bp_id
         await self._cleanup(websocket, main_thread)
 
-    async def _a_phase_enable_bps(self, main_thread):
+    async def _a_enable_a(self, main_thread):
         Step('A01: enable 进入 ENABLED — 设断点并命中')
         response = await self._set_and_hit(main_thread, self._a_bp_state, '状态机测试')
         self.common_utils.assert_equal(
@@ -172,6 +175,7 @@ class test_session_enable_disable(TestCase):
         response = await self._set_and_hit(main_thread, self._a_bp_state, '状态机测试')
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
 
+    async def _a_enable_b(self, main_thread):
         Step('A06: PAUSED 态 disable — 不卡死')
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
@@ -197,7 +201,7 @@ class test_session_enable_disable(TestCase):
         response = await self._set_and_hit(main_thread, self._a_bp_step, '单步调试测试')
         await self._safe_resume(main_thread)
 
-    async def _a_phase_pending_quiet(self, main_thread):
+    async def _a_pending_a(self, main_thread):
         Step('A09: pending 断点经 disable→enable 后 resolve（运行时 disable 态拒设断点）')
         # 设计点：enable 前/pending 断点在 enable 后自动 resolve。
         # 本运行时 disable 态 setBreakpointByUrl 返回 agent not enabled，
@@ -225,6 +229,7 @@ class test_session_enable_disable(TestCase):
         self.ui_utils.click_scenario_button('状态机测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _a_pending_b(self, main_thread):
         Step('A03: disable 保存 pending → enable 恢复')
         await self._enable_resilient(main_thread)
         await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._a_bp_state)
@@ -255,7 +260,7 @@ class test_session_enable_disable(TestCase):
         await dbg_st.force_to_running(
             self.debugger_impl, self.config['websocket'], main_thread, rounds=24)
 
-    async def _a_phase_session_reconnect(self, main_thread):
+    async def _a_sess_a(self, main_thread):
         Step('A12: 单活跃会话 — 同连接再次 enable 仍可用')
         await self._safe_resume(main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
@@ -293,6 +298,7 @@ class test_session_enable_disable(TestCase):
         self.ui_utils.click_scenario_button('状态机测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _a_sess_b(self, main_thread):
         Step('A14: 重连后恢复通知')
         await self._safe_resume(main_thread)
         await self._enable_resilient(main_thread)

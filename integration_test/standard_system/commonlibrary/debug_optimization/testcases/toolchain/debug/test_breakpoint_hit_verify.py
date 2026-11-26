@@ -137,10 +137,17 @@ class test_breakpoint_hit_verify(TestCase):
         self._b_bp_func_a = bp_func_a
         self._b_bp_state = bp_state
 
-        await self._b_phase_basic_core(main_thread)
+        await self._b_basic_a1(main_thread)
+        await self._b_basic_a2(main_thread)
+        await self._b_phase_basic_b(main_thread)
         await self._b_phase_basic_tail(main_thread)
-        await self._b_phase_advanced(main_thread)
-        await self._b_phase_sym_early(main_thread)
+        await self._b_adv_a1a(main_thread)
+        await self._b_adv_a1b(main_thread)
+        await self._b_adv_a2(main_thread)
+        await self._b_phase_adv_b(main_thread)
+        await self._b_sym_a1(main_thread)
+        await self._b_sym_a2(main_thread)
+        await self._b_phase_sym_b(main_thread)
         await self._b_phase_sym_tail(main_thread)
         _ = json
         await self._cleanup(websocket, main_thread)
@@ -153,7 +160,7 @@ class test_breakpoint_hit_verify(TestCase):
         except asyncio.TimeoutError:
             return
 
-    async def _b_phase_advanced(self, main_thread):
+    async def _b_adv_a1a(self, main_thread):
         Step('B10: getPossibleAndSetBreakpointByUrl')
         gps = await self.debugger_impl.send(
             "Debugger.getPossibleAndSetBreakpointsByUrl", main_thread,
@@ -204,6 +211,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.ui_utils.click_scenario_button('断点测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _b_adv_a1b(self, main_thread):
         Step('B14: setBreakpointsActive(true) — 恢复命中')
         await self.debugger_impl.send(
             "Debugger.setBreakpointsActive", main_thread,
@@ -213,6 +221,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._clear_url_bps(main_thread)
 
+    async def _b_adv_a2(self, main_thread):
         Step('B15: setSkipAllPauses(true) — 跳过暂停')
         await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
         await self.debugger_impl.send(
@@ -221,6 +230,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.ui_utils.click_scenario_button('断点测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _b_phase_adv_b(self, main_thread):
         Step('B16: setSkipAllPauses(false) — 恢复暂停')
         await self.debugger_impl.send(
             "Debugger.setSkipAllPauses", main_thread,
@@ -230,7 +240,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._clear_url_bps(main_thread)
 
-    async def _b_phase_basic_core(self, main_thread):
+    async def _b_basic_a1(self, main_thread):
         Step('B01: 设断点并命中')
         response = await dbg_st.set_and_hit_ui(
             self.debugger_impl, self.config['websocket'], self.ui_utils,
@@ -255,6 +265,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.ui_utils.click_scenario_button('单步调试测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _b_basic_a2(self, main_thread):
         Step('B05: 重复设断点')
         r1 = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
         r2 = await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._b_bp_bp)
@@ -293,6 +304,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.common_utils.assert_equal(ok_comment, True)
         await self._clear_url_bps(main_thread)
 
+    async def _b_phase_basic_b(self, main_thread):
         Step('B07: 断点设到不存在的行')
         r_oor = await self.debugger_impl.send(
             "Debugger.setBreakpointByUrl", main_thread, self._bp(LINE_OUT_OF_RANGE))
@@ -361,7 +373,7 @@ class test_breakpoint_hit_verify(TestCase):
         except asyncio.TimeoutError:
             pass
 
-    async def _b_phase_sym_early(self, main_thread):
+    async def _b_sym_a1(self, main_thread):
         Step('B17: setSymbolicBreakpoints — 函数名命中')
         await self.debugger_impl.send(
             "Debugger.setSymbolicBreakpoints", main_thread,
@@ -382,6 +394,7 @@ class test_breakpoint_hit_verify(TestCase):
         self.ui_utils.click_scenario_button('单步调试测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
 
+    async def _b_sym_a2(self, main_thread):
         Step('B19: 符号断点 + 普通断点共存')
         await self.debugger_impl.send(
             "Debugger.setSymbolicBreakpoints", main_thread,
@@ -425,6 +438,7 @@ class test_breakpoint_hit_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._clear_url_bps(main_thread)
 
+    async def _b_phase_sym_b(self, main_thread):
         Step('B21: 多文件断点')
         line_cross = self._b_aux['cross_har']
         line_sendable = self._b_aux['sendable_inc']

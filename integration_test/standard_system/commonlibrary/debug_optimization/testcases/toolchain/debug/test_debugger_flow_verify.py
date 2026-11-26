@@ -105,6 +105,12 @@ class test_debugger_flow_verify(TestCase):
  #
  #######################################################################
         Step('')
+        await self._df_phase_bp(main_thread, websocket)
+        await self._df_phase_hit(main_thread, websocket)
+        await self._df_phase_stack(main_thread, websocket)
+        await self._df_phase_eval(main_thread, websocket)
+        await self._df_phase_done(main_thread, websocket)
+    async def _df_phase_bp(self, main_thread, websocket):
         bp_params = debugger.SetBreakpointByUrlParams(
             url=self.config['file_path']['debug_scenarios'],
             line_number=35,
@@ -116,6 +122,8 @@ class test_debugger_flow_verify(TestCase):
  #######################################################################
         Step('')
         await self.debugger_impl.send("Debugger.resume", main_thread)
+
+    async def _df_phase_hit(self, main_thread, websocket):
         self.ui_utils.click_button_by_text('断点测试')
  #######################################################################
  #
@@ -133,6 +141,8 @@ class test_debugger_flow_verify(TestCase):
  #######################################################################
  #
         Step('')
+
+    async def _df_phase_stack(self, main_thread, websocket):
         stack = self.common_utils.extract_call_stack(paused_response)
         if not (len(stack) >= 1):
             raise AssertionError('Call stack is empty')
@@ -140,6 +150,8 @@ class test_debugger_flow_verify(TestCase):
  #
  #######################################################################
         Step('')
+
+    async def _df_phase_eval(self, main_thread, websocket):
         eval_params = debugger.EvaluateOnCallFrameParams(
             expression='1 + 2',
             call_frame_id=0
@@ -153,7 +165,10 @@ class test_debugger_flow_verify(TestCase):
         Step('')
         await self.debugger_impl.send("Debugger.resume", main_thread)
         rm_bp_params = debugger.RemoveBreakpointsUrl(url=self.config['file_path']['debug_scenarios'])
+
+    async def _df_phase_done(self, main_thread, websocket):
         await self.debugger_impl.send("Debugger.removeBreakpointsByUrl", main_thread, rm_bp_params)
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await websocket.send_msg_to_debugger_server(main_thread.instance_id, main_thread.send_msg_queue, 'close')
         await websocket.send_msg_to_connect_server('close')
+

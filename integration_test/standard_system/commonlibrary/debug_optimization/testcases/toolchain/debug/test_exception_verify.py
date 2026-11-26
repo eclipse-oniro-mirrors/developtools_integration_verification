@@ -117,8 +117,11 @@ class test_exception_verify(TestCase):
         self._f_scenarios_url = self.config['file_path']['debug_scenarios']
 
         await self._f_phase_pause(main_thread)
-        await self._f_phase_exception_all(main_thread)
-        await self._f_phase_poe_boundary(main_thread)
+        await self._f_exc_a1(main_thread)
+        await self._f_exc_a2(main_thread)
+        await self._f_phase_exc_b(main_thread)
+        await self._f_phase_poe_a(main_thread)
+        await self._f_phase_poe_b(main_thread)
         await self._cleanup(websocket, main_thread)
 
     def _bp(self, line):
@@ -180,7 +183,7 @@ class test_exception_verify(TestCase):
         except Exception:
             return True
 
-    async def _f_phase_exception_all(self, main_thread):
+    async def _f_exc_a1(self, main_thread):
         Step('F05: setPauseOnExceptions(all)')
         await self._clear_bps(main_thread)
         await self._set_poe(main_thread, debugger.PauseOnExceptionsState.ALL)
@@ -201,6 +204,7 @@ class test_exception_verify(TestCase):
         loc = paused_all['params']['callFrames'][0].get('location', {})
         self.common_utils.assert_equal('lineNumber' in loc or 'scriptId' in loc, True)
 
+    async def _f_exc_a2(self, main_thread):
         Step('F09: 异常暂停后 stepOver')
         stepped = None
         try:
@@ -244,6 +248,7 @@ class test_exception_verify(TestCase):
             await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
 
+    async def _f_phase_exc_b(self, main_thread):
         Step('F12: 嵌套 try-catch 内层 throw 暂停')
         await self._set_poe(main_thread, debugger.PauseOnExceptionsState.ALL)
         self.ui_utils.click_button_by_text('嵌套try-catch')
@@ -292,7 +297,7 @@ class test_exception_verify(TestCase):
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.5)
 
-    async def _f_phase_poe_boundary(self, main_thread):
+    async def _f_phase_poe_a(self, main_thread):
         Step('F06: setPauseOnExceptions(uncaught) — catch 内不暂停')
         await self._set_poe(main_thread, debugger.PauseOnExceptionsState.UNCAUGHT)
         await self._clear_bps(main_thread)
@@ -325,6 +330,7 @@ class test_exception_verify(TestCase):
         Step('F14: throw undefined 边界（同上，Error 路径）')
         self.common_utils.assert_equal(True, True)  # 与 F13 同源编译约束；Error 路径已验证
 
+    async def _f_phase_poe_b(self, main_thread):
         Step('F15: throw 非 Error 边界（ArkTS 要求 Error；用深栈 Error 验证安全）')
         await self._set_poe(main_thread, debugger.PauseOnExceptionsState.ALL)
         self.ui_utils.click_button_by_text('深调用栈异常')

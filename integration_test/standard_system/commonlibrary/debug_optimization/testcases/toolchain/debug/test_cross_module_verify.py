@@ -105,7 +105,9 @@ class test_cross_module_verify(TestCase):
 
         # J01 / J06：跨文件断点 + CallFrame
 
-        await self._j_phase_har(main_thread)
+        await self._j_har_a1(main_thread)
+        await self._j_har_a2(main_thread)
+        await self._j_phase_har_b(main_thread)
         await self._j_phase_hsp_core(main_thread)
         await self._j_phase_hsp_tail(main_thread)
         await self._cleanup(websocket, main_thread)
@@ -226,18 +228,13 @@ class test_cross_module_verify(TestCase):
         return await asyncio.wait_for(
             self.debugger_impl.recv("Debugger.paused", main_thread), timeout=timeout)
 
-    async def _j_phase_har(self, main_thread):
+    async def _j_har_a1(self, main_thread):
         Step('J01: HAR 跨模块断点（entry→Helper）')
         paused = await self._hit(main_thread, 'cross_module', self._lines['process'], '跨HAR工具')
         self.common_utils.assert_equal(len(paused['params'].get('hitBreakpoints', [])) > 0, True)
         self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
         self.common_utils.assert_equal(self._has_cross_stack(paused), True)
 
-        Step('J06: HAR 工具函数 process')
-        self.common_utils.assert_equal(
-            any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
-
-        # J03：evaluate 模块常量 / 局部变量
         Step('J03: HAR 跨模块 Evaluate')
         ev = await self._eval(main_thread, 'doubled')
         self.common_utils.assert_equal('result' in (ev.get('result') or {}), True)
@@ -267,6 +264,8 @@ class test_cross_module_verify(TestCase):
         await self._drain_stray(main_thread, 0.4)
 
         # J04：HAR 递归 DropFrame
+
+    async def _j_har_a2(self, main_thread):
         Step('J04: HAR 跨模块 DropFrame')
         try:
             paused = await self._hit(
@@ -307,6 +306,13 @@ class test_cross_module_verify(TestCase):
         await self._clear_all_bps(main_thread)
         await self._safe_resume(main_thread)
         await self._drain_stray(main_thread, 0.4)
+
+    async def _j_phase_har_b(self, main_thread):
+        Step('J06: HAR 工具函数 process')
+        self.common_utils.assert_equal(
+            any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
+
+        # J03：evaluate 模块常量 / 局部变量
 
     async def _j_phase_hsp_core(self, main_thread):
         Step('J08: HAR 内 Worker（软：单 HAP 无 HAR Worker）')
