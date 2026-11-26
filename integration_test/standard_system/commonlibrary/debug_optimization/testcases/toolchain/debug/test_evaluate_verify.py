@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""docs/11 module E / 02-Evaluate：表达式求值（分批补齐，当前 ~79/202）
-（仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）"""
+"""docs/11 module E / 02-Evaluate：表达式求值（分批补齐，当前 ~79/202）"""
+# （仓库缺 02 全文；按 11b/11 交叉引用落地可自动化子集）
 
 # Copyright (c) 2023 Huawei Device Co., Ltd.
 # Licensed under the Apache License, Version 2.0 (the "License");
