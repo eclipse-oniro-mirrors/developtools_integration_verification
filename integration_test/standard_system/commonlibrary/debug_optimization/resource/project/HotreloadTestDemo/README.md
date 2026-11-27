@@ -165,6 +165,12 @@ H/J 这 17 个点考察的是「补丁之外的流程动作」（`bm quickfix` �
 单个测试点在文件里是一条 `Step('<编号> <测试点名>｜<阶段>：期望「…」')`，失败时日志直接给到编号与阶段；
 `row` 类维度（基本功能/类修改/页面UI与状态/官网规格）的期望值集中在类常量 `CASES` 里，与 `patch_table.ROWS` 一一对应。
 
+7 个 module 文件本身只放维度常量、用例表与 `process()`：安装/启动/常亮、面板定位（首页入口 → 维度页 →
+`row_<编号>_btn/val`）、补丁推送与 `bm quickfix` 各动作、hilog/faultlog 断言全部继承自同目录的公共基类
+`hotreload_case_base.py`（`HotReloadCaseBase`）。基类文件不带 `test_` 前缀、没有同名 json，不会被 xdevice
+当用例收集；`_validate_cases.py` 会校验「每个用例类都继承基类、且不得在模块里重复定义这 24 个公共方法」，
+违反即报错，避免 7 份复制后改一处漏六处。
+
 ## 四、唯一真源：`patch_src/patch_table.py`
 
 | 结构 | 用途 |
@@ -327,7 +333,9 @@ testcases/toolchain/hotreload/          （平铺，无子目录）
 ├── test_hotreload_cross_module_verify.py/.json 跨模块与 import（4 个，N/A 未覆盖）
 ├── test_hotreload_load_patch_verify.py/.json  LoadPatch 流程 12 个
 ├── test_hotreload_error_verify.py/.json      错误处理 5 个
-└── （合计 64 个测试点，7 个文件，无子目录；另有 4 点 E03/E04/E09/E10 标为 N/A）
+├── hotreload_case_base.py                     7 个 module 公共基类（setup/teardown、面板定位、
+│                                             补丁动作、hilog/faultlog 断言只在这一份里维护）
+└── （合计 64 个测试点，7 个文件 + 1 个公共基类，无子目录；另有 4 点 E03/E04/E09/E10 标为 N/A）
 ```
 
 ## 八、生成与校验

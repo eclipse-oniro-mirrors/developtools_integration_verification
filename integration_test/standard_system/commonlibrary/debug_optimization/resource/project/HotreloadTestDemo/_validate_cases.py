@@ -41,6 +41,18 @@ from patch_table import ROWS  # noqa: E402
 
 ROW_MAP = {r[0]: r for r in ROWS}
 
+# 7 个 module 共用的公共基类（只维护一份，用例文件继承，不许再复制这些方法）
+BASE_FILE = CASES / 'hotreload_case_base.py'
+BASE_CLASS = 'HotReloadCaseBase'
+SHARED_METHODS = [
+    'setup', 'teardown', '_resolve_hqf',
+    '_row_part', '_swipe', '_ensure_module', '_back_to_top', '_scroll_to_row',
+    '_read_row_text', '_matches', '_tap_row', '_check_row', '_assert_pid_alive',
+    '_hot_reload', '_load_patch', '_load_missing_patch', '_unload_patch', '_query_patch',
+    '_push_variant',
+    '_hilog_clear', '_hilog_grep', '_crash_files', '_assert_no_new_crash', '_text_visible',
+]
+
 # 期望的 7 个 module 文件（snake_case，与 _gen_hotreload_cases.py 的 MODULES 一致）
 EXPECTED = [
     ('test_hotreload_basic_verify', 'A', '基本功能', 'basic', 'BasicPage'),
@@ -65,6 +77,39 @@ EXPECTED_IDS = {
 # E（跨模块与 import）当前不具备前置条件，按 N/A 处理：这四个点必须在 NOT_COVERED 里
 # 逐条声明原因，且 CASE_IDS 必须为空（不允许拿同一断言重复 4 次冒充覆盖）。
 NA_IDS = ['E03', 'E04', 'E09', 'E10']
+
+
+def check_base_class(errors):
+    """公共基类存在、类名正确、公共方法齐全（7 个 module 共用同一份）。"""
+    if not BASE_FILE.is_file():
+        errors.append('缺少公共基类 %s' % BASE_FILE.name)
+        return
+    tree = ast.parse(BASE_FILE.read_text(encoding='utf-8'))
+    classes = [n for n in tree.body if isinstance(n, ast.ClassDef)]
+    if [c.name for c in classes] != [BASE_CLASS]:
+        errors.append('%s: 应只有一个公共基类 %s，实际 %s'
+                      % (BASE_FILE.name, BASE_CLASS, [c.name for c in classes]))
+        return
+    defined = {n.name for n in classes[0].body if isinstance(n, ast.FunctionDef)}
+    missing = [name for name in SHARED_METHODS if name not in defined]
+    if missing:
+        errors.append('%s: 缺少公共方法 %s' % (BASE_FILE.name, missing))
+
+
+def class_info(tree, cls_name):
+    """取用例类的基类名与类内方法名（用于校验“只继承、不复制”）。"""
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef) or node.name != cls_name:
+            continue
+        bases = []
+        for base in node.bases:
+            if isinstance(base, ast.Name):
+                bases.append(base.id)
+            elif isinstance(base, ast.Attribute):
+                bases.append(base.attr)
+        methods = [n.name for n in node.body if isinstance(n, ast.FunctionDef)]
+        return bases, methods
+    return [], []
 
 
 def class_literals(tree):
@@ -240,6 +285,14 @@ def check_module(errors, item, py, covered):
     if classes != [cls_name]:
         errors.append('%s: 应只有一个测试类 %s，实际 %s' % (py.name, cls_name, classes))
     consts, lists = class_literals(tree)
+    bases, methods = class_info(tree, cls_name)
+    if BASE_CLASS not in bases:
+        errors.append('%s: 应继承公共基类 %s，实际基类 %s'
+                      % (py.name, BASE_CLASS, bases))
+    duplicated = sorted(set(SHARED_METHODS) & set(methods))
+    if duplicated:
+        errors.append('%s: 重复定义了公共方法 %s，应只在 %s 维护'
+                      % (py.name, duplicated, BASE_FILE.name))
     check_constants(errors, py, consts, item)
     covered.extend(EXPECTED_IDS[key])
     check_cases(errors, py, key, lists, source)
@@ -264,6 +317,7 @@ def report(errors, files, covered):
 def main():
     errors = []
     files = collect_modules(errors)
+    check_base_class(errors)
     covered = []
     for item in EXPECTED:
         py = files.get(item[1])

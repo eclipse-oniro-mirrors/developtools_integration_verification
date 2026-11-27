@@ -17,15 +17,16 @@
 """生成热重载用例：一个 module（维度）一个测试文件，文件内串联该维度的多个测试点。
 
 组织方式对齐 testcases/toolchain/debug：每个维度一个 py + 同名 json，平铺在
-testcases/toolchain/hotreload/ 下（不套子目录）；一个 py 内只有一个 TestCase 子类，
-process() 里按编号顺序用 Step('<编号> …') 串联该维度的全部测试点。
+testcases/toolchain/hotreload/ 下（不套子目录）；一个 py 内只有一个用例类（继承公共基类
+hotreload_case_base.HotReloadCaseBase），process() 里按编号顺序用 Step('<编号> …') 串联
+该维度的全部测试点。公共基类也只由本脚本生成一份，不随用例文件复制。
 
 维度划分（与面板 HotreloadScenarios.moduleKeys() 一致，文件名/界面都不带 A/C/D 这类字母）：
     基本功能         test_hotreload_basic_verify       A01–A14
     类修改           test_hotreload_class_verify       C01–C12
     页面UI与状态     test_hotreload_ui_state_verify     D01–D14（无 D12）
     官网规格         test_hotreload_spec_verify        N01–N08
-    跨模块与 import  test_hotreload_cross_module_verify E03/E04/E09/E10
+    跨模块与 import  test_hotreload_cross_module_verify E03/E04/E09/E10（N/A 未覆盖）
     LoadPatch 流程   test_hotreload_load_patch_verify   H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14
     错误处理         test_hotreload_error_verify       J01/J02/J03/J04/J07
 
@@ -185,6 +186,8 @@ SEMANTICS_NAV_NA = '''验证语义：本维度是**未覆盖（N/A）**说明维
 也不复用同一断言重复 4 次冒充覆盖。
 '''
 
+BASE_FILE = 'hotreload_case_base.py'
+
 LIST_FILE = ROOT / 'hotreload_cases.txt'
 
 RUN_CMD_FILE = ROOT / 'hotreload_run_l_cmd.txt'
@@ -213,8 +216,10 @@ TEMPLATE = '''#!/usr/bin/env python3
 @@COVER_HEAD@@
 @@TABLE@@
 
-组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
-TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测试点。
+组织方式：一个维度一个测试文件、文件内只有一个用例类（类名 = 文件名），
+process() 按编号顺序用 Step 串联该维度的全部测试点；环境准备、面板定位、补丁动作、
+hilog/faultlog 断言等公共方法统一继承自 hotreload_case_base.HotReloadCaseBase（7 个
+module 共用一份，本文件不再复制）。
 
 @@SEMANTICS_NAV@@
 
@@ -225,26 +230,24 @@ TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测�
     3. 设备 API >= 12，应用以 debug 签名安装（bm quickfix 需要调试态应用）。
 """
 
-import sys
-import time
-from pathlib import Path
+@@IMPORTS@@
 
 root_path = Path(__file__).resolve().parent
 while not (root_path / 'aw').is_dir() and root_path != root_path.parent:
     root_path = root_path.parent
-resource_path = root_path / 'resource'
 sys.path.append(str(root_path / 'aw'))
+# 公共基类与本文件同目录（testcases/toolchain/hotreload/），显式加进 sys.path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from devicetest.core.test_case import TestCase, Step
-from hypium import UiDriver, BY, MatchPattern
-from all_utils import CommonUtils, UiUtils
-
-# 主补丁把 A01（f01: return 1）改写为 return 2；流程类用例以 A01 作为补丁是否生效的观测点
-MARKER_OLD = 'A01: f01()=1'
-MARKER_NEW = 'A01: f01()=2'
+from devicetest.core.test_case import Step
+from hotreload_case_base import HotReloadCaseBase, MARKER_NEW, MARKER_OLD
 
 
-class @@CLS@@(TestCase):
+class @@CLS@@(HotReloadCaseBase):
+    """维度「@@TITLE@@」热重载用例：本文件只放维度常量、用例表与 process()，
+    环境准备、面板定位、补丁动作、hilog/faultlog 断言等公共方法全部继承自
+    hotreload_case_base.HotReloadCaseBase（7 个 module 共用一份，不再逐文件复制）。"""
+
     MODULE_KEY = '@@KEY@@'
     MODULE_TITLE = '@@TITLE@@'
     UI_SLUG = '@@SLUG@@'
@@ -253,22 +256,6 @@ class @@CLS@@(TestCase):
     CASE_IDS = [@@IDS@@]
     RELOAD_TIMES = @@TIMES@@
 @@CASES@@
-    def __init__(self, controllers):
-        self.tag = self.__class__.__name__
-        TestCase.__init__(self, self.tag, controllers)
-        self.driver = UiDriver(self.device1)
-        self.ui_utils = UiUtils(self.driver)
-        self.common_utils = CommonUtils(self.driver)
-        self.config = {
-            'start_mode': '',
-            'bundle_name': 'com.example.debugtest',
-            'hap_name': 'hotreload_test.hap',
-            'hap_path': str(resource_path / 'hap' / 'hotreload_test.hap'),
-            'hqf_local_path': '',
-            'hqf_remote_path': '',
-        }
-
-@@INFRA@@
 @@PROCESS@@
 '''
 
@@ -387,13 +374,18 @@ INFRA = '''    # ---------------------------------------------------------------
             return actual.startswith(expect[:-1])
         return actual == expect
 
+    def _tap_row(self, row_id):
+        """点一次 row_<编号>_btn：先确保该行在视口内，再点击"""
+        if not self._scroll_to_row(row_id):
+            raise AssertionError('%s: 行按钮 row_%s_btn 未找到（面板未带该 id 或列表异常）'
+                                 % (row_id, row_id))
+        self.driver.touch(BY.id('row_%s_btn' % row_id))
+        time.sleep(1)
+
     def _check_row(self, row_id, title, expect, phase):
         """点一次 row_<编号>_btn，再读 row_<编号>_val 与期望值比对"""
         Step('%s %s｜%s：期望「%s」' % (row_id, title, phase, expect))
-        if not self._scroll_to_row(row_id):
-            raise AssertionError('%s: 行按钮 row_%s_btn 未找到（面板未带该 id 或列表异常）' % (row_id, row_id))
-        self.driver.touch(BY.id('row_%s_btn' % row_id))
-        time.sleep(1)
+        self._tap_row(row_id)
         actual = self._read_row_text(row_id)
         if not self._matches(actual, expect):
             # 结果行可能紧贴视口下缘，向上推一小步把整行拉进来后再读
@@ -785,9 +777,10 @@ PROCESS_REJECT = '''    # ------------------------------------------------------
             self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
             time.sleep(3)
             self.common_utils.assert_equal(self._assert_pid_alive('after start') != 0, True)
-            if self._scroll_to_row('A01'):
-                self.driver.touch(BY.id('row_A01_btn'))
-                time.sleep(1)
+            try:
+                self._tap_row('A01')
+            except AssertionError as exc:              # noqa: BLE001 - 记录性验证：点不到就退化为整屏读
+                self.driver.log_info('J03 记录性验证：点 row_A01_btn 失败（%s），改为整屏读' % exc)
             applied = self._text_visible(MARKER_NEW)
             self.driver.log_info('base 前加载补丁后，补丁值是否生效=%s（仅记录，不判失败）' % applied)
             self._assert_no_new_crash('J03 记录性验证', crash_base)
@@ -805,6 +798,73 @@ PROCESS_REJECT = '''    # ------------------------------------------------------
 TEXT_VISIBLE = '''    def _text_visible(self, text):
         """整屏按文本判断是否存在（记录性校验用）"""
         return self.driver.find_component(BY.text(text, MatchPattern.EQUALS)) is not None
+'''
+
+BASE_HEADER = '''#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# Copyright (c) 2026 Huawei Device Co., Ltd.
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""7 个热重载 module 用例的公共基类（不是用例文件本身）。
+
+文件名不带 test_ 前缀、也没有同名 json，xdevice 不会把它当用例收集；
+各 module 用例文件按文件名 import 后取同名类，再从本基类继承公共方法：
+    环境准备（安装/启动/常亮）→ setup/teardown/_resolve_hqf
+    面板定位（首页入口 → 维度页 → row_<编号>_btn/val）→ _row_part/_swipe/_ensure_module/
+        _back_to_top/_scroll_to_row/_read_row_text/_matches/_tap_row/_check_row
+    补丁动作与状态 → _hot_reload/_load_patch/_load_missing_patch/_unload_patch/_query_patch/
+        _push_variant
+    设备日志 → _hilog_clear/_hilog_grep/_crash_files/_assert_no_new_crash/_text_visible
+公共方法只在本文件维护一份，避免 7 份逐字复制后改一处漏六处。
+"""
+
+import sys
+import time
+from pathlib import Path
+
+root_path = Path(__file__).resolve().parent
+while not (root_path / 'aw').is_dir() and root_path != root_path.parent:
+    root_path = root_path.parent
+resource_path = root_path / 'resource'
+sys.path.append(str(root_path / 'aw'))
+
+from devicetest.core.test_case import TestCase, Step  # noqa: E402 - 先补 sys.path 再 import
+from hypium import UiDriver, BY, MatchPattern  # noqa: E402
+from all_utils import CommonUtils, UiUtils  # noqa: E402
+
+# 主补丁把 A01（f01: return 1）改写为 return 2；流程类用例以 A01 作为补丁是否生效的观测点
+MARKER_OLD = 'A01: f01()=1'
+MARKER_NEW = 'A01: f01()=2'
+
+
+class HotReloadCaseBase(TestCase):
+    """热重载用例公共基类：子类只保留维度常量、用例表与 process()。"""
+
+    def __init__(self, controllers):
+        self.tag = self.__class__.__name__
+        TestCase.__init__(self, self.tag, controllers)
+        self.driver = UiDriver(self.device1)
+        self.ui_utils = UiUtils(self.driver)
+        self.common_utils = CommonUtils(self.driver)
+        self.config = {
+            'start_mode': '',
+            'bundle_name': 'com.example.debugtest',
+            'hap_name': 'hotreload_test.hap',
+            'hap_path': str(resource_path / 'hap' / 'hotreload_test.hap'),
+            'hqf_local_path': '',
+            'hqf_remote_path': '',
+        }
+
 '''
 
 
@@ -906,8 +966,7 @@ def process_block(mod):
         return PROCESS_FLOW
     if mod['kind'] == 'load':
         return PROCESS_LOAD
-    return PROCESS_REJECT.replace('    # ------------------------------------------------------------------ 用例主体\n',
-                                  TEXT_VISIBLE + '\n    # ------------------------------------------------------------------ 用例主体\n')
+    return PROCESS_REJECT
 
 
 def ids_for(mod):
@@ -1017,7 +1076,14 @@ def py_for_module(mod):
         semantics = SEMANTICS_NAV_ROWS if mod['kind'] == 'rows' else SEMANTICS_NAV_FLOW
         cover_head = '覆盖测试点（共 %d 个）：' % len(ids)
     text = TEMPLATE
+    process_text = process_block(mod)
+    # 只有需要 sleep 的维度（H/J）才 import time，避免子类里出现未使用的 import
+    imports = ['import sys']
+    if 'time.sleep' in process_text:
+        imports.append('import time')
+    imports.append('from pathlib import Path')
     replacements = {
+        '@@IMPORTS@@': '\n'.join(imports) if imports else '',
         '@@SEMANTICS_NAV@@': semantics.rstrip('\n'),
         '@@COVER_HEAD@@': cover_head,
         '@@CLS@@': mod['cls'],
@@ -1030,8 +1096,7 @@ def py_for_module(mod):
         '@@TIMES@@': str(mod['times']),
         '@@TABLE@@': table,
         '@@CASES@@': cases_block(mod),
-        '@@INFRA@@': INFRA,
-        '@@PROCESS@@': process_block(mod),
+        '@@PROCESS@@': process_text,
     }
     for token, value in replacements.items():
         text = text.replace(token, value)
@@ -1063,6 +1128,15 @@ def write_module(mod, text):
     return rel_py
 
 
+def write_base():
+    """写公共基类 hotreload_case_base.py（7 个 module 共用，不在 json 里，不被当用例收集）。"""
+    text = reorder_class_methods(BASE_HEADER + INFRA + TEXT_VISIBLE)
+    path = OUT_DIR / BASE_FILE
+    path.write_text(text, encoding='utf-8', newline='\n')
+    print('[gen] 公共基类 %s 已刷新（%s 行）'
+          % (BASE_FILE, len(text.splitlines())))
+
+
 def write_run_lists(names):
     """清单用的是 xdevice 用例名（相对 testcases 根、不带 .py）"""
     cases = [name[:-3] if name.endswith('.py') else name for name in names]
@@ -1085,6 +1159,7 @@ def main():
     na_total = len([item for item in NA_CASES])
     print('[gen] 另有 %s 个测试点标注为未覆盖（N/A，E 维度，不产出断言）：%s'
           % (na_total, '/'.join(item[0] for item in NA_CASES)))
+    write_base()
     write_run_lists(names)
 
 
