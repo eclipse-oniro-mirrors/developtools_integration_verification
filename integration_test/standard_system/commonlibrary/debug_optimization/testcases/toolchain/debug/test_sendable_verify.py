@@ -309,10 +309,14 @@ class test_sendable_verify(TestCase):
         )
         self.common_utils.assert_equal(ok_hover, True)
         self.driver.log_info(f'I03 this desc={desc!r}')
+        self._i_paused = paused
+        self._i_top_fn = top_fn
+        self._i_frames = frames
 
     async def _i_phase_drop(self, main_thread):
         Step('I05: Sendable 方法 DropFrame')
         drop_resp, paused_after, err, msg = await self._drop(main_thread)
+        paused = self._i_paused
         rejected = self._is_sendable_rejected(msg, err, paused, paused_after)
         self.common_utils.assert_equal(rejected, True)
         # 仍应可处于暂停或已被拒绝后保持可调试
@@ -325,6 +329,8 @@ class test_sendable_verify(TestCase):
 
         # ----- I10：entry（命中 Sendable 方法即 entry hook 路径） -----
         Step('I10: Sendable 方法 entry（断点命中即 entry）')
+        top_fn = self._i_top_fn
+        frames = self._i_frames
         self.common_utils.assert_equal('increment' in top_fn or len(frames) > 0, True)
 
         await self._clear_bps(main_thread)

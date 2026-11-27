@@ -95,7 +95,7 @@ class test_spec_coverage_verify(TestCase):
 
     async def test(self, websocket):
         self._resolve_lines()
-        url = self.config['file_path']['debug_scenarios']
+        self._scenarios_url = self.config['file_path']['debug_scenarios']
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
@@ -136,6 +136,13 @@ class test_spec_coverage_verify(TestCase):
                 debugger.RemoveBreakpointsUrl(url=url))
         except Exception:
             pass
+
+    def _bp(self, line: int):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path']['debug_scenarios'],
+            line_number=line,
+            condition=None,
+        )
 
     def _compiled_scenarios_ts(self) -> str:
         p = (
@@ -321,7 +328,7 @@ class test_spec_coverage_verify(TestCase):
 
         await self.debugger_impl.send(
             "Debugger.removeBreakpointsByUrl", main_thread,
-            debugger.RemoveBreakpointsUrl(url=url))
+            debugger.RemoveBreakpointsUrl(url=self._scenarios_url))
 
     def _resolve_lines(self):
         scenarios = self._compiled_scenarios_ts()

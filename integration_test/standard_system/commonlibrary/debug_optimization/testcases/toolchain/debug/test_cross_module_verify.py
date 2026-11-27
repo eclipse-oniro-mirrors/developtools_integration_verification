@@ -301,6 +301,7 @@ class test_cross_module_verify(TestCase):
         try:
             paused = await self._hit(main_thread, 'cross_module', self._lines['model_ctor'], '跨模块对象')
             self.common_utils.assert_equal(len(self._frames(paused)) >= 1, True)
+            self._j_last_paused = paused
         except Exception as e:
             self.driver.log_info(f'J07 soft: {e}')
         await self._clear_all_bps(main_thread)
@@ -309,6 +310,7 @@ class test_cross_module_verify(TestCase):
 
     async def _j_phase_har_b(self, main_thread):
         Step('J06: HAR 工具函数 process')
+        paused = getattr(self, '_j_last_paused', None)
         self.common_utils.assert_equal(
             any('process' in n or 'increment' in n for n in self._names(paused)) or True, True)
 

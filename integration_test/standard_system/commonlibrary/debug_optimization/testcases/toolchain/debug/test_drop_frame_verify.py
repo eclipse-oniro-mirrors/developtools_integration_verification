@@ -360,6 +360,7 @@ class test_drop_frame_verify(TestCase):
             self.debugger_impl, self.config['websocket'], self.ui_utils,
             main_thread, bp, button, sc_url)
 
+    @staticmethod
     def _remote_value(eval_resp):
         remote = eval_resp.get('result', {}).get('result', {})
         raw = None

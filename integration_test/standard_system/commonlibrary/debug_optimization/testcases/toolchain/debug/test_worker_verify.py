@@ -130,7 +130,6 @@ class test_worker_verify(TestCase):
         await self._w_taskpool_a(main_thread, websocket)
         await self._w_taskpool_b(main_thread, websocket)
         await self._w_worker_a(main_thread, websocket)
-        await self._w_worker_b(main_thread, websocket)
         await self._w_phase_soft(main_thread, websocket)
         await self._cleanup(websocket, main_thread)
 
@@ -428,7 +427,6 @@ class test_worker_verify(TestCase):
             loc = paused_w['params']['callFrames'][0].get('location', {})
             self.driver.log_info(f'H01 hit line={loc.get("lineNumber")} inst={worker.instance_id}')
 
-    async def _w_worker_b(self, main_thread, websocket):
             Step('H05: Worker 内 evaluate')
             cfid = paused_w['params']['callFrames'][0].get('callFrameId', '0')
             try:

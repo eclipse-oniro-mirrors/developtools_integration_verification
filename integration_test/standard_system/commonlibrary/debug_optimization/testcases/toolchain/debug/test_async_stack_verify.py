@@ -133,6 +133,7 @@ class test_async_stack_verify(TestCase):
         await self._g_phase_deep_tail(main_thread)
         await self._cleanup(websocket, main_thread)
 
+    @staticmethod
     def _async_chain_depth(paused):
         ast = paused['params'].get('asyncStackTrace')
         if not ast:

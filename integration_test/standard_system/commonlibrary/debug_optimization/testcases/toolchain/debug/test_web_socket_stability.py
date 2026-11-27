@@ -96,7 +96,7 @@ class test_web_socket_stability(TestCase):
 
     async def test(self, websocket):
         self._resolve_lines()
-        bp = self._bp('bp')
+        self._l_bp = self._bp('bp')
 
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         self.common_utils.assert_equal(main_thread.instance_id, 0)
@@ -114,6 +114,21 @@ class test_web_socket_stability(TestCase):
         await self._l_phase_reconn(main_thread)
         await self._l_phase_stress(main_thread)
         await self._cleanup(websocket, main_thread)
+
+    async def _assert_no_paused(self, main_thread, timeout=2.0):
+        try:
+            msg = await self.config['websocket'].recv_msg_of_debugger_server(
+                main_thread.instance_id, main_thread.received_msg_queue, timeout=timeout)
+            raise AssertionError(f'Unexpected debugger message: {msg}')
+        except asyncio.TimeoutError:
+            return
+
+    def _bp(self, key: str = 'bp'):
+        return debugger.SetBreakpointByUrlParams(
+            url=self.config['file_path']['debug_scenarios'],
+            line_number=self._lines[key],
+            condition=None,
+        )
 
     async def _cleanup(self, websocket, main_thread):
         try:
@@ -182,13 +197,13 @@ class test_web_socket_stability(TestCase):
 
     async def _l_phase_notify(self, main_thread):
         Step('L08: AllowNotify true 时 paused 送达')
-        response = await self._set_and_hit(main_thread, bp)
+        response = await self._set_and_hit(main_thread, self._l_bp)
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
         await self._safe_resume(main_thread)
 
         # ----- L01 / L07：断连期事件静默 -----
         Step('L01: 断连期事件静默（clientDisconnect）')
-        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, bp)
+        await self.debugger_impl.send("Debugger.setBreakpointByUrl", main_thread, self._l_bp)
         await self._client_disconnect_safe(main_thread)
         self.ui_utils.click_button_by_text('断点测试')
         await self._assert_no_paused(main_thread, timeout=2.0)
@@ -203,12 +218,12 @@ class test_web_socket_stability(TestCase):
     async def _l_phase_reconn(self, main_thread):
         Step('L02: 重连后 paused 恢复')
         await self.debugger_impl.send("Debugger.enable", main_thread)
-        response = await self._set_and_hit(main_thread, bp)
+        response = await self._set_and_hit(main_thread, self._l_bp)
         self.common_utils.assert_equal(response.get('method'), 'Debugger.paused')
         await self._safe_resume(main_thread)
 
         Step('L10: 重连后断点仍命中')
-        response = await self._set_and_hit(main_thread, bp)
+        response = await self._set_and_hit(main_thread, self._l_bp)
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
         await self._safe_resume(main_thread)
 
@@ -219,7 +234,7 @@ class test_web_socket_stability(TestCase):
             await self.debugger_impl.send("Debugger.enable", main_thread)
             await asyncio.sleep(0.05)
         # 多次 enable 后状态机行可能暂时无法 setBreakpointByUrl；用 B01 验证重连后仍可命中
-        response = await self._set_and_hit(main_thread, bp, '断点测试')
+        response = await self._set_and_hit(main_thread, self._l_bp, '断点测试')
         self.common_utils.assert_equal(len(response['params'].get('hitBreakpoints', [])) > 0, True)
         await self._safe_resume(main_thread)
         self.driver.log_info('L03 soft: 设计 100 次 WS；自动化用 10 次 clientDisconnect 子集')
@@ -231,7 +246,7 @@ class test_web_socket_stability(TestCase):
     async def _l_phase_stress(self, main_thread):
         Step('L05: 大消息分帧（软）')
         try:
-            paused = await self._set_and_hit(main_thread, bp)
+            paused = await self._set_and_hit(main_thread, self._l_bp)
             cid = paused['params']['callFrames'][0].get('callFrameId', '0')
             long_expr = '"x"' + ' + "y"' * 2000
             await self.debugger_impl.send(
@@ -251,7 +266,7 @@ class test_web_socket_stability(TestCase):
         Step('L12: TCP 调试通道（hdc reverse）')
         self.common_utils.assert_equal(self.config.get('debugger_server_port', 0) > 0, True)
         Step('L13: ConnectServer 消息路由（connected→addInstance）')
-        self.common_utils.assert_equal(websocket is not None, True)
+        self.common_utils.assert_equal(self.config.get('websocket') is not None, True)
         Step('L14: Inspector 库加载（软：设备侧 dlopen）')
         self.driver.log_info('L14 soft: 由 hdc 已建立调试会话间接验证')
 

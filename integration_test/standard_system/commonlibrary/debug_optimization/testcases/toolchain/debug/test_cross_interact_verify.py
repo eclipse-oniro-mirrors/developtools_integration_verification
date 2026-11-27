@@ -99,9 +99,9 @@ class test_cross_interact_verify(TestCase):
     async def test(self, websocket):
         self._resolve_lines()
         scenarios_url = self.config['file_path']['debug_scenarios']
-        bp_b01 = self._bp_at(self._lines['bp'])
-        bp_prof = self._bp_at(self._lines['prof_m'])
-        bp_step = self._bp_at(self._lines['step'])
+        self._bp_b01 = self._bp_at(self._lines['bp'])
+        self._bp_prof = self._bp_at(self._lines['prof_m'])
+        self._bp_step = self._bp_at(self._lines['step'])
 
         main_thread = await self.debugger_impl.connect_to_debugger_server(self.config['pid'], True)
         await self.runtime_impl.send("Runtime.enable", main_thread)
@@ -263,7 +263,7 @@ class test_cross_interact_verify(TestCase):
         except Exception as e:
             self.driver.log_info(f'M05 soft: {e}')
         Step('M04 补充: 暂停期 GC（B01 一次命中）')
-        set_gc, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        set_gc, _ = await self._hit_button(main_thread, self._bp_b01, '断点测试')
         try:
             await self.heap_profiler_impl.send("HeapProfiler.collectGarbage", main_thread)
         except Exception as e:
@@ -283,7 +283,7 @@ class test_cross_interact_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.setMixedDebugEnabled", main_thread,
             debugger.SetMixedDebugEnabledParams(enabled=True, mixed_stack_enabled=True))
-        set_step, paused_step = await self._hit_button(main_thread, bp_step, '单步调试测试')
+        set_step, paused_step = await self._hit_button(main_thread, self._bp_step, '单步调试测试')
         await self.debugger_impl.send("Debugger.stepInto", main_thread)
 
         Step('M15–M17: NativeCalling / Return / Out（软）')
@@ -323,7 +323,7 @@ class test_cross_interact_verify(TestCase):
         await self.profiler_impl.send("Profiler.start", main_thread)
 
         Step('M01/M02: 暂停期 性能采样 仍存活')
-        set_prof, _ = await self._hit_button(main_thread, bp_prof, 'CPU Profiler')
+        set_prof, _ = await self._hit_button(main_thread, self._bp_prof, 'CPU Profiler')
         time.sleep(1.5)
         await self._remove_bp_by_id(main_thread, set_prof)
         await self._safe_resume(main_thread)
@@ -336,7 +336,7 @@ class test_cross_interact_verify(TestCase):
 
         # ----- M11–M13：SourceMap / 断点（先于 Heap 重压测）-----
         Step('M13: SourceMap 正确 — B01 命中')
-        set_b01, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        set_b01, _ = await self._hit_button(main_thread, self._bp_b01, '断点测试')
         await self._remove_bp_by_id(main_thread, set_b01)
         await self._safe_resume(main_thread)
 
@@ -367,7 +367,7 @@ class test_cross_interact_verify(TestCase):
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await self.debugger_impl.send("Debugger.enable", main_thread)
         await self._safe_resume(main_thread)
-        set_m8, _ = await self._hit_button(main_thread, bp_b01, '断点测试')
+        set_m8, _ = await self._hit_button(main_thread, self._bp_b01, '断点测试')
         await self._remove_bp_by_id(main_thread, set_m8)
         await self._safe_resume(main_thread)
 

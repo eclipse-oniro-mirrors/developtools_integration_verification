@@ -102,7 +102,7 @@ class test_script_source_verify(TestCase):
         await self.debugger_impl.send("Debugger.enable", main_thread)
         await self.runtime_impl.send("Runtime.runIfWaitingForDebugger", main_thread)
 
-        parsed_list = await self._drain_startup(main_thread)
+        self._parsed_list = await self._drain_startup(main_thread)
         await self._finish_lazy_scripts(main_thread)
         await dbg_st.ensure_running(self.debugger_impl, self.config['websocket'], main_thread)
 
@@ -203,6 +203,7 @@ class test_script_source_verify(TestCase):
 
     async def _k_phase_parse(self, main_thread):
         Step('K01: ScriptParsed 事件（scriptId/url）')
+        parsed_list = self._parsed_list
         self.common_utils.assert_equal(len(parsed_list) >= 1, True)
         any_url = False
         for sp in parsed_list:
@@ -215,6 +216,8 @@ class test_script_source_verify(TestCase):
 
         scenarios_url = self.config['file_path']['debug_scenarios']
         scenarios_sid = self._script_by_url.get(scenarios_url)
+        self._scenarios_url = scenarios_url
+        self._scenarios_sid = scenarios_sid
 
         # ----- K02：Sendable 脚本解析 -----
         Step('K02: ScriptParsed by sendable（软：与 ScriptParsed 同源）')
@@ -261,7 +264,7 @@ class test_script_source_verify(TestCase):
             far = await self.debugger_impl.send(
                 "Debugger.setBreakpointByUrl", main_thread,
                 debugger.SetBreakpointByUrlParams(
-                    url=scenarios_url,
+                    url=self._scenarios_url,
                     line_number=9999,
                     condition=None,
                 ))
@@ -286,7 +289,7 @@ class test_script_source_verify(TestCase):
         await self.debugger_impl.send(
             "Debugger.setBreakpointByUrl", main_thread,
             debugger.SetBreakpointByUrlParams(
-                url=scenarios_url, line_number=line, condition=None))
+                url=self._scenarios_url, line_number=line, condition=None))
         await self.debugger_impl.send("Debugger.disable", main_thread)
         await asyncio.sleep(0.4)
         await self.debugger_impl.send("Debugger.enable", main_thread)
@@ -297,7 +300,7 @@ class test_script_source_verify(TestCase):
 
     async def _k_phase_source(self, main_thread):
         Step('K05: getScriptSource 已知 scriptId')
-        sid = scenarios_sid or next(iter(self._script_by_url.values()), None)
+        sid = self._scenarios_sid or next(iter(self._script_by_url.values()), None)
         self.common_utils.assert_equal(sid is not None, True)
         src = await self.debugger_impl.send(
             "Debugger.getScriptSource", main_thread,
