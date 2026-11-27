@@ -19,34 +19,37 @@
 
 """test_hotreload_cross_module_verify —— 维度「跨模块与 import」热重载验证（一个 module 一个测试文件）
 
-覆盖测试点（共 4 个）：
+未覆盖测试点（共 4 个，N/A —— 不对它们断言）：
     E03 HAR+HSP 同时热重载    两个模块的 .hqf 同时推送并加载
+        未覆盖：工程只有 entry 一个模块，没有 HAR/HSP 子模块，做不出跨模块 hqf
     E04 动态 import 热重载    dynamic import() 模块修改 → 热重载
+        未覆盖：源码与面板都没有 dynamic import() 入口，无法构造该场景
     E09 新增 import    新增 import 后运行时方法匹配可能失败
+        未覆盖：需要“新增 import”的源码变体 + 对应补丁，失败判据在运行时匹配层，面板观测不到
     E10 删除 import    删除 import 后运行时可能引用未定义变量
+        未覆盖：需要“删除 import”的源码变体 + 对应补丁，现象是运行时未定义引用，无稳定判据
 
 组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
 TestCase 子类，process() 按编号顺序用 Step 串联该维度的全部测试点。
 
-验证语义：本维度不是 UI 维度。面板首页只有 4 个维度入口（基本功能 / 类修改 /
-页面UI与状态 / 官网规格），面板上也没有本维度的可点击行——这些测试点来自
-“补丁之外的流程动作”（打包组合、bm quickfix 加载路径、拒绝语义构造），
-无法做成“点一行看一值”的渲染求值，因此统一以基本功能页的 A01 行作为
-“补丁是否生效”的观测窗口：
-    点 row_A01_btn → 读 row_A01_val，补丁前应为「A01: f01()=1」、补丁后应为「A01: f01()=2」
+验证语义：本维度是**未覆盖（N/A）**说明维度，不是 UI 维度，也不是可执行的流程维度。
+测试点 E03（HAR+HSP 同时热重载）/ E04（动态 import）/ E09（新增 import）/ E10（删除 import）
+在当前 demo 工程里造不出真实场景，因此本文件**不产出任何针对这四个编号的断言**，
+只做两件事：
+    1) 用一次真实热重载验证主补丁链路可用（补丁前「A01: f01()=1」→ 补丁后「A01: f01()=2」，
+       进程 pid 不变），证明这套前置条件（hap/hqf/设备）是健康的；
+    2) 在用例末尾把 NOT_COVERED 里的四点连同原因打进日志，明确声明“这四点没有覆盖”，
+       避免阅读报告的人把它们当成已覆盖。
 
-三条断言通道（都是设备真实信号，不做预置值）：
-    1) CLI 返回串：bm quickfix -a 成功为「apply quickfix succeed.」，被拒为
-       「apply quickfix failed with error: Deploy hqf failed.」；bm quickfix -r 为
-       「delete quick fix successfully」；
-    2) hilog：每步前 hilog -r 清缓冲，步骤后 hilog -x 按 BMS/Quickfix 关键字过滤，
-       取真实 errcode（如重复加载 8520722、qhf version code 应递增）与 patchVersion；
-    3) faultlog：/data/log/faultlog/faultlogger/ 下本应用 jscrash/cppcrash 文件做增量比对，
-       证明“拒绝/加载失败后进程没有崩溃”。
+为什么不覆盖（工程现状，可复查）：
+    1) resource/project/HotreloadTestDemo 下只有 entry 一个模块，没有 HAR/HSP 子模块，
+       做不出“两个模块 .hqf 同时推送”的组合（E03）；
+    2) entry/src/main/ets 全树没有一处 dynamic import()，无动态加载入口（E04）；
+    3) E09/E10 需要“新增/删除 import”的源码变体与对应补丁，现象发生在运行时方法匹配层，
+       面板 A01 行与 hilog 都拿不到稳定判据。
 
-用例导航：面板首页只按维度分类（Index，共 4 个入口），本维度没有独立页、没有独立行；
-本文件落在 pages/BasicPage，首页入口 id nav_basic、维度页页头 id page_basic，
-全部断言通过 A01 行 + CLI/hilog/faultlog 完成，不访问本维度的行 id（面板上不存在）。
+因此本文件只断言“主补丁 A01 生效 + 进程未重启”，不对 E03/E04/E09/E10 做任何断言，
+也不复用同一断言重复 4 次冒充覆盖。
 
 前置条件：
     1. hotreload_test.hap 由 resource/project/HotreloadTestDemo 构建并归档到 resource/hap/；
@@ -80,14 +83,24 @@ class test_hotreload_cross_module_verify(TestCase):
     UI_SLUG = 'basic'
     PAGE_NAME = 'BasicPage'
     FIRST_ROW = 'A01'
-    CASE_IDS = ['E03', 'E04', 'E09', 'E10']
+    CASE_IDS = []
     RELOAD_TIMES = 1
-    # 每个测试点：(编号, 测试点名, 修改内容, 补丁后是否生效, 断言类型)
-    FLOW_CASES = [
-        ('E03', 'HAR+HSP 同时热重载', '两个模块的 .hqf 同时推送并加载', True, 'flow'),
-        ('E04', '动态 import 热重载', 'dynamic import() 模块修改 → 热重载', True, 'flow'),
-        ('E09', '新增 import', '新增 import 后运行时方法匹配可能失败', True, 'flow'),
-        ('E10', '删除 import', '删除 import 后运行时可能引用未定义变量', True, 'flow'),
+    # 未覆盖的测试点：(编号, 测试点名, 修改内容, 未覆盖原因)
+    # 不做“假覆盖”：这些点在当前工程里造不出真实场景，
+    # process() 只验证主补丁链路，不对这些编号产出任何断言。
+    NOT_COVERED = [
+        ('E03', 'HAR+HSP 同时热重载',
+         '两个模块的 .hqf 同时推送并加载',
+         '工程只有 entry 一个模块，没有 HAR/HSP 子模块，做不出跨模块 hqf'),
+        ('E04', '动态 import 热重载',
+         'dynamic import() 模块修改 → 热重载',
+         '源码与面板都没有 dynamic import() 入口，无法构造该场景'),
+        ('E09', '新增 import',
+         '新增 import 后运行时方法匹配可能失败',
+         '需要“新增 import”的源码变体 + 对应补丁，失败判据在运行时匹配层，面板观测不到'),
+        ('E10', '删除 import',
+         '删除 import 后运行时可能引用未定义变量',
+         '需要“删除 import”的源码变体 + 对应补丁，现象是运行时未定义引用，无稳定判据'),
     ]
 
     def __init__(self, controllers):
@@ -135,18 +148,21 @@ class test_hotreload_cross_module_verify(TestCase):
         Step('5.补丁前基线：A01 应为「%s」' % MARKER_OLD)
         self._check_row('A01', '基本函数体修改', MARKER_OLD, '补丁前')
 
-        Step('6.推送 hqf 并触发热重载（本维度 4 个测试点共用一次加载）')
+        Step('6.推送 hqf 并触发热重载（只做一次，用于证明主补丁链路可用）')
         self._hot_reload()
 
         Step('7.校验热重载后进程未重启')
         self.common_utils.assert_equal(self._assert_pid_alive('after hot reload') == pid_before, True)
 
-        Step('8.跨模块与 import 用例逐条校验：补丁生效后 A01 应为「%s」' % MARKER_NEW)
-        for case_id, point, change, _applied, _kind in self.FLOW_CASES:
-            self._check_row('A01', '%s %s' % (case_id, point), MARKER_NEW, '%s｜跨模块' % case_id)
-            self.driver.log_info('%s %s：补丁跨模块生效（%s）' % (case_id, point, change))
+        Step('8.主补丁链路校验：热重载后 A01 应为「%s」' % MARKER_NEW)
+        self._check_row('A01', '基本函数体修改', MARKER_NEW, '主补丁链路')
 
-        self.driver.log_info('维度「%s」热重载验证通过：%s 个测试点' % (self.MODULE_TITLE, len(self.FLOW_CASES)))
+        Step('9.逐条记录未覆盖的测试点（本文件不对它们做任何断言）')
+        for case_id, point, change, reason in self.NOT_COVERED:
+            self.driver.log_info('%s %s：未覆盖（%s）→ %s' % (case_id, point, change, reason))
+        self.driver.log_info('维度「%s」当前不具备前置条件：%d 个测试点标注为未覆盖，'
+                             '本文件只验证主补丁 A01 生效 + 进程未重启'
+                             % (self.MODULE_TITLE, len(self.NOT_COVERED)))
 
     # ------------------------------------------------------------------ 环境与清理
     def _resolve_hqf(self):

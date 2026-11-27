@@ -64,8 +64,8 @@ MODULES = [
      'cls': 'test_hotreload_spec_verify', 'kind': 'rows', 'times': 1,
      'intro': '官网规格（热重载侧）：函数体、局部类型、全局变量'},
     {'key': 'E', 'slug': 'basic', 'title': '跨模块与 import', 'page': 'BasicPage',
-     'cls': 'test_hotreload_cross_module_verify', 'kind': 'flow', 'times': 1,
-     'intro': 'HAR/HSP 同时热重载、动态 import、增删 import（补丁生效以 A01 为观测点）'},
+     'cls': 'test_hotreload_cross_module_verify', 'kind': 'na', 'times': 1,
+     'intro': 'HAR/HSP 同时热重载、动态 import、增删 import（当前工程不具备前置条件，未覆盖）'},
     {'key': 'H', 'slug': 'basic', 'title': 'LoadPatch 流程', 'page': 'BasicPage',
      'cls': 'test_hotreload_load_patch_verify', 'kind': 'load', 'times': 1,
      'intro': 'LoadPatch / UnloadPatch / LoadPatchIfNeeded 各加载路径'},
@@ -81,12 +81,8 @@ def file_stem(mod):
     """module 文件名 = 类名（测试框架要求两者一致，否则导入期报 Script-0203016）。"""
     return mod['cls']
 
-# 跨模块 / 加载路径类：面板只能给出“进程存活 + 面板仍可读”的语义
+# 加载路径类：面板只能给出“进程存活 + 面板仍可读”的语义
 FLOW_CASES = [
-    ('E03', 'HAR+HSP 同时热重载', '两个模块的 .hqf 同时推送并加载', True, 'flow'),
-    ('E04', '动态 import 热重载', 'dynamic import() 模块修改 → 热重载', True, 'flow'),
-    ('E09', '新增 import', '新增 import 后运行时方法匹配可能失败', True, 'flow'),
-    ('E10', '删除 import', '删除 import 后运行时可能引用未定义变量', True, 'flow'),
     ('H01', 'LoadPatch 基本流程', 'bm quickfix -a -f patch.hqf -d → 补丁加载成功并替换方法', True, 'applied'),
     ('H02', 'LoadPatch 重复加载', '已加载补丁 → 再次 LoadPatch → PATCH_HAS_LOADED',
      False, 'duplicate'),
@@ -105,6 +101,21 @@ FLOW_CASES = [
     ('H14', 'CheckAndGetPatch 冷重载入口', '冷重载模式下调用方法返回 patch 方法', False, 'record'),
 ]
 
+# 未覆盖（N/A）的跨模块测试点：(编号, 测试点名, 修改内容, 未覆盖原因)
+# 这些点需要 HAR/HSP 子模块工程、dynamic import 源码或“增删 import”的源码变体，
+# 当前 demo 工程只有 entry 一个模块、没有一处 dynamic import()，面板与日志也拿不到判据，
+# 因此不做“假覆盖”，由 test_hotreload_cross_module_verify 显式声明为未覆盖。
+NA_CASES = [
+    ('E03', 'HAR+HSP 同时热重载', '两个模块的 .hqf 同时推送并加载',
+     '工程只有 entry 一个模块，没有 HAR/HSP 子模块，做不出跨模块 hqf'),
+    ('E04', '动态 import 热重载', 'dynamic import() 模块修改 → 热重载',
+     '源码与面板都没有 dynamic import() 入口，无法构造该场景'),
+    ('E09', '新增 import', '新增 import 后运行时方法匹配可能失败',
+     '需要“新增 import”的源码变体 + 对应补丁，失败判据在运行时匹配层，面板观测不到'),
+    ('E10', '删除 import', '删除 import 后运行时可能引用未定义变量',
+     '需要“删除 import”的源码变体 + 对应补丁，现象是运行时未定义引用，无稳定判据'),
+]
+
 REJECT_CASES = [
     ('J01', '补丁已加载（重复加载被拒）', '已加载补丁 → 再次 LoadPatch → PATCH_HAS_LOADED',
      '第一次加载成功（A01 变为「A01: f01()=2」）；第二次加载同一补丁必须被 PATCH_HAS_LOADED 拒绝，应用不重启'),
@@ -121,8 +132,10 @@ REJECT_CASES = [
 MARKER_OLD = 'A01: f01()=1'
 MARKER_NEW = 'A01: f01()=2'
 
-# 面板只有 4 个维度页（A/C/D/N），E/H/J 三个 module 是流程维度：面板上没有它们的行，
-# 全部断言以基本功能页的 A01 行作为“补丁是否生效”的观测窗口。docstring 必须如实区分这两类。
+# 面板只有 4 个维度页（A/C/D/N）：H/J 两个 module 是流程维度（面板上没有它们的行，
+# 断言以基本功能页的 A01 行作为“补丁是否生效”的观测窗口）；
+# E（跨模块与 import）在当前工程不具备前置条件，kind 记为 'na'，只声明未覆盖、不冒充覆盖。
+# docstring 必须如实区分这三类。
 SEMANTICS_NAV_ROWS = '''验证语义：面板“点击才求值”，每个测试点都是
     点 row_<编号>_btn → 读 row_<编号>_val
 补丁前后各点一遍，比对补丁前后的语义值（结构性变更 keep 类补丁前后都为 v1）。
@@ -152,6 +165,26 @@ SEMANTICS_NAV_FLOW = '''验证语义：本维度不是 UI 维度。面板首页�
 全部断言通过 A01 行 + CLI/hilog/faultlog 完成，不访问本维度的行 id（面板上不存在）。
 '''
 
+SEMANTICS_NAV_NA = '''验证语义：本维度是**未覆盖（N/A）**说明维度，不是 UI 维度，也不是可执行的流程维度。
+测试点 E03（HAR+HSP 同时热重载）/ E04（动态 import）/ E09（新增 import）/ E10（删除 import）
+在当前 demo 工程里造不出真实场景，因此本文件**不产出任何针对这四个编号的断言**，
+只做两件事：
+    1) 用一次真实热重载验证主补丁链路可用（补丁前「A01: f01()=1」→ 补丁后「A01: f01()=2」，
+       进程 pid 不变），证明这套前置条件（hap/hqf/设备）是健康的；
+    2) 在用例末尾把 NOT_COVERED 里的四点连同原因打进日志，明确声明“这四点没有覆盖”，
+       避免阅读报告的人把它们当成已覆盖。
+
+为什么不覆盖（工程现状，可复查）：
+    1) resource/project/HotreloadTestDemo 下只有 entry 一个模块，没有 HAR/HSP 子模块，
+       做不出“两个模块 .hqf 同时推送”的组合（E03）；
+    2) entry/src/main/ets 全树没有一处 dynamic import()，无动态加载入口（E04）；
+    3) E09/E10 需要“新增/删除 import”的源码变体与对应补丁，现象发生在运行时方法匹配层，
+       面板 A01 行与 hilog 都拿不到稳定判据。
+
+因此本文件只断言“主补丁 A01 生效 + 进程未重启”，不对 E03/E04/E09/E10 做任何断言，
+也不复用同一断言重复 4 次冒充覆盖。
+'''
+
 LIST_FILE = ROOT / 'hotreload_cases.txt'
 
 RUN_CMD_FILE = ROOT / 'hotreload_run_l_cmd.txt'
@@ -177,7 +210,7 @@ TEMPLATE = '''#!/usr/bin/env python3
 
 """@@CLS@@ —— 维度「@@TITLE@@」热重载验证（一个 module 一个测试文件）
 
-覆盖测试点（共 @@N@@ 个）：
+@@COVER_HEAD@@
 @@TABLE@@
 
 组织方式与 testcases/toolchain/debug 一致：一个维度一个测试文件、文件内只有一个
@@ -481,6 +514,30 @@ PROCESS_FLOW = '''    # --------------------------------------------------------
         self.driver.log_info('维度「%s」热重载验证通过：%s 个测试点' % (self.MODULE_TITLE, len(self.FLOW_CASES)))
 '''
 
+PROCESS_NA = '''    # ------------------------------------------------------------------ 用例主体
+    def process(self):
+        pid_before = self._assert_pid_alive('before reload')
+
+        Step('5.补丁前基线：A01 应为「%s」' % MARKER_OLD)
+        self._check_row('A01', '基本函数体修改', MARKER_OLD, '补丁前')
+
+        Step('6.推送 hqf 并触发热重载（只做一次，用于证明主补丁链路可用）')
+        self._hot_reload()
+
+        Step('7.校验热重载后进程未重启')
+        self.common_utils.assert_equal(self._assert_pid_alive('after hot reload') == pid_before, True)
+
+        Step('8.主补丁链路校验：热重载后 A01 应为「%s」' % MARKER_NEW)
+        self._check_row('A01', '基本函数体修改', MARKER_NEW, '主补丁链路')
+
+        Step('9.逐条记录未覆盖的测试点（本文件不对它们做任何断言）')
+        for case_id, point, change, reason in self.NOT_COVERED:
+            self.driver.log_info('%s %s：未覆盖（%s）→ %s' % (case_id, point, change, reason))
+        self.driver.log_info('维度「%s」当前不具备前置条件：%d 个测试点标注为未覆盖，'
+                             '本文件只验证主补丁 A01 生效 + 进程未重启'
+                             % (self.MODULE_TITLE, len(self.NOT_COVERED)))
+'''
+
 PROCESS_LOAD = '''    # ------------------------------------------------------------------ 用例主体
     def process(self):
         pid_before = self._assert_pid_alive('before reload')
@@ -763,6 +820,13 @@ def case_table(mod):
                 continue
             note = '（结构性变更：主补丁不改动）' if row[5] == 'keep' else ''
             lines.append('    %s %s    %s → %s%s' % (row[0], row[1], row[3], row[4], note))
+    elif mod['kind'] == 'na':
+        for case_id, point, change, reason in NA_CASES:
+            if not case_id.startswith(mod['key']):
+                continue
+            lines.append('    %s %s    %s' % (case_id, point, change))
+            lines.append('        未覆盖：%s' % reason)
+
     elif mod['kind'] in ('flow', 'load'):
         for case_id, point, change, applied, kind in sorted(FLOW_CASES, key=lambda item: item[0]):
             if not case_id.startswith(mod['key']):
@@ -791,6 +855,19 @@ def case_table(mod):
 
 
 def cases_block(mod):
+    if mod['kind'] == 'na':
+        out = ['    # 未覆盖的测试点：(编号, 测试点名, 修改内容, 未覆盖原因)',
+               '    # 不做“假覆盖”：这些点在当前工程里造不出真实场景，',
+               '    # process() 只验证主补丁链路，不对这些编号产出任何断言。',
+               '    NOT_COVERED = [']
+        for case_id, point, change, reason in NA_CASES:
+            if not case_id.startswith(mod['key']):
+                continue
+            out.append("        (%r, %r," % (case_id, point))
+            out.append("         %r," % change)
+            out.append("         %r)," % reason)
+        out.append('    ]\n')
+        return '\n'.join(out)
     if mod['kind'] == 'rows':
         out = ['    # 每个测试点：(编号, 测试点名, 补丁前语义值, 补丁后语义值)']
         out.append('    CASES = [')
@@ -823,6 +900,8 @@ def cases_block(mod):
 def process_block(mod):
     if mod['kind'] == 'rows':
         return PROCESS_ROWS
+    if mod['kind'] == 'na':
+        return PROCESS_NA
     if mod['kind'] == 'flow':
         return PROCESS_FLOW
     if mod['kind'] == 'load':
@@ -835,7 +914,11 @@ def ids_for(mod):
     key = mod['key']
     if mod['kind'] == 'rows':
         return ids_of(key)
-    if mod['kind'] in ('flow', 'load'):
+    if mod['kind'] == 'na':
+        return []
+    if mod['kind'] == 'load':
+        return sorted([item[0] for item in FLOW_CASES if item[0].startswith(key)])
+    if mod['kind'] == 'flow':
         return sorted([item[0] for item in FLOW_CASES if item[0].startswith(key)])
     return ([item[0] for item in REJECT_CASES if item[0].startswith(key)])
 
@@ -926,10 +1009,17 @@ def py_for_module(mod):
     ids = ids_for(mod)
     ids_first = ids[0] if mod['kind'] == 'rows' else 'A01'
     table = case_table(mod)
+    if mod['kind'] == 'na':
+        semantics = SEMANTICS_NAV_NA
+        na_ids = [item[0] for item in NA_CASES if item[0].startswith(key)]
+        cover_head = '未覆盖测试点（共 %d 个，N/A —— 不对它们断言）：' % len(na_ids)
+    else:
+        semantics = SEMANTICS_NAV_ROWS if mod['kind'] == 'rows' else SEMANTICS_NAV_FLOW
+        cover_head = '覆盖测试点（共 %d 个）：' % len(ids)
     text = TEMPLATE
     replacements = {
-        '@@SEMANTICS_NAV@@': (SEMANTICS_NAV_ROWS if mod['kind'] == 'rows'
-                               else SEMANTICS_NAV_FLOW).rstrip('\n'),
+        '@@SEMANTICS_NAV@@': semantics.rstrip('\n'),
+        '@@COVER_HEAD@@': cover_head,
         '@@CLS@@': mod['cls'],
         '@@TITLE@@': mod['title'],
         '@@KEY@@': key,
@@ -938,7 +1028,6 @@ def py_for_module(mod):
         '@@FIRST@@': ids_first,
         '@@IDS@@': ', '.join(repr(i) for i in ids),
         '@@TIMES@@': str(mod['times']),
-        '@@N@@': str(len(ids)),
         '@@TABLE@@': table,
         '@@CASES@@': cases_block(mod),
         '@@INFRA@@': INFRA,
@@ -955,8 +1044,13 @@ def write_module(mod, text):
     (OUT_DIR / ('%s.py' % stem)).write_text(text, encoding='utf-8', newline='\n')
     if mod['kind'] == 'rows':
         prefix = 'Config for %s - 维度「%s」：%s' % (mod['cls'], mod['title'], mod['intro'])
+    elif mod['kind'] == 'na':
+        na_ids = [item[0] for item in NA_CASES if item[0].startswith(mod['key'])]
+        prefix = ('Config for %s - 维度「%s」当前不具备前置条件（%s 未覆盖，'
+                  '只验证主补丁 A01 生效 + 进程未重启）：%s'
+                  % (mod['cls'], mod['title'], '/'.join(na_ids), mod['intro']))
     else:
-        # E/H/J 是流程维度：面板无独立页/无独立行，观测量为基本功能页的 A01
+        # H/J 是流程维度：面板无独立页/无独立行，观测量为基本功能页的 A01
         prefix = 'Config for %s - 流程维度「%s」（面板无独立行，以基本功能页 A01 为观测量）：%s' % (
             mod['cls'], mod['title'], mod['intro'])
     payload = {
@@ -988,6 +1082,9 @@ def main():
         total += count
         print('[gen] %-32s 维度「%s」%s 个测试点' % (mod['cls'], mod['title'], count))
     print('[gen] 共 %s 个测试点，%s 个 module 文件，写入 %s' % (total, len(MODULES), OUT_DIR))
+    na_total = len([item for item in NA_CASES])
+    print('[gen] 另有 %s 个测试点标注为未覆盖（N/A，E 维度，不产出断言）：%s'
+          % (na_total, '/'.join(item[0] for item in NA_CASES)))
     write_run_lists(names)
 
 

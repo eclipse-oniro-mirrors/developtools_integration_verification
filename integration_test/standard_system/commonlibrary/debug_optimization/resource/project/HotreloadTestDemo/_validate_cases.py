@@ -57,10 +57,14 @@ EXPECTED_IDS = {
     'C': ['C%02d' % i for i in range(1, 13)],
     'D': ['D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'D11', 'D13', 'D14'],
     'N': ['N%02d' % i for i in range(1, 9)],
-    'E': ['E03', 'E04', 'E09', 'E10'],
+    'E': [],
     'H': ['H01', 'H02', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'H14'],
     'J': ['J01', 'J02', 'J03', 'J04', 'J07'],
 }
+
+# E（跨模块与 import）当前不具备前置条件，按 N/A 处理：这四个点必须在 NOT_COVERED 里
+# 逐条声明原因，且 CASE_IDS 必须为空（不允许拿同一断言重复 4 次冒充覆盖）。
+NA_IDS = ['E03', 'E04', 'E09', 'E10']
 
 
 def class_literals(tree):
@@ -125,7 +129,7 @@ def check_constants(errors, py, consts, item):
     if consts.get('CASE_IDS') != EXPECTED_IDS[key]:
         errors.append('%s: CASE_IDS=%r，应为 %r'
                       % (py.name, consts.get('CASE_IDS'), EXPECTED_IDS[key]))
-    first = EXPECTED_IDS[key][0]
+    first = EXPECTED_IDS[key][0] if EXPECTED_IDS[key] else 'A01'
     want_first = first if key in 'ACDN' else 'A01'
     if consts.get('FIRST_ROW') != want_first:
         errors.append('%s: FIRST_ROW=%r，应为 %r' % (py.name, consts.get('FIRST_ROW'), want_first))
@@ -147,16 +151,42 @@ def check_rows_cases(errors, py, key, cases, want, source):
 
 
 def check_flow_cases(errors, py, key, lists, source):
-    """流程/错误维度：测试点编号需出现，H/E 需有 FLOW_CASES 表。"""
+    """流程/错误维度：测试点编号需出现，H 需有 FLOW_CASES 表。"""
     for case_id in EXPECTED_IDS[key]:
         if case_id not in source:
             errors.append('%s: 未覆盖测试点 %s' % (py.name, case_id))
-    if key in 'EH' and not lists.get('FLOW_CASES'):
+    if key == 'H' and not lists.get('FLOW_CASES'):
         errors.append('%s: 缺少 FLOW_CASES 常量表' % py.name)
+
+
+def check_na_cases(errors, py, lists, source):
+    """N/A 维度（E）：CASE_IDS 为空，NOT_COVERED 逐条声明且不产出断言。"""
+    if lists.get('CASE_IDS'):
+        errors.append('%s: N/A 维度的 CASE_IDS 应为空，实际 %r'
+                      % (py.name, lists.get('CASE_IDS')))
+    not_covered = lists.get('NOT_COVERED')
+    if not not_covered:
+        errors.append('%s: 缺少 NOT_COVERED 未覆盖说明表' % py.name)
+        return
+    ids = [item[0] for item in not_covered]
+    if ids != NA_IDS:
+        errors.append('%s: NOT_COVERED 编号 %r，应为 %r' % (py.name, ids, NA_IDS))
+    for item in not_covered:
+        if len(item) != 4 or not all(str(part).strip() for part in item):
+            errors.append('%s: NOT_COVERED 条目应含（编号/点名/修改内容/原因）：%r'
+                          % (py.name, item))
+    # 不允许用 NOT_COVERED 里的编号做断言，也不允许留下旧的 FLOW_CASES 冒充覆盖
+    if lists.get('FLOW_CASES'):
+        errors.append('%s: N/A 维度不应保留 FLOW_CASES 表' % py.name)
+    if 'for case_id, point, change, reason in self.NOT_COVERED' not in source:
+        errors.append('%s: process() 未引用 NOT_COVERED 做未覆盖声明' % py.name)
 
 
 def check_cases(errors, py, key, lists, source):
     """校验用例表/测试点覆盖。"""
+    if key == 'E':
+        check_na_cases(errors, py, lists, source)
+        return
     if key not in 'ACDN':
         check_flow_cases(errors, py, key, lists, source)
         return
@@ -225,8 +255,9 @@ def report(errors, files, covered):
         for e in errors:
             print('  - ' + e)
         return 1
-    print('[OK] %s 个 module 文件：类名/常量/语义值/面板 id 全部一致（覆盖测试点 %s 个）'
-          % (len(files), len(covered)))
+    print('[OK] %s 个 module 文件：类名/常量/语义值/面板 id 全部一致'
+          '（覆盖测试点 %s 个，另有 %s 个标注为未覆盖 N/A：%s）'
+          % (len(files), len(covered), len(NA_IDS), '/'.join(NA_IDS)))
     return 0
 
 
@@ -240,8 +271,7 @@ def main():
             continue
         check_module(errors, item, py, covered)
 
-    extra = {'E03', 'E04', 'E09', 'E10',
-             'H01', 'H02', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'H14',
+    extra = {'H01', 'H02', 'H05', 'H06', 'H07', 'H08', 'H09', 'H10', 'H11', 'H12', 'H13', 'H14',
              'J01', 'J02', 'J03', 'J04', 'J07'}
     missing = sorted((set(ROW_MAP) | extra) - set(covered))
     if missing:

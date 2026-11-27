@@ -72,18 +72,18 @@ HEAD = '''# 热重载面板与用例（HotreloadTestDemo）
 生成/校验/README 生成脚本在工程根（`_gen_hotreload_pages.py` / `_gen_hotreload_cases.py` / `_validate_cases.py` / `_gen_readme.py`），
 全部由 `patch_src/patch_table.py` 这一份表驱动。
 
-本工程已落用例 **68 点**，覆盖范围与未覆盖点见第一节；下文所有命令都在仓库根 `debug_optimization` 执行（python 路径按仓库根写全）。
+本工程已落用例 **64 点**（另有 4 点跨模块/import 因前置条件不具备标为 N/A），覆盖范围与未覆盖点见第一节；下文所有命令都在仓库根 `debug_optimization` 执行（python 路径按仓库根写全）。
 
 ## 一、未覆盖的测试点与未覆盖原因
 
-设计文档 `docs/12-ArkTS冷热重载完整测试设计.md` 共 **182 点**，本工程已落用例 **68 点**，未覆盖 **114 点**。
+设计文档 `docs/12-ArkTS冷热重载完整测试设计.md` 共 **182 点**，本工程已落用例 **64 点**，未覆盖 **118 点**（其中 E03/E04/E09/E10 在当前工程里明确标为 N/A，不做“同一断言重复 4 次”的假覆盖）。
 未覆盖不是漏写，而是下面 5 类前置条件不具备（每一条都在本机命令或设备上验证过）：
 
 | 缺的前置条件 | 因此无法覆盖的点 |
 |---|---|
 | 编译器热重载与补丁生成能力（热重载参数、补丁生成参数、符号表比对） | G01–G16、E11/E12、N09–N13 |
 | ColdReload 入口（`bm quickfix` 只有 hotreload，冷重载要 IDE 会话触发） | B01–B10、F01–F08、J06 |
-| 多模块依赖（只有一个入口模块，没有共享包与原生模块） | E01/E02/E05–E08、L-01–L-14 |
+| 多模块依赖（只有一个入口模块，没有共享包与原生模块；也没有 dynamic import 与增删 import 的源码变体） | E01–E10、L-01–L-14 |
 | 判据在 VM 内部（CallField/CodeEntry/ConstantPool/采样器、`methodInfos_` 等），UI 与 hilog 读不到 | I01–I14、H15/H16、K01–K16 |
 | 需抛异常补丁、非 ESM bundle、发布构建或 IDE 手工操作 | J05、J08、J09–J12、H04、M01–M08 |
 
@@ -95,7 +95,7 @@ HEAD = '''# 热重载面板与用例（HotreloadTestDemo）
 | B 冷重载基本功能 | 10 | 0 | B01–B10 | 本机没有 ColdReload 入口：`bm quickfix -q` 只报 `type: hotreload`，冷重载要由 IDE 的 Cold Reload 会话生成冷补丁并重启应用，面板也没有冷重载观测点 |
 | C 类修改 | 12 | 12 | — | — |
 | D 页面UI与状态 | 14 | 13 | D12 | 要在“停留在 Page2 时”下发补丁、再断言当前路由未变；面板只有 `probe_open_page2` 跳转按钮和 `page2_title` 文本，没有可回读的“当前路由”标记，hypium 也无法跨补丁下发保持同一页面栈断言（需先加路由标记） |
-| E 跨模块 | 12 | 4 | E01/E02/E05/E06/E07/E08/E11/E12 | 工程只有 entry 一个模块，没有 HAR/HSP/NAPI 子模块，做不出跨模块 hqf；E05/E06 还需 `import *`、lazy import 写法，E11/E12 属 export 变更（只有编译侧校验能观测）；都要 IDE 另建模块工程并出包 |
+| E 跨模块 | 12 | 0 | E01–E12 | 工程只有 entry 一个模块，没有 HAR/HSP/NAPI 子模块，做不出跨模块 hqf（E03）；全树没有一处 `dynamic import()`，也没有“新增/删除 import”的源码变体与对应补丁（E04/E09/E10），这三点的判据都在运行时方法匹配层，面板 A01 行与 hilog 都读不到；E05/E06 还需 `import *`、lazy import 写法，E11/E12 属 export 变更（只有编译侧校验能观测）；都要 IDE 另建模块工程并出包 |
 | F 冷重载状态保留 | 8 | 0 | F01–F08 | 同 B：无 ColdReload 入口，且状态保留/重置都在“重启后”才可断言 |
 | G 编译侧校验 | 16 | 0 | G01–G16 | 判断依据都在编译一侧：需要真正生成补丁字节码并与符号表比对、观察是否报错；仓库内没有对应的编译工具，命令行也调不出该构建任务（只提示任务不存在） |
 | H 运行时补丁加载 | 16 | 12 | H03/H04/H15/H16 | H03 与 J03 同语义（base 文件未执行），由 J03 覆盖，不单列用例；H04 需 bundle（非 ESM）打包变体；H15/H16 要读 `CheckAndGetPatch` 返回 Hole 与模块懒执行，属 VM 内部结构，UI 与 hilog 都观测不到 |
@@ -105,7 +105,7 @@ HEAD = '''# 热重载面板与用例（HotreloadTestDemo）
 | L 跨模块交互 | 14 | 0 | L-01–L-14 | 需要调试器、堆内存采样、中央处理器采样、模块加载器、提前编译与内联缓存等内部状态配合，属工具链与虚拟机内部观测场景，仓库内只有界面层的观测手段 |
 | M DevEco Studio IDE | 8 | 0 | M01–M08 | 属 IDE 手工操作（点热重载按钮、看状态栏与 Output 面板、调试中热重载），自动化跑不了 |
 | N 官网规格 | 16 | 8 | N09–N16 | 面板只覆盖 N-1“支持的修改类型”8 类；N-2“不支持的类型”要构造应被拒绝或静默不生效的补丁，靠编译侧报错或运行时静默失败体现，仍需 IDE 出对应变体包 |
-| 合计 | 182 | 68 | 114 | — |
+| 合计 | 182 | 64 | 118 | — |
 
 ## 面板结构：首页按维度分类，二级页才是测试例
 
@@ -123,8 +123,10 @@ slug 与维度页的对应关系写在 `HotreloadScenarios.moduleSlugOf / module
 `D→ui`、`N→spec`）；首页入口 id 是 `nav_<slug>`，维度页页头 id 是 `page_<slug>`。页面上只展示中文维度名
 （`moduleTitleOf`），编号字母仅用于元素 id 与用例归属，不出现在界面上。
 
-E（跨模块与 import）、H（LoadPatch 流程）、J（错误处理）三类不占面板行，观测点都是 `A01` 行，
-用例里统一 `UI_SLUG = 'basic'`，在「基本功能」维度页上验证。
+H（LoadPatch 流程）、J（错误处理）两类不占面板行，观测点都是 `A01` 行，用例里统一 `UI_SLUG = 'basic'`，
+在「基本功能」维度页上验证。E（跨模块与 import）在当前工程不具备前置条件，标为**未覆盖（N/A）**：
+`test_hotreload_cross_module_verify` 只做一次真实热重载证明主补丁链路可用，并在日志里逐条声明
+E03/E04/E09/E10 未覆盖，不对这四个编号产出任何断言。
 
 ### 为什么用例有 7 个 module、首页却只有 4 个入口
 
@@ -133,13 +135,14 @@ E（跨模块与 import）、H（LoadPatch 流程）、J（错误处理）三类
 | | 数量 | 说明 |
 |---|---|---|
 | 首页入口（UI 维度） | 4 | 面板上真正存在可点击行的维度：基本功能 A（14）/ 类修改 C（12）/ 页面UI与状态 D（13）/ 官网规格 N（8），合计 **47** |
-| 测试 module | 7 | 用例组织单位 = 上面 4 个 + 跨模块 import E（4）/ LoadPatch 流程 H（12）/ 错误处理 J（5） |
-| 测试点总数 | 68 | 面板 47 + 流程与异常 21 |
+| 测试 module | 7 | 用例组织单位 = 上面 4 个 + 跨模块 import E（4，N/A 未覆盖）/ LoadPatch 流程 H（12）/ 错误处理 J（5） |
+| 测试点总数 | 64 | 面板 47 + 流程与异常 17（H12 + J5），另 4 点（E03/E04/E09/E10）标为 N/A 不计入 |
 
-E/H/J 这 21 个点考察的是「补丁之外的流程动作」（打包组合、`bm quickfix` 各加载路径、拒绝语义），
+H/J 这 17 个点考察的是「补丁之外的流程动作」（`bm quickfix` 各加载路径、拒绝语义），
 面板渲染不出这样的返回值——硬做成行只会退化成预置常量式假用例。因此它们**不设维度页、不占行**，
 统一落在 `pages/BasicPage`，用 `A01`（`f01()` 返回值 `1 → 2`）作为“补丁是否生效”的观测窗口，
-每个用例文件的 docstring 都写明了这一点。
+每个用例文件的 docstring 都写明了这一点。E 的 4 个点（HAR/HSP 同时热重载、动态 import、增删 import）
+同样不设维度页，但因为工程里造不出真实场景，只在自己的用例里声明未覆盖，不再计入面板或流程统计。
 
 流程类用例的断言不止于 UI 回读，还直接用设备侧的三条真实通道：
 `bm quickfix` 的返回串、`hilog`（清缓冲后过滤 BMS/Quickfix 关键字，取真实 errcode 与 patchVersion）、
@@ -222,7 +225,7 @@ E/H/J 这 21 个点考察的是「补丁之外的流程动作」（打包组合�
 | 类修改 | `test_hotreload_class_verify.py/.json` | C01–C12（12） | `page_class` |
 | 页面UI与状态 | `test_hotreload_ui_state_verify.py/.json` | D01–D14 缺 D12（13） | `page_ui` |
 | 官网规格 | `test_hotreload_spec_verify.py/.json` | N01–N08（8） | `page_spec` |
-| 跨模块与 import | `test_hotreload_cross_module_verify.py/.json` | E03/E04/E09/E10（4） | `page_basic`（无独立行，观测 A01） |
+| 跨模块与 import | `test_hotreload_cross_module_verify.py/.json` | E03/E04/E09/E10（4，N/A 未覆盖） | `page_basic`（无独立行，只验证主补丁 A01 生效） |
 | LoadPatch 流程 | `test_hotreload_load_patch_verify.py/.json` | H01/H02/H05/H06/H07/H08/H09/H10/H11/H12/H13/H14（12） | `page_basic`（无独立行，观测 A01） |
 | 错误处理 | `test_hotreload_error_verify.py/.json` | J01/J02/J03/J04/J07（5） | `page_basic`（无独立行，观测 A01） |
 
@@ -253,7 +256,7 @@ C07/C08 的类）、`reload/SymbolTargets.ets`（C11/C12 的类）、`reload/UiP
 |---|---|
 | `MODULE_KEY` / `MODULE_TITLE` | 用例归属维度（= 编号首字母） / 维度中文名（如「基本功能」，不带字母） |
 | `UI_SLUG` / `PAGE_NAME` | 面板维度页 slug / 页面文件名（`basic` / `BasicPage` …） |
-| `FIRST_ROW` | 该维度页首行编号，用于回顶判据；E/H/J 为 `A01` |
+| `FIRST_ROW` | 该维度页首行编号，用于回顶判据；H/J 为 `A01`（E 为 N/A，同样以 `A01` 为基线观测） |
 | `CASE_IDS` | 本文件覆盖的测试点编号，顺序与 docs/12 一致 |
 | `CASES` | `(编号, 测试点名, 补丁前语义值, 补丁后语义值)`；`keep` 类（C09/C10）两列相同 |
 | `FLOW_CASES` | E/H 维度：`(编号, 测试点名, 修改内容, 补丁后是否生效, 断言类型)` |
@@ -271,7 +274,7 @@ C07/C08 的类）、`reload/SymbolTargets.ets`（C11/C12 的类）、`reload/UiP
 '''
 
 FLOW_HEAD = '''
-## 七、流程与错误处理测试点（21 个）
+## 七、流程与错误处理测试点（17 个）
 
 | 编号 | 测试点 | 修改内容 | 断言 |
 |---|---|---|---|
@@ -313,10 +316,10 @@ testcases/toolchain/hotreload/          （平铺，无子目录）
 ├── test_hotreload_class_verify.py/.json      类修改 12 个
 ├── test_hotreload_ui_state_verify.py/.json    页面UI与状态 13 个
 ├── test_hotreload_spec_verify.py/.json       官网规格 8 个
-├── test_hotreload_cross_module_verify.py/.json 跨模块与 import 4 个
+├── test_hotreload_cross_module_verify.py/.json 跨模块与 import（4 个，N/A 未覆盖）
 ├── test_hotreload_load_patch_verify.py/.json  LoadPatch 流程 12 个
 ├── test_hotreload_error_verify.py/.json      错误处理 5 个
-└── （合计 68 个测试点，7 个文件，无子目录）
+└── （合计 64 个测试点，7 个文件，无子目录；另有 4 点 E03/E04/E09/E10 标为 N/A）
 ```
 
 ## 八、生成与校验
@@ -516,11 +519,24 @@ Hot Reload 以拿到递增的 `patchVersionCode`，之后用例改用 `faultlog`
 并按“应用会崩、需重启”改造步骤（当前这几点只做 hilog patchVersion + 无新增崩溃的记录式校验）。
 '''
 
+FLOW_NA = '''
+### 跨模块与 import（E03/E04/E09/E10）：当前未覆盖（N/A）
+
+`test_hotreload_cross_module_verify` 只验证「主补丁 A01 生效 + 进程未重启」，对下面 4 个编号**不产出断言**，
+避免拿同一断言重复 4 次冒充覆盖；对应关系写在类的 `NOT_COVERED` 表里，跑测时逐条打进日志。
+
+| 编号 | 测试点 | 修改内容 | 未覆盖原因 |
+|---|---|---|---|
+| E03 | HAR+HSP 同时热重载 | 两个模块的 .hqf 同时推送并加载 | 工程只有 entry 一个模块，没有 HAR/HSP 子模块，做不出跨模块 hqf |
+| E04 | 动态 import 热重载 | dynamic import() 模块修改 → 热重载 | 源码与面板都没有 dynamic import() 入口，构造不出该场景 |
+| E09 | 新增 import | 新增 import 后运行时方法匹配可能失败 | 需要“新增 import”的源码变体与补丁，判据在运行时匹配层，面板观测不到 |
+| E10 | 删除 import | 删除 import 后运行时可能引用未定义变量 | 同上；现象是运行时未定义引用，没有稳定判据 |
+
+要真正覆盖，需要 IDE 侧另建 HAR/HSP 模块工程并各自出 hqf（E03），在 entry 里加 dynamic import() 入口、
+准备“增删 import”的源码变体与对应补丁（E04/E09/E10），再按真实运行时行为做断言。
+'''
+
 FLOW = [
-    ('E03', 'HAR+HSP 同时热重载', '两个模块 .hqf 同时推送加载', '补丁生效：`A01: f01()=2`'),
-    ('E04', '动态 import 热重载', 'dynamic import() 模块修改', '同上'),
-    ('E09', '新增 import', '新增 import 后方法匹配可能失败', '同上'),
-    ('E10', '删除 import', '删除 import 后引用可能未定义', '同上'),
     ('H01', 'LoadPatch 基本流程', '`bm quickfix -a -f patch.hqf -d` 加载成功',
      '补丁生效：`A01: f01()=2`，进程未重启；hilog 有 `patchVersion: <当前补丁版本> ... type: 2`'),
     ('H02', 'LoadPatch 重复加载', '已加载补丁 -> 再次 LoadPatch',
@@ -558,6 +574,7 @@ def main():
     parts.append(FLOW_HEAD)
     for rid, point, change, expect in FLOW:
         parts.append('| `%s` | %s | %s | %s |\n' % (rid, point, change, expect))
+    parts.append(FLOW_NA)
     parts.append(TAIL)
 
     text = ''.join(parts)
