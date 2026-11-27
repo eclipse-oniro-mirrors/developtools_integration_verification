@@ -711,6 +711,10 @@ PROCESS_REJECT = '''    # ------------------------------------------------------
         pid = self.common_utils.get_pid(self.config['bundle_name'])
         self.common_utils.assert_equal(pid == 0, True)
         self.driver.log_info('pid before load=%s (expect 0)' % pid)
+        # faultlog 跨卸载持久存活，崩溃基线必须在本步骤前现取；传 [] 相当于断言“历史零崩溃”，
+        # 设备上只要留过一条本应用的 jscrash/cppcrash 就会误报
+        crash_base = self._crash_files()
+        self.driver.log_info('J03 步骤前 faultlog 本应用崩溃文件 %d 个' % len(crash_base))
 
         Step('14.J03 未启动应用时加载补丁：期望被 FILE_NOT_EXECUTED 拒绝')
         result = self._load_patch()
@@ -729,7 +733,7 @@ PROCESS_REJECT = '''    # ------------------------------------------------------
                 time.sleep(1)
             applied = self._text_visible(MARKER_NEW)
             self.driver.log_info('base 前加载补丁后，补丁值是否生效=%s（仅记录，不判失败）' % applied)
-            self._assert_no_new_crash('J03 记录性验证', [])
+            self._assert_no_new_crash('J03 记录性验证', crash_base)
             return
 
         self.common_utils.assert_equal('FILE_NOT_EXECUTED' in result, True)
