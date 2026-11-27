@@ -375,8 +375,11 @@ class test_hotreload_error_verify(TestCase):
         hits = self._hilog_grep('quick_fix_manager_apply_task|patchVersion|DeployQuickFix')
         self.driver.log_info(hits[:1200])
         self.common_utils.assert_equal('patchVersion' in hits, True)
+        # CLI 与 hilog 只能证明 BMS 收了补丁，必须回读面板确认方法替换真的生效
+        Step('11.J01 首次加载后回读 A01：方法已替换，期望「%s」' % MARKER_NEW)
+        self._check_row('A01', '基本函数体修改', MARKER_NEW, 'J01 首次加载后')
 
-        Step('11.J01 第二次加载同一补丁：应被 PATCH_HAS_LOADED 拒绝（真实 errcode 8520722）')
+        Step('12.J01 第二次加载同一补丁：应被 PATCH_HAS_LOADED 拒绝（真实 errcode 8520722）')
         self._hilog_clear()
         second = self._load_patch()
         self.driver.log_info(second)
@@ -390,7 +393,7 @@ class test_hotreload_error_verify(TestCase):
 
     def _verify_base_not_executed(self):
         """J03 base 未执行时加载补丁（设备差异部分改为记录性验证）。"""
-        Step('12.J03 base 未执行：重装应用重置补丁状态，构造 base ABC 未执行')
+        Step('13.J03 base 未执行：重装应用重置补丁状态，构造 base ABC 未执行')
         self.driver.stop_app(self.config['bundle_name'])
         self.driver.uninstall_app(self.config['bundle_name'])
         self.driver.install_app(self.config['hap_path'], '-r')
@@ -400,7 +403,7 @@ class test_hotreload_error_verify(TestCase):
         self.common_utils.assert_equal(pid == 0, True)
         self.driver.log_info('pid before load=%s (expect 0)' % pid)
 
-        Step('13.J03 未启动应用时加载补丁：期望被 FILE_NOT_EXECUTED 拒绝')
+        Step('14.J03 未启动应用时加载补丁：期望被 FILE_NOT_EXECUTED 拒绝')
         result = self._load_patch()
         self.driver.log_info(result)
         if result == 'apply quickfix succeed.':
@@ -408,7 +411,7 @@ class test_hotreload_error_verify(TestCase):
             # 记录差异，改为“启动后补丁是否生效”的记录性验证，不判失败。
             self.driver.log_info('DEVICE-NOTE: bm quickfix -a 在 base 未执行时仍返回 succeed，'
                                  '本机不校验 FILE_NOT_EXECUTED；改为记录性验证')
-            Step('14.J03 启动应用：补丁在 base 前加载，记录是否立即生效')
+            Step('15.J03 启动应用：补丁在 base 前加载，记录是否立即生效')
             self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
             time.sleep(3)
             self.common_utils.assert_equal(self._assert_pid_alive('after start') != 0, True)
@@ -422,7 +425,7 @@ class test_hotreload_error_verify(TestCase):
 
         self.common_utils.assert_equal('FILE_NOT_EXECUTED' in result, True)
 
-        Step('14.J03 启动应用，确认未受影响（A01 仍为「%s」）' % MARKER_OLD)
+        Step('15.J03 启动应用，确认未受影响（A01 仍为「%s」）' % MARKER_OLD)
         self.driver.start_app(package_name=self.config['bundle_name'], page_name='EntryAbility')
         time.sleep(3)
         self.common_utils.assert_equal(self._assert_pid_alive('after start') != 0, True)
