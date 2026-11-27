@@ -67,9 +67,7 @@ from hotreload_case_base import HotReloadCaseBase, MARKER_NEW, MARKER_OLD
 
 
 class test_hotreload_class_verify(HotReloadCaseBase):
-    """维度「类修改」热重载用例：本文件只放维度常量、用例表与 process()，
-    环境准备、面板定位、补丁动作、hilog/faultlog 断言等公共方法全部继承自
-    hotreload_case_base.HotReloadCaseBase（7 个 module 共用一份，不再逐文件复制）。"""
+    """维度「类修改」热重载用例（公共方法继承自 hotreload_case_base.HotReloadCaseBase）。"""
 
     MODULE_KEY = 'C'
     MODULE_TITLE = '类修改'

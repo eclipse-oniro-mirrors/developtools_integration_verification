@@ -244,9 +244,7 @@ from hotreload_case_base import HotReloadCaseBase, MARKER_NEW, MARKER_OLD
 
 
 class @@CLS@@(HotReloadCaseBase):
-    """维度「@@TITLE@@」热重载用例：本文件只放维度常量、用例表与 process()，
-    环境准备、面板定位、补丁动作、hilog/faultlog 断言等公共方法全部继承自
-    hotreload_case_base.HotReloadCaseBase（7 个 module 共用一份，不再逐文件复制）。"""
+    """维度「@@TITLE@@」热重载用例（公共方法继承自 hotreload_case_base.HotReloadCaseBase）。"""
 
     MODULE_KEY = '@@KEY@@'
     MODULE_TITLE = '@@TITLE@@'
@@ -872,46 +870,71 @@ def ids_of(key):
     return [row[0] for row in ROWS if row[0].startswith(key)]
 
 
-def case_table(mod):
+def _rows_table(key):
+    """row 维度：编号/测试点名/补丁前语义 → 补丁后语义。"""
     lines = []
-    if mod['kind'] == 'rows':
-        for row in ROWS:
-            if not row[0].startswith(mod['key']):
-                continue
-            note = '（结构性变更：主补丁不改动）' if row[5] == 'keep' else ''
-            lines.append('    %s %s    %s → %s%s' % (row[0], row[1], row[3], row[4], note))
-    elif mod['kind'] == 'na':
-        for case_id, point, change, reason in NA_CASES:
-            if not case_id.startswith(mod['key']):
-                continue
-            lines.append('    %s %s    %s' % (case_id, point, change))
-            lines.append('        未覆盖：%s' % reason)
+    for row in ROWS:
+        if not row[0].startswith(key):
+            continue
+        note = '（结构性变更：主补丁不改动）' if row[5] == 'keep' else ''
+        lines.append('    %s %s    %s → %s%s' % (row[0], row[1], row[3], row[4], note))
+    return lines
 
-    elif mod['kind'] in ('flow', 'load'):
-        for case_id, point, change, applied, kind in sorted(FLOW_CASES, key=lambda item: item[0]):
-            if not case_id.startswith(mod['key']):
-                continue
-            if kind == 'record':
-                note = '（记录性：无独立 CLI 入口）'
-            elif kind == 'duplicate':
-                note = '（拒绝路径：CLI 拒绝 + hilog 真实 errcode 8520722）'
-            elif kind == 'unload_loaded':
-                note = '（hilog DeleteQuickFix + A01 回读；设备差异如实记录）'
-            elif kind == 'unload_none':
-                note = '（hilog no patch in the db + A01 回读）'
-            elif kind == 'revisit':
-                note = '（A01 回读：已执行文件再下发补丁仍生效）'
-            elif applied:
-                note = ''
-            else:
-                note = '（记录性）'
-            lines.append('    %s %s    %s%s' % (case_id, point, change, note))
-    else:
-        for case_id, point, change, semantic in REJECT_CASES:
-            if not case_id.startswith(mod['key']):
-                continue
-            lines.append('    %s %s    %s' % (case_id, point, change))
-    return '\n'.join(lines)
+
+def _na_table(key):
+    """未覆盖（N/A）维度：只列编号/测试点名/修改内容与未覆盖原因。"""
+    lines = []
+    for case_id, point, change, reason in NA_CASES:
+        if not case_id.startswith(key):
+            continue
+        lines.append('    %s %s    %s' % (case_id, point, change))
+        lines.append('        未覆盖：%s' % reason)
+    return lines
+
+
+# 流程维度补丁后的断言类型 → 表内备注（未列出的类型走 applied 兜底）
+FLOW_NOTES = {
+    'record': '（记录性：无独立 CLI 入口）',
+    'duplicate': '（拒绝路径：CLI 拒绝 + hilog 真实 errcode 8520722）',
+    'unload_loaded': '（hilog DeleteQuickFix + A01 回读；设备差异如实记录）',
+    'unload_none': '（hilog no patch in the db + A01 回读）',
+    'revisit': '（A01 回读：已执行文件再下发补丁仍生效）',
+}
+
+
+def _flow_table(key):
+    """流程维度（LoadPatch 流程 / 错误处理共用 FLOW_CASES 排序口径）。"""
+    lines = []
+    for case_id, point, change, applied, kind in sorted(FLOW_CASES, key=lambda item: item[0]):
+        if not case_id.startswith(key):
+            continue
+        note = FLOW_NOTES.get(kind, '' if applied else '（记录性）')
+        lines.append('    %s %s    %s%s' % (case_id, point, change, note))
+    return lines
+
+
+def _reject_table(key):
+    """拒绝路径维度：编号/测试点名/修改内容。"""
+    lines = []
+    for case_id, point, change, semantic in REJECT_CASES:
+        if not case_id.startswith(key):
+            continue
+        lines.append('    %s %s    %s' % (case_id, point, change))
+    return lines
+
+
+TABLES = {
+    'rows': _rows_table,
+    'na': _na_table,
+    'flow': _flow_table,
+    'load': _flow_table,
+    'reject': _reject_table,
+}
+
+
+def case_table(mod):
+    """按维度类型取对应表构造器：rows/na/flow/load/reject。"""
+    return '\n'.join(TABLES[mod['kind']](mod['key']))
 
 
 def cases_block(mod):
