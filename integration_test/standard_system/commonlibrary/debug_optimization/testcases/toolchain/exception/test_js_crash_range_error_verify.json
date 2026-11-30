@@ -1,5 +1,0 @@
-{
-    "description": "TC-JS-03 uncaught RangeError jscrash stack",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_js_crash_range_error_verify.py"]}
-}

@@ -21,3 +21,9 @@ resource/hap/
 # Local-only (SUBMIT_SCOPE.md)
 resource/baseline/
 resource/hqf/
+resource/project/ExceptionTestDemo/
+resource/project/HotreloadTestDemo/
+resource/project/ProfilerTestDemo/
+testcases/toolchain/exception/
+testcases/toolchain/hotreload/
+testcases/toolchain/profiler/

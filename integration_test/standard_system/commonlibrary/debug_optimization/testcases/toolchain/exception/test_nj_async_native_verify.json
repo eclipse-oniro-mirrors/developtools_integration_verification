@@ -1,5 +1,0 @@
-{
-    "description": "TC-NJ-15 async JSON.parse SyntaxError jscrash",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_nj_async_native_verify.py"]}
-}

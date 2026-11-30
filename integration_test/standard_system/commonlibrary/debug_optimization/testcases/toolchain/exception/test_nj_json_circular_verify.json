@@ -1,5 +1,0 @@
-{
-    "description": "TC-NJ-03 JSON.stringify circular ref TypeError jscrash",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_nj_json_circular_verify.py"]}
-}

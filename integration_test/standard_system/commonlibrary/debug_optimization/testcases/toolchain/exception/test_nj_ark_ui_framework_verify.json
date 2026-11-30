@@ -1,5 +1,0 @@
-{
-    "description": "TC-NJ-07 ArkUI framework native throw jscrash",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_nj_ark_ui_framework_verify.py"]}
-}

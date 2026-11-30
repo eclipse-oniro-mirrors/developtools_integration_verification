@@ -1,5 +1,0 @@
-{
-    "description": "TC-CP-08 JIT path native crash classify",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_cpp_crash_jit_classify_verify.py"]}
-}

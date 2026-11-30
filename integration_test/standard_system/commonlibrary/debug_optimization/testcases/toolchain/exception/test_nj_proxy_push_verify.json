@@ -1,5 +1,0 @@
-{
-    "description": "TC-NJ-01 Proxy push TypeError jscrash stack",
-    "environment": [{"type": "device", "label": "phone"}],
-    "driver": {"type": "DeviceTest", "py_file": ["toolchain/exception/test_nj_proxy_push_verify.py"]}
-}
