@@ -8,10 +8,12 @@
 |------|------|
 | `resource/md/` | 完整测试设计 md（11/12/13/15 等），**不进 MR** |
 | `resource/hap/` | 预编译 HAP，本地构建或拷贝，**不进 MR**（见 `.gitignore`） |
+| `resource/baseline/` | 本地 baseline zip，**不进 MR** |
+| `resource/hqf/` | 热重载 HQF 与补丁，本地/DevEco 产出，**不进 MR** |
 
 ## 可提交
 
 - `testcases/**`（toolchain 用例与 json、元数据 md）
-- `resource/project/**`、`resource/hqf/**` 等（**不含**上表目录）
+- `resource/project/**` 等（**不含**上表目录）
 
 与上游 `testcases/toolchain/XDEVICE_NAMING.md` 中 CodeCheck 范围说明一致。

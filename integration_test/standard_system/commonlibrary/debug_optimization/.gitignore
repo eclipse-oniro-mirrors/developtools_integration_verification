@@ -17,3 +17,7 @@ resource/hqf/_legacy/
 # Local-only: synced from arkcompiler for reference / install — not for MR (SUBMIT_SCOPE.md)
 resource/md/
 resource/hap/
+
+# Local-only (SUBMIT_SCOPE.md)
+resource/baseline/
+resource/hqf/
