@@ -537,4 +537,43 @@ export class DebugScenarios {
     let len: number = k.length; // @breakpoint E-class
     return len;
   }
+
+  /** docs/03 条件断点：0..99 循环（A01/A02/A07/A08 等） */
+  scenarioLoopWithCounter(): number {
+    let sum: number = 0;
+    for (let i: number = 0; i < 100; i++) {
+      sum += i; // @breakpoint 03-A loop body
+    }
+    return sum;
+  }
+
+  /** docs/03 条件断点：0..9 短循环（A03–A06 自动化，避免 100 次 pause） */
+  scenarioLoopWithCounterShort(): number {
+    let sum: number = 0;
+    for (let i: number = 0; i < 10; i++) {
+      sum += i; // @breakpoint 03-A-short loop body
+    }
+    return sum;
+  }
+
+  /** docs/03-B02：平方循环（0..24，squared>200 自 i=15 起命中） */
+  scenarioLoopWithArithmetic(): number {
+    let sum: number = 0;
+    for (let i: number = 0; i < 25; i++) {
+      let squared: number = i * i;
+      sum += squared; // @breakpoint 03-B-arith loop body
+    }
+    return sum;
+  }
+
+  /** docs/03-B04/B05：字符串数组条件 */
+  scenarioLoopWithStringCondition(): number {
+    let items: string[] = ['apple', 'banana', 'cherry', 'orange', 'kiwi'];
+    let total: number = 0;
+    for (let idx: number = 0; idx < items.length; idx++) {
+      let item: string = items[idx];
+      total += item.length; // @breakpoint 03-B-string loop body
+    }
+    return total;
+  }
 }

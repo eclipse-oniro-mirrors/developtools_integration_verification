@@ -61,6 +61,54 @@ struct Index {
                   this.statusText = `断点测试 error: ${e}`;
                 }
               })
+            Button('条件断点循环')
+              .width('85%')
+              .margin({ top: 8 })
+              .onClick(() => {
+                this.statusText = 'running 条件断点循环';
+                try {
+                  let ret = this.scenarios.scenarioLoopWithCounter();
+                  this.statusText = `条件断点循环: ${ret}`;
+                } catch (e) {
+                  this.statusText = `条件断点循环 error: ${e}`;
+                }
+              })
+            Button('条件断点短循环')
+              .width('85%')
+              .margin({ top: 8 })
+              .onClick(() => {
+                this.statusText = 'running 条件断点短循环';
+                try {
+                  let ret = this.scenarios.scenarioLoopWithCounterShort();
+                  this.statusText = `条件断点短循环: ${ret}`;
+                } catch (e) {
+                  this.statusText = `条件断点短循环 error: ${e}`;
+                }
+              })
+            Button('条件断点算术循环')
+              .width('85%')
+              .margin({ top: 8 })
+              .onClick(() => {
+                this.statusText = 'running 条件断点算术循环';
+                try {
+                  let ret = this.scenarios.scenarioLoopWithArithmetic();
+                  this.statusText = `条件断点算术循环: ${ret}`;
+                } catch (e) {
+                  this.statusText = `条件断点算术循环 error: ${e}`;
+                }
+              })
+            Button('条件断点字符串循环')
+              .width('85%')
+              .margin({ top: 8 })
+              .onClick(() => {
+                this.statusText = 'running 条件断点字符串循环';
+                try {
+                  let ret = this.scenarios.scenarioLoopWithStringCondition();
+                  this.statusText = `条件断点字符串循环: ${ret}`;
+                } catch (e) {
+                  this.statusText = `条件断点字符串循环 error: ${e}`;
+                }
+              })
 
             Text('B 断点管理')
               .fontSize(18)
