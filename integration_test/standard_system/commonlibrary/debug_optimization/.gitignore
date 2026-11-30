@@ -27,3 +27,6 @@ resource/project/ProfilerTestDemo/
 testcases/toolchain/exception/
 testcases/toolchain/hotreload/
 testcases/toolchain/profiler/
+testcases/toolchain/XDEVICE_NAMING.md
+testcases/toolchain/debug/03-条件断点-Demo映射.md
+testcases/toolchain/debug/用例与设计文档对照.md

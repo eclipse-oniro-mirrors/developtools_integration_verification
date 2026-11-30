@@ -11,13 +11,14 @@
 | `resource/baseline/` | 本地 baseline zip，**不进 MR** |
 | `resource/hqf/` | 热重载 HQF 与补丁，本地/DevEco 产出，**不进 MR** |
 | `resource/project/ExceptionTestDemo/` 等 | 仅 **DebugTestDemo** 进 MR，其它 Demo 工程本地对照 |
-| `testcases/toolchain/exception/` 等 | 仅 **`testcases/toolchain/debug/`** 进 MR |
+| `testcases/toolchain/exception/` 等 | 仅 **`testcases/toolchain/debug/`** 用例进 MR |
+| `testcases/toolchain/XDEVICE_NAMING.md` | CodeCheck 命名说明，本地对照 |
+| `testcases/toolchain/debug/03-条件断点-Demo映射.md` | 设计映射，本地对照 |
+| `testcases/toolchain/debug/用例与设计文档对照.md` | 覆盖统计，本地对照 |
 
 ## 可提交（integration 仓 MR 范围）
 
-- `testcases/toolchain/debug/**`（及本目录下元数据 md）
+- `testcases/toolchain/debug/*.py`、**`*.json`**
 - `resource/project/DebugTestDemo/**`
 
 其余目录仍可由 `integration_verify_sync.py sync` 镜像到本地，但 **不得** `git add` / 提交。
-
-与上游 `testcases/toolchain/XDEVICE_NAMING.md` 中 CodeCheck 范围说明一致。
