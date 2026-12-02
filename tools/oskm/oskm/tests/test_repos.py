@@ -123,6 +123,154 @@ class ManifestTest(unittest.TestCase):
             self.assertEqual(projects['ability_base']['remote'], 'OH')
             self.assertIn('OH', remotes)
 
+    def test_regular_manifest_xml_wrapper_without_default(self):
+        """Current repo writes .repo/manifest.xml as a regular file holding one
+        <include> (not a symlink). With no default.xml it must still be followed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'system_general.xml', textwrap.dedent("""\
+                <manifest>
+                  <remote fetch="https://mirror.example.invalid" name="OH"/>
+                  <default remote="OH" revision="master"/>
+                  <include name="ohos.xml"/>
+                </manifest>"""))
+            _write(manifests / 'ohos.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest>\n  <include name="system_general.xml"/>\n</manifest>\n')
+            projects, remotes = manifest_parser.parse(manifests)
+            self.assertEqual(list(projects), ['ability_base'])
+            self.assertEqual(projects['ability_base']['remote'], 'OH')
+            self.assertEqual(projects['ability_base']['revision'], 'master')
+            self.assertIn('OH', remotes)
+
+    def test_regular_manifest_xml_names_the_synced_manifest(self):
+        """`repo init -m other.xml` leaves default.xml in the checkout, but the
+        regular manifest.xml is what was synced: it wins over default.xml."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'default.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="not_synced" path="foundation/not_synced"/>
+                </manifest>"""))
+            _write(manifests / 'product.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest>\n  <include name="product.xml"/>\n</manifest>\n')
+            projects, _ = manifest_parser.parse(manifests)
+            self.assertEqual(list(projects), ['ability_base'])
+
+    def test_regular_manifest_xml_with_inline_projects(self):
+        """A materialised manifest may declare projects directly, with no
+        .repo/manifests/ checkout at all."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            _write(workspace / '.repo' / 'manifest.xml', textwrap.dedent("""\
+                <manifest>
+                  <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
+                  <default remote="gitcode" revision="master"/>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            projects, remotes = manifest_parser.parse(workspace / '.repo' / 'manifests')
+            self.assertEqual(list(projects), ['ability_base'])
+            self.assertEqual(projects['ability_base']['remote'], 'gitcode')
+            self.assertIn('gitcode', remotes)
+
+    def test_include_relative_to_repo_dir(self):
+        """A real .repo/manifest.xml may spell includes out relative to .repo/
+        instead of relative to the manifests directory."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'ohos.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest>\n  <include name="manifests/ohos.xml"/>\n</manifest>\n')
+            projects, _ = manifest_parser.parse(manifests)
+            self.assertEqual(list(projects), ['ability_base'])
+
+    def test_stale_manifest_xml_falls_back_to_default(self):
+        """A manifest.xml whose include target was never materialised must not
+        hide the default.xml that is actually there."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'default.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest>\n  <include name="gone.xml"/>\n</manifest>\n')
+            projects, _ = manifest_parser.parse(manifests)
+            self.assertEqual(list(projects), ['ability_base'])
+
+    def test_manifests_dir_is_a_symlink(self):
+        """.repo/manifests may be a symlink: manifest.xml still lives in .repo/,
+        not next to the symlink's target."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            real = workspace / 'manifest_checkout'
+            _write(real / 'ohos.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            repo_dir = workspace / '.repo'
+            repo_dir.mkdir()
+            (repo_dir / 'manifests').symlink_to(real, target_is_directory=True)
+            _write(repo_dir / 'manifest.xml',
+                   '<manifest>\n  <include name="ohos.xml"/>\n</manifest>\n')
+            projects, _ = manifest_parser.parse(repo_dir / 'manifests')
+            self.assertEqual(list(projects), ['ability_base'])
+
+    def test_broken_manifest_xml_symlink_falls_back_to_default(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'default.xml', textwrap.dedent("""\
+                <manifest>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            (workspace / '.repo' / 'manifest.xml').symlink_to('manifests/gone.xml')
+            projects, _ = manifest_parser.parse(manifests)
+            self.assertEqual(list(projects), ['ability_base'])
+
+    def test_include_cycle_is_reported(self):
+        """A real manifest.xml can include itself: report the cycle instead of
+        recursing until the interpreter stack blows."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            manifests = workspace / '.repo' / 'manifests'
+            _write(manifests / 'a.xml', '<manifest><include name="b.xml"/></manifest>')
+            _write(manifests / 'b.xml', '<manifest><include name="a.xml"/></manifest>')
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest><include name="a.xml"/></manifest>')
+            with self.assertRaises(ValueError):
+                manifest_parser.parse(manifests)
+
+    def test_self_including_real_manifest_xml_is_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            (workspace / '.repo').mkdir()
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest><include name="manifest.xml"/></manifest>')
+            with self.assertRaises(ValueError):
+                manifest_parser.parse(workspace / '.repo' / 'manifests')
+
+    def test_no_manifest_entry_at_all_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = Path(tmp)
+            (workspace / '.repo' / 'manifests').mkdir(parents=True)
+            with self.assertRaises(FileNotFoundError):
+                manifest_parser.parse(workspace / '.repo' / 'manifests')
+
 
 class GitInfoTest(unittest.TestCase):
     def test_collect_returns_metadata(self):
@@ -201,6 +349,74 @@ class ReposCollectorTest(unittest.TestCase):
             with self.subTest(url=url):
                 record = self._collect('wukong100', remote_url=url)
                 self.assertEqual(record['remote_url'], url)
+
+
+class ReposCollectorManifestShapeTest(unittest.TestCase):
+    """End-to-end: a regular .repo/manifest.xml must yield repos rows, not a
+    failed collector, with or without a .repo/manifests/ checkout."""
+
+    PATH = 'foundation/ability/ability_base'
+    URL = 'https://gitcode.com/openharmony/ability_base'
+
+    def _workspace(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        workspace = Path(temporary.name)
+        _init_git(workspace, self.PATH)
+        subprocess.check_call(['git', 'remote', 'add', 'gitcode', self.URL],
+                              cwd=workspace / self.PATH)
+        _write(workspace / '.repo' / 'project.list', self.PATH + '\n')
+        return workspace
+
+    def _scan(self, workspace):
+        connection = sqlite3.connect(':memory:')
+        self.addCleanup(connection.close)
+        collector = ReposCollector()
+        ctx = ReposContext(
+            scan_id=1,
+            connection=connection,
+            request=ScanRequest(workspace, 'wukong100'),
+            collector=collector,
+        )
+        collector.collect(ctx)
+        return ctx, collector
+
+    def _assert_one_repo(self, ctx):
+        self.assertTrue(ctx.repo_available)
+        rows = ctx.records['repos']
+        self.assertEqual([r['name'] for r in rows], ['ability_base'])
+        self.assertEqual(rows[0]['path'], self.PATH)
+        self.assertEqual(rows[0]['remote_url'], self.URL)
+        self.assertIsNotNone(rows[0]['head_commit'])
+        self.assertFalse(ctx.degraded(), ctx.issues)
+        self.assertIn(str(ctx.manifest_entry), ctx.inputs)
+
+    def test_regular_wrapper_file_with_manifests_checkout(self):
+        workspace = self._workspace()
+        _write(workspace / '.repo' / 'manifests' / 'ohos.xml', textwrap.dedent("""\
+            <manifest>
+              <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
+              <default remote="gitcode" revision="master"/>
+              <project name="ability_base" path="foundation/ability/ability_base"/>
+            </manifest>"""))
+        _write(workspace / '.repo' / 'manifest.xml',
+               '<manifest>\n  <include name="ohos.xml"/>\n</manifest>\n')
+        ctx, collector = self._scan(workspace)
+        self._assert_one_repo(ctx)
+        self.assertEqual(ctx.records['repos'][0]['revision'], 'master')
+        self.assertEqual(collector.scope(ctx), '.repo/manifests')
+
+    def test_inline_manifest_without_manifests_checkout(self):
+        workspace = self._workspace()
+        _write(workspace / '.repo' / 'manifest.xml', textwrap.dedent("""\
+            <manifest>
+              <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
+              <default remote="gitcode" revision="master"/>
+              <project name="ability_base" path="foundation/ability/ability_base"/>
+            </manifest>"""))
+        ctx, collector = self._scan(workspace)
+        self._assert_one_repo(ctx)
+        self.assertEqual(collector.scope(ctx), '.repo/manifest.xml')
 
 
 class RepoIndexTest(unittest.TestCase):

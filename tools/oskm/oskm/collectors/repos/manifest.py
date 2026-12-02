@@ -17,8 +17,17 @@
 #
 """Recursive repo manifest parser: include chains, remotes and projects.
 
-Includes are resolved relative to the manifests directory, not relative to
-the file doing the include, matching the repo tool's resolution rule.
+`.repo/manifest.xml` names the manifest that was actually synced. Current repo
+writes it as a **regular file** holding a single `<include>` (see
+`XmlManifest.Link`: "This file is interpreted as if it existed inside the
+manifest repo"); older repo wrote a symlink into `.repo/manifests/`. Both
+shapes are accepted, as is a materialised manifest that declares `<project>`s
+directly and workspaces that carry no `.repo/manifests/` directory at all.
+
+Includes are resolved relative to the manifests directory, not relative to the
+file doing the include, matching the repo tool's resolution rule. A name that
+does not resolve there is also tried relative to the including file, which
+covers real `.repo/manifest.xml` files that spell out `manifests/<name>.xml`.
 """
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -27,30 +36,54 @@ from pathlib import Path
 def parse(manifest_dir, entry='default.xml'):
     """Parse the manifest include chain, returning (projects, remotes).
 
-    manifest_dir: path to .repo/manifests/
-    entry: filename within manifest_dir to start from (default: default.xml)
-    When the named entry does not exist but `.repo/manifest.xml` does, that
-    symlink's target is used instead (Internal platform workspaces).
+    manifest_dir: path to .repo/manifests/; need not exist when the workspace
+        only carries a materialised .repo/manifest.xml
+    entry: filename within manifest_dir to start from when .repo/manifest.xml
+        is absent (default: default.xml)
 
     <default> attributes are inherited across includes: a sub-manifest
     that does not redeclare <default> keeps the parent's remote/revision.
     """
-    # Resolve the manifest root once. On macOS /var is a symlink to
-    # /private/var; without this, a valid .repo/manifest.xml fallback can be
-    # rejected as outside the manifests directory.
-    manifest_dir = Path(manifest_dir).resolve()
-    start = manifest_dir / entry
-    if not start.is_file():
-        fallback = manifest_dir.parent / 'manifest.xml'
-        if fallback.is_file() and fallback.resolve().is_relative_to(manifest_dir):
-            start = fallback.resolve()
-    projects = {}
-    remotes = {}
-    _parse(start, manifest_dir, {}, projects, remotes)
-    return projects, remotes
+    # Lexical parent: `.repo/manifests` may itself be a symlink, and resolving
+    # first would look for manifest.xml next to its target instead of in .repo/.
+    manifest_dir = Path(manifest_dir)
+    wrapper = manifest_dir.parent / 'manifest.xml'
+    candidates = [p for p in (wrapper, manifest_dir / entry) if p.is_file()]
+    if not candidates:
+        raise FileNotFoundError(
+            f'no repo manifest: neither {wrapper} nor {manifest_dir / entry} exists')
+    missing = None
+    for start in candidates:
+        projects, remotes = {}, {}
+        try:
+            _parse(start, manifest_dir, {}, projects, remotes)
+        except FileNotFoundError as exc:
+            # A stale entry (its include target was never materialised) must not
+            # hide the manifest that is actually there: try the next candidate.
+            missing = exc
+            continue
+        return projects, remotes
+    raise missing
 
 
-def _parse(path, manifest_dir, inherited, projects, remotes):
+def _include_path(name, current, manifest_dir):
+    """Resolve one <include name>: manifests dir first (repo's rule), then the
+    including file's own directory (materialised .repo/manifest.xml)."""
+    for base in (manifest_dir, current.parent):
+        candidate = base / name
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError(f'manifest include not found: {name} (from {current})')
+
+
+def _parse(path, manifest_dir, inherited, projects, remotes, ancestors=()):
+    # A real .repo/manifest.xml can resolve an include of itself (or a cycle
+    # further down the chain); report it instead of recursing until the stack
+    # blows. Only ancestors count, so a repeated include is still honoured.
+    resolved = path.resolve()
+    if resolved in ancestors:
+        raise ValueError(f'manifest include cycle at {path}')
+    ancestors = ancestors + (resolved,)
     root = ET.parse(path).getroot()
     for r in root.findall('remote'):
         remotes[r.get('name')] = dict(r.attrib)
@@ -58,7 +91,8 @@ def _parse(path, manifest_dir, inherited, projects, remotes):
     default_attrs = dict(default.attrib) if default is not None else {}
     merged = {**inherited, **default_attrs}
     for inc in root.findall('include'):
-        _parse(manifest_dir / inc.get('name'), manifest_dir, merged, projects, remotes)
+        _parse(_include_path(inc.get('name'), path, manifest_dir),
+               manifest_dir, merged, projects, remotes, ancestors)
     for p in root.findall('project'):
         attrs = dict(p.attrib)
         attrs.setdefault('remote', merged.get('remote'))
