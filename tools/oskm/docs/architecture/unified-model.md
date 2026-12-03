@@ -11,7 +11,7 @@ repos → components → args → install_modules → component_links → servic
 
 | 采集器 | DEPENDS_ON | 数据来源 | 表 |
 |--------|-----------|----------|-----|
-| repos | () | `.repo/manifests/default.xml`（或 `.repo/manifest.xml` symlink 目标）+ 每仓 `.git/HEAD`、`.git/config` | `repos` |
+| repos | () | `.repo/manifest.xml`（普通文件或 symlink）+ include 链，缺失时回退 `.repo/manifests/default.xml` + 每仓 `.git/HEAD`、`.git/config` | `repos` |
 | components | repos | `{build_root}/build_configs/parts_info/components.json` + 源码 `bundle.json`/`ohos.build` | `components`, `innerapis`, `features`, `syscaps` |
 | args | components | `gn args {build_root} --list --json`（prebuilt gn） | `gn_args` |
 | install_modules | components | `{build_root}/packages/phone/system_module_info.json` | `install_modules`, `install_targets`, `install_module_tags` |

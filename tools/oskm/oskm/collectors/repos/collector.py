@@ -17,9 +17,10 @@
 #
 """Repos collector: parse repo manifest and collect git metadata per repository.
 
-Root-level collector with no dependencies. Reads .repo/manifests/ (XML include
-chain) for project declarations, then runs git commands per repo for runtime
-metadata (HEAD commit, describe, dirty, remote URL).
+Root-level collector with no dependencies. Reads the repo manifest entry
+(.repo/manifest.xml, regular file or symlink, falling back to
+.repo/manifests/default.xml) and its XML include chain for project declarations,
+then reads git metadata per repo (HEAD commit, remote URL).
 
 The lookup interface supports label/path matching with longest-path-first
 for nested repos.
@@ -57,18 +58,26 @@ def _public_remote_url(remote_url, product):
 
 
 class ReposContext(ScanContext):
+    """Workspace roots for the repos collector."""
 
     def setup(self):
+        """Resolve .repo roots; a materialised manifest.xml alone is enough."""
         self.repo_dir = self.workspace / '.repo'
         self.manifests_dir = self.repo_dir / 'manifests'
         self.manifest_entry = self.repo_dir / 'manifest.xml'
-        self.repo_available = self.manifests_dir.is_dir()
+        # A materialised .repo/manifest.xml is enough: some workspaces carry no
+        # .repo/manifests/ checkout at all.
+        self.repo_available = (self.manifests_dir.is_dir()
+                               or self.manifest_entry.is_file())
         if self.repo_available:
-            self.inputs.add(str(self.manifest_entry))
+            entry = (self.manifest_entry if self.manifest_entry.is_file()
+                     else self.manifests_dir / 'default.xml')
+            self.inputs.add(str(entry))
 
 
 @register
 class ReposCollector(BaseCollector):
+    """Parse the repo manifest and collect per-repo git metadata."""
     NAME = 'repos'
     DESCRIPTION = 'Parse repo manifest and collect git metadata per repository'
     DEPENDS_ON = ()
@@ -80,6 +89,7 @@ class ReposCollector(BaseCollector):
     ROLE = 'repo'
 
     def collect(self, ctx):
+        """Emit one repos row per manifest project, with git metadata attached."""
         if not ctx.repo_available:
             return  # not a repo workspace; produce zero rows, stay complete
         projects, remotes = manifest_parser.parse(ctx.manifests_dir)
@@ -121,9 +131,12 @@ class ReposCollector(BaseCollector):
             ctx.emit('repos', row)
 
     def scope(self, ctx):
-        return '.repo/manifests'
+        """Name the manifest source that was actually read."""
+        return ('.repo/manifests' if ctx.manifests_dir.is_dir()
+                else '.repo/manifest.xml')
 
     @classmethod
     def export_record(cls, row, connection, scan_id):
+        """Publish the manifest declaration plus the collected columns."""
         from ...core.export import record_from_row
         return record_from_row(row, cls.TABLES[0])
