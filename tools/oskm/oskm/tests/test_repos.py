@@ -107,7 +107,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_fallback_to_manifest_xml_when_default_missing(self):
         """Internal platform workspaces may have no default.xml; parse() must fall back to
-        the .repo/manifest.xml symlink target instead of failing."""
+        the .repo/manifest.xml symlink target instead of failing.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -131,7 +132,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_regular_manifest_xml_wrapper_without_default(self):
         """Current repo writes .repo/manifest.xml as a regular file holding one
-        <include> (not a symlink). With no default.xml it must still be followed."""
+        <include> (not a symlink). With no default.xml it must still be followed.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -155,7 +157,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_regular_manifest_xml_names_the_synced_manifest(self):
         """`repo init -m other.xml` leaves default.xml in the checkout, but the
-        regular manifest.xml is what was synced: it wins over default.xml."""
+        regular manifest.xml is what was synced: it wins over default.xml.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -174,7 +177,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_regular_manifest_xml_with_inline_projects(self):
         """A materialised manifest may declare projects directly, with no
-        .repo/manifests/ checkout at all."""
+        .repo/manifests/ checkout at all.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             _write(workspace / '.repo' / 'manifest.xml', textwrap.dedent("""\
@@ -190,7 +194,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_include_relative_to_repo_dir(self):
         """A real .repo/manifest.xml may spell includes out relative to .repo/
-        instead of relative to the manifests directory."""
+        instead of relative to the manifests directory.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -205,7 +210,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_stale_manifest_xml_falls_back_to_default(self):
         """A manifest.xml whose include target was never materialised must not
-        hide the default.xml that is actually there."""
+        hide the default.xml that is actually there.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -220,7 +226,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_manifests_dir_is_a_symlink(self):
         """.repo/manifests may be a symlink: manifest.xml still lives in .repo/,
-        not next to the symlink's target."""
+        not next to the symlink's target.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             real = workspace / 'manifest_checkout'
@@ -251,7 +258,8 @@ class ManifestTest(unittest.TestCase):
 
     def test_include_cycle_is_reported(self):
         """A real manifest.xml can include itself: report the cycle instead of
-        recursing until the interpreter stack blows."""
+        recursing until the interpreter stack blows.
+        """
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -369,7 +377,8 @@ class ReposCollectorTest(unittest.TestCase):
 
 class ReposCollectorManifestShapeTest(unittest.TestCase):
     """End-to-end: a regular .repo/manifest.xml must yield repos rows, not a
-    failed collector, with or without a .repo/manifests/ checkout."""
+    failed collector, with or without a .repo/manifests/ checkout.
+    """
 
     PATH = 'foundation/ability/ability_base'
     URL = 'https://gitcode.com/openharmony/ability_base'

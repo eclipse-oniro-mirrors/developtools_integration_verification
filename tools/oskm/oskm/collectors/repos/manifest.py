@@ -68,7 +68,8 @@ def parse(manifest_dir, entry='default.xml'):
 
 def _include_path(name, current, manifest_dir):
     """Resolve one <include name>: manifests dir first (repo's rule), then the
-    including file's own directory (materialised .repo/manifest.xml)."""
+    including file's own directory (materialised .repo/manifest.xml).
+    """
     for base in (manifest_dir, current.parent):
         candidate = base / name
         if candidate.is_file():
