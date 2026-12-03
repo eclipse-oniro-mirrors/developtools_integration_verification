@@ -231,6 +231,7 @@ class ManifestTest(unittest.TestCase):
             self.assertEqual(list(projects), ['ability_base'])
 
     def test_broken_manifest_xml_symlink_falls_back_to_default(self):
+        """A dangling manifest.xml symlink must not hide default.xml."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -256,6 +257,7 @@ class ManifestTest(unittest.TestCase):
                 manifest_parser.parse(manifests)
 
     def test_self_including_real_manifest_xml_is_reported(self):
+        """A real manifest.xml including itself is a cycle, not a hang."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             (workspace / '.repo').mkdir()
@@ -265,6 +267,7 @@ class ManifestTest(unittest.TestCase):
                 manifest_parser.parse(workspace / '.repo' / 'manifests')
 
     def test_no_manifest_entry_at_all_raises(self):
+        """Neither entry present: report it instead of returning empty."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             (workspace / '.repo' / 'manifests').mkdir(parents=True)
@@ -358,10 +361,7 @@ class ReposCollectorManifestShapeTest(unittest.TestCase):
     PATH = 'foundation/ability/ability_base'
     URL = 'https://gitcode.com/openharmony/ability_base'
 
-    def _workspace(self):
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        workspace = Path(temporary.name)
+    def _workspace(self, workspace):
         _init_git(workspace, self.PATH)
         subprocess.check_call(['git', 'remote', 'add', 'gitcode', self.URL],
                               cwd=workspace / self.PATH)
@@ -392,31 +392,35 @@ class ReposCollectorManifestShapeTest(unittest.TestCase):
         self.assertIn(str(ctx.manifest_entry), ctx.inputs)
 
     def test_regular_wrapper_file_with_manifests_checkout(self):
-        workspace = self._workspace()
-        _write(workspace / '.repo' / 'manifests' / 'ohos.xml', textwrap.dedent("""\
-            <manifest>
-              <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
-              <default remote="gitcode" revision="master"/>
-              <project name="ability_base" path="foundation/ability/ability_base"/>
-            </manifest>"""))
-        _write(workspace / '.repo' / 'manifest.xml',
-               '<manifest>\n  <include name="ohos.xml"/>\n</manifest>\n')
-        ctx, collector = self._scan(workspace)
-        self._assert_one_repo(ctx)
-        self.assertEqual(ctx.records['repos'][0]['revision'], 'master')
-        self.assertEqual(collector.scope(ctx), '.repo/manifests')
+        """Regular wrapper file plus a manifests/ checkout, no default.xml."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = self._workspace(Path(tmp))
+            _write(workspace / '.repo' / 'manifests' / 'ohos.xml', textwrap.dedent("""\
+                <manifest>
+                  <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
+                  <default remote="gitcode" revision="master"/>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            _write(workspace / '.repo' / 'manifest.xml',
+                   '<manifest>\n  <include name="ohos.xml"/>\n</manifest>\n')
+            ctx, collector = self._scan(workspace)
+            self._assert_one_repo(ctx)
+            self.assertEqual(ctx.records['repos'][0]['revision'], 'master')
+            self.assertEqual(collector.scope(ctx), '.repo/manifests')
 
     def test_inline_manifest_without_manifests_checkout(self):
-        workspace = self._workspace()
-        _write(workspace / '.repo' / 'manifest.xml', textwrap.dedent("""\
-            <manifest>
-              <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
-              <default remote="gitcode" revision="master"/>
-              <project name="ability_base" path="foundation/ability/ability_base"/>
-            </manifest>"""))
-        ctx, collector = self._scan(workspace)
-        self._assert_one_repo(ctx)
-        self.assertEqual(collector.scope(ctx), '.repo/manifest.xml')
+        """A materialised manifest alone, with no manifests/ checkout."""
+        with tempfile.TemporaryDirectory() as tmp:
+            workspace = self._workspace(Path(tmp))
+            _write(workspace / '.repo' / 'manifest.xml', textwrap.dedent("""\
+                <manifest>
+                  <remote fetch="https://gitcode.com/openharmony" name="gitcode"/>
+                  <default remote="gitcode" revision="master"/>
+                  <project name="ability_base" path="foundation/ability/ability_base"/>
+                </manifest>"""))
+            ctx, collector = self._scan(workspace)
+            self._assert_one_repo(ctx)
+            self.assertEqual(collector.scope(ctx), '.repo/manifest.xml')
 
 
 class RepoIndexTest(unittest.TestCase):

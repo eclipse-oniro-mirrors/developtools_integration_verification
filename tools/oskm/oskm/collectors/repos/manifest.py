@@ -54,16 +54,16 @@ def parse(manifest_dir, entry='default.xml'):
             f'no repo manifest: neither {wrapper} nor {manifest_dir / entry} exists')
     missing = None
     for start in candidates:
-        projects, remotes = {}, {}
+        records = ({}, {})
         try:
-            _parse(start, manifest_dir, {}, projects, remotes)
+            _parse(start, manifest_dir, {}, records)
         except FileNotFoundError as exc:
             # A stale entry (its include target was never materialised) must not
             # hide the manifest that is actually there: try the next candidate.
             missing = exc
             continue
-        return projects, remotes
-    raise missing
+        return records
+    raise FileNotFoundError(f'no usable repo manifest under {manifest_dir}') from missing
 
 
 def _include_path(name, current, manifest_dir):
@@ -76,10 +76,12 @@ def _include_path(name, current, manifest_dir):
     raise FileNotFoundError(f'manifest include not found: {name} (from {current})')
 
 
-def _parse(path, manifest_dir, inherited, projects, remotes, ancestors=()):
+def _parse(path, manifest_dir, inherited, records, ancestors=()):
+    """Fill records, a (projects, remotes) pair shared by the whole chain."""
     # A real .repo/manifest.xml can resolve an include of itself (or a cycle
     # further down the chain); report it instead of recursing until the stack
     # blows. Only ancestors count, so a repeated include is still honoured.
+    projects, remotes = records
     resolved = path.resolve()
     if resolved in ancestors:
         raise ValueError(f'manifest include cycle at {path}')
@@ -88,11 +90,12 @@ def _parse(path, manifest_dir, inherited, projects, remotes, ancestors=()):
     for r in root.findall('remote'):
         remotes[r.get('name')] = dict(r.attrib)
     default = root.find('default')
-    default_attrs = dict(default.attrib) if default is not None else {}
-    merged = {**inherited, **default_attrs}
+    merged = dict(inherited)
+    if default is not None:
+        merged.update(default.attrib)
     for inc in root.findall('include'):
         _parse(_include_path(inc.get('name'), path, manifest_dir),
-               manifest_dir, merged, projects, remotes, ancestors)
+               manifest_dir, merged, records, ancestors)
     for p in root.findall('project'):
         attrs = dict(p.attrib)
         attrs.setdefault('remote', merged.get('remote'))
