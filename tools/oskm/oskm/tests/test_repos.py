@@ -32,11 +32,13 @@ from oskm.core.models import ScanRequest
 
 
 def _write(path, content):
+    """Create parent directories and write text in one step."""
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content)
 
 
 def _init_git(workspace, path):
+    """Initialise a one-commit git repo so HEAD and remote reads succeed."""
     repo = workspace / path
     repo.mkdir(parents=True, exist_ok=True)
     subprocess.check_call(['git', 'init', '--quiet'], cwd=repo)
@@ -48,6 +50,7 @@ def _init_git(workspace, path):
 
 
 def _make_manifest(workspace, repos):
+    """Build a default.xml + ohos.xml include chain and project.list."""
     manifests = workspace / '.repo' / 'manifests'
     manifests.mkdir(parents=True, exist_ok=True)
     _write(manifests / 'default.xml', textwrap.dedent('''\
@@ -70,7 +73,9 @@ def _make_manifest(workspace, repos):
 
 
 class ManifestTest(unittest.TestCase):
+    """Manifest entry shapes, include chain and default inheritance."""
     def test_include_chain_and_default_inheritance(self):
+        """Includes inherit remote/revision from the parent <default>."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             _make_manifest(workspace, [
@@ -84,6 +89,7 @@ class ManifestTest(unittest.TestCase):
             self.assertIn('gitcode', remotes)
 
     def test_clone_depth(self):
+        """clone-depth survives parsing as a manifest attribute."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             manifests = workspace / '.repo' / 'manifests'
@@ -276,7 +282,9 @@ class ManifestTest(unittest.TestCase):
 
 
 class GitInfoTest(unittest.TestCase):
+    """Direct reads of .git/HEAD and .git/config."""
     def test_collect_returns_metadata(self):
+        """HEAD commit and remote URL come back from the git dir."""
         with tempfile.TemporaryDirectory() as tmp:
             workspace = Path(tmp)
             _init_git(workspace, 'foundation/ability/ability_base')
@@ -302,12 +310,40 @@ class GitInfoTest(unittest.TestCase):
 
 
 class ReposCollectorTest(unittest.TestCase):
+    """Remote URL normalisation policy per product depth."""
     VPCEP_URL = (
         'https://vpcep-f2878022-9474-4e70-80e2-86fdcbb5ca6d.'
         'cn-north-4.huaweicloud.com/openharmony/ability_base'
     )
 
+    def test_single_level_product_maps_vpcep_remote_to_gitcode(self):
+        """Single-level products map the CI VPCEP URL to public GitCode."""
+        record = self._collect('wukong100')
+        self.assertEqual(
+            record['remote_url'],
+            'https://gitcode.com/openharmony/ability_base')
+        # 只归一化 URL；remote 名称与 commit 是原样采集的事实
+        self.assertEqual(record['remote'], 'gitcode')
+        self.assertIsNotNone(record['head_commit'])
+
+    def test_two_level_product_keeps_vpcep_remote(self):
+        """Two-level internal builds keep the VPCEP URL unchanged."""
+        product = 'generic_generic_arm_64only/general_all_phone_standard'
+        record = self._collect(product)
+        self.assertEqual(record['remote_url'], self.VPCEP_URL)
+
+    def test_non_vpcep_remote_is_passed_through_untouched(self):
+        """URLs that are not VPCEP are never rewritten."""
+        for url in ('https://gitcode.com/openharmony/ability_base.git',
+                    'https://gitlab.example.com/oh/ability_base',
+                    'https://szv-open.codehub.example.invalid/mirror/ability_base',
+                    'https://vpcep-x.cn-north-4.huaweicloud.com/openharmony-aiad/kb'):
+            with self.subTest(url=url):
+                record = self._collect('wukong100', remote_url=url)
+                self.assertEqual(record['remote_url'], url)
+
     def _collect(self, product, remote_url=None):
+        """Scan a one-repo workspace and return its published row."""
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         workspace = Path(temporary.name)
@@ -330,29 +366,6 @@ class ReposCollectorTest(unittest.TestCase):
         collector.collect(ctx)
         return ctx.records['repos'][0]
 
-    def test_single_level_product_maps_vpcep_remote_to_gitcode(self):
-        record = self._collect('wukong100')
-        self.assertEqual(
-            record['remote_url'],
-            'https://gitcode.com/openharmony/ability_base')
-        # 只归一化 URL；remote 名称与 commit 是原样采集的事实
-        self.assertEqual(record['remote'], 'gitcode')
-        self.assertIsNotNone(record['head_commit'])
-
-    def test_two_level_product_keeps_vpcep_remote(self):
-        product = 'generic_generic_arm_64only/general_all_phone_standard'
-        record = self._collect(product)
-        self.assertEqual(record['remote_url'], self.VPCEP_URL)
-
-    def test_non_vpcep_remote_is_passed_through_untouched(self):
-        for url in ('https://gitcode.com/openharmony/ability_base.git',
-                    'https://gitlab.example.com/oh/ability_base',
-                    'https://szv-open.codehub.example.invalid/mirror/ability_base',
-                    'https://vpcep-x.cn-north-4.huaweicloud.com/openharmony-aiad/kb'):
-            with self.subTest(url=url):
-                record = self._collect('wukong100', remote_url=url)
-                self.assertEqual(record['remote_url'], url)
-
 
 class ReposCollectorManifestShapeTest(unittest.TestCase):
     """End-to-end: a regular .repo/manifest.xml must yield repos rows, not a
@@ -360,36 +373,6 @@ class ReposCollectorManifestShapeTest(unittest.TestCase):
 
     PATH = 'foundation/ability/ability_base'
     URL = 'https://gitcode.com/openharmony/ability_base'
-
-    def _workspace(self, workspace):
-        _init_git(workspace, self.PATH)
-        subprocess.check_call(['git', 'remote', 'add', 'gitcode', self.URL],
-                              cwd=workspace / self.PATH)
-        _write(workspace / '.repo' / 'project.list', self.PATH + '\n')
-        return workspace
-
-    def _scan(self, workspace):
-        connection = sqlite3.connect(':memory:')
-        self.addCleanup(connection.close)
-        collector = ReposCollector()
-        ctx = ReposContext(
-            scan_id=1,
-            connection=connection,
-            request=ScanRequest(workspace, 'wukong100'),
-            collector=collector,
-        )
-        collector.collect(ctx)
-        return ctx, collector
-
-    def _assert_one_repo(self, ctx):
-        self.assertTrue(ctx.repo_available)
-        rows = ctx.records['repos']
-        self.assertEqual([r['name'] for r in rows], ['ability_base'])
-        self.assertEqual(rows[0]['path'], self.PATH)
-        self.assertEqual(rows[0]['remote_url'], self.URL)
-        self.assertIsNotNone(rows[0]['head_commit'])
-        self.assertFalse(ctx.degraded(), ctx.issues)
-        self.assertIn(str(ctx.manifest_entry), ctx.inputs)
 
     def test_regular_wrapper_file_with_manifests_checkout(self):
         """Regular wrapper file plus a manifests/ checkout, no default.xml."""
@@ -422,9 +405,44 @@ class ReposCollectorManifestShapeTest(unittest.TestCase):
             self._assert_one_repo(ctx)
             self.assertEqual(collector.scope(ctx), '.repo/manifest.xml')
 
+    def _workspace(self, workspace):
+        """Prepare a one-repo workspace with git metadata and project.list."""
+        _init_git(workspace, self.PATH)
+        subprocess.check_call(['git', 'remote', 'add', 'gitcode', self.URL],
+                              cwd=workspace / self.PATH)
+        _write(workspace / '.repo' / 'project.list', self.PATH + '\n')
+        return workspace
+
+    def _scan(self, workspace):
+        """Run the repos collector over a workspace and return its context."""
+        connection = sqlite3.connect(':memory:')
+        self.addCleanup(connection.close)
+        collector = ReposCollector()
+        ctx = ReposContext(
+            scan_id=1,
+            connection=connection,
+            request=ScanRequest(workspace, 'wukong100'),
+            collector=collector,
+        )
+        collector.collect(ctx)
+        return ctx, collector
+
+    def _assert_one_repo(self, ctx):
+        """Assert exactly one complete, non-degraded repos row."""
+        self.assertTrue(ctx.repo_available)
+        rows = ctx.records['repos']
+        self.assertEqual([r['name'] for r in rows], ['ability_base'])
+        self.assertEqual(rows[0]['path'], self.PATH)
+        self.assertEqual(rows[0]['remote_url'], self.URL)
+        self.assertIsNotNone(rows[0]['head_commit'])
+        self.assertFalse(ctx.degraded(), ctx.issues)
+        self.assertIn(str(ctx.manifest_entry), ctx.inputs)
+
 
 class RepoIndexTest(unittest.TestCase):
+    """label/path longest-prefix matching and locate()."""
     def setUp(self):
+        """Three repos, one of them nested under another repo path."""
         self.repos = [
             {'name': 'vendor_rk3568', 'path': 'vendor/hihope/rk3568'},
             {'name': 'ability_base', 'path': 'foundation/ability/ability_base'},
@@ -432,11 +450,13 @@ class RepoIndexTest(unittest.TestCase):
         ]
 
     def test_match_label_longest_path(self):
+        """A GN label resolves to the repo owning its directory."""
         index = RepoIndex(self.repos)
         r = index.match_label('//foundation/ability/ability_base:base')
         self.assertEqual(r['name'], 'ability_base')
 
     def test_match_label_nested(self):
+        """A nested repo wins over its parent by longest path."""
         # Simulate nested repos: vendor/hihope contains vendor/hihope/rk3568
         nested = self.repos + [{'name': 'vendor_hihope', 'path': 'vendor/hihope'}]
         index = RepoIndex(nested)
@@ -444,37 +464,44 @@ class RepoIndexTest(unittest.TestCase):
         self.assertEqual(r['name'], 'vendor_rk3568')
 
     def test_match_path(self):
+        """An exact repo path matches its own repo."""
         index = RepoIndex(self.repos)
         r = index.match_path('foundation/ability/ability_base')
         self.assertEqual(r['name'], 'ability_base')
 
     def test_match_path_prefix(self):
+        """A subdirectory matches the repo that owns it."""
         index = RepoIndex(self.repos)
         r = index.match_path('foundation/ability/ability_base/sub/dir')
         self.assertEqual(r['name'], 'ability_base')
 
     def test_match_path_nested_longest_wins(self):
+        """The longest matching repo path wins."""
         nested = self.repos + [{'name': 'vendor_hihope', 'path': 'vendor/hihope'}]
         index = RepoIndex(nested)
         r = index.match_path('vendor/hihope/rk3568')
         self.assertEqual(r['name'], 'vendor_rk3568')
 
     def test_locate_by_name(self):
+        """locate() finds a repo by its manifest name."""
         index = RepoIndex(self.repos)
         r = index.locate(name='ace_engine')
         self.assertEqual(r['name'], 'ace_engine')
 
     def test_locate_by_label(self):
+        """locate() finds a repo by GN label."""
         index = RepoIndex(self.repos)
         r = index.locate(label='//foundation/arkui/ace_engine:ace_engine')
         self.assertEqual(r['name'], 'ace_engine')
 
     def test_locate_fallback(self):
+        """locate() falls back to path when the label does not match."""
         index = RepoIndex(self.repos)
         r = index.locate(label='//nonexistent:target', path='foundation/arkui/ace_engine')
         self.assertEqual(r['name'], 'ace_engine')
 
     def test_no_match(self):
+        """Unknown names, labels and paths all return None."""
         index = RepoIndex(self.repos)
         self.assertIsNone(index.match_label('//nonexistent:target'))
         self.assertIsNone(index.match_path('nonexistent/path'))

@@ -58,8 +58,10 @@ def _public_remote_url(remote_url, product):
 
 
 class ReposContext(ScanContext):
+    """Workspace roots for the repos collector."""
 
     def setup(self):
+        """Resolve .repo roots; a materialised manifest.xml alone is enough."""
         self.repo_dir = self.workspace / '.repo'
         self.manifests_dir = self.repo_dir / 'manifests'
         self.manifest_entry = self.repo_dir / 'manifest.xml'
@@ -75,6 +77,7 @@ class ReposContext(ScanContext):
 
 @register
 class ReposCollector(BaseCollector):
+    """Parse the repo manifest and collect per-repo git metadata."""
     NAME = 'repos'
     DESCRIPTION = 'Parse repo manifest and collect git metadata per repository'
     DEPENDS_ON = ()
@@ -86,6 +89,7 @@ class ReposCollector(BaseCollector):
     ROLE = 'repo'
 
     def collect(self, ctx):
+        """Emit one repos row per manifest project, with git metadata attached."""
         if not ctx.repo_available:
             return  # not a repo workspace; produce zero rows, stay complete
         projects, remotes = manifest_parser.parse(ctx.manifests_dir)
@@ -127,10 +131,12 @@ class ReposCollector(BaseCollector):
             ctx.emit('repos', row)
 
     def scope(self, ctx):
+        """Name the manifest source that was actually read."""
         return ('.repo/manifests' if ctx.manifests_dir.is_dir()
                 else '.repo/manifest.xml')
 
     @classmethod
     def export_record(cls, row, connection, scan_id):
+        """Publish the manifest declaration plus the collected columns."""
         from ...core.export import record_from_row
         return record_from_row(row, cls.TABLES[0])
