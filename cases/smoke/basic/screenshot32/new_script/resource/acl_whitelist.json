@@ -76,8 +76,8 @@
       "ohos.permission.NOTIFICATION_CONTROLLER",
       "ohos.permission.NOTIFICATION_AGENT_CONTROLLER",
       "ohos.permission.ACCESS_SCREEN_LOCK_INNER",
-      "ohos.permission.kernel.ALLOW_APP_CODE_DECRYPT"
-
+      "ohos.permission.kernel.ALLOW_APP_CODE_DECRYPT",
+      "ohos.permission.STORAGE_MANAGER_CRYPT"
     ]
   },
   {
