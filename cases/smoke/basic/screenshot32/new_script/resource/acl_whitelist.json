@@ -476,5 +476,11 @@
     "acls": [
       "ohos.permission.kernel.ALLOW_APP_CODE_DECRYPT"
     ]
+  },
+  {
+    "processName": "ui_service",
+    "acls": [
+      "ohos.permission.CAPTURE_SCREEN"
+    ]
   }
 ]
