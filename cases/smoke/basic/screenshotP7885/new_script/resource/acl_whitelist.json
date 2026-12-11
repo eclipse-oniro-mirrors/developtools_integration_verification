@@ -484,6 +484,12 @@
     ]
   },
   {
+    "processName": "ui_service",
+    "acls": [
+      "ohos.permission.CAPTURE_SCREEN"
+    ]
+  },
+  {
     "processName": "assessment_configuration_service",
     "acls": [
       "ohos.permission.GET_BUNDLE_INFO_PRIVILEGED",
