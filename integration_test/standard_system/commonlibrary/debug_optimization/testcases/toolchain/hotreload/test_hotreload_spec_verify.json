@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hotreload_spec_verify - 维度「官网规格」：官网规格（热重载侧）：函数体、局部类型、全局变量",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hotreload_spec_verify.py"
+        ]
+    }
+}

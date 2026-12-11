@@ -1,0 +1,15 @@
+{
+  "app": {
+    "bundleName": "com.example.debugtest",
+    "patchVersionCode": 2000007,
+    "versionCode": 1000001,
+    "versionName": "1.0.0",
+    "patchVersionName": "2000007"
+  },
+  "module": {
+    "name": "entry",
+    "type": "hotreload",
+    "deviceTypes": ["phone","tablet"],
+    "originalModuleHash": ""
+  }
+}

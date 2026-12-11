@@ -1,0 +1,20 @@
+{
+    "string": [
+        {
+            "name": "module_desc",
+            "value": "HotreloadTestDemo module"
+        },
+        {
+            "name": "EntryAbility_desc",
+            "value": "HotreloadTestDemo entry"
+        },
+        {
+            "name": "EntryAbility_label",
+            "value": "HotreloadTestDemo"
+        },
+        {
+            "name": "app_name",
+            "value": "HotreloadTestDemo"
+        }
+    ]
+}

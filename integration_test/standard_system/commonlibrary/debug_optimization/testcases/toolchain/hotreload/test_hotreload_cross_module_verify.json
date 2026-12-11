@@ -1,0 +1,15 @@
+{
+    "description": "Config for test_hotreload_cross_module_verify - 维度「跨模块与 import」当前不具备前置条件（E03/E04/E09/E10 未覆盖，只验证主补丁 A01 生效 + 进程未重启）：HAR/HSP 同时热重载、动态 import、增删 import（当前工程不具备前置条件，未覆盖）",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/hotreload/test_hotreload_cross_module_verify.py"
+        ]
+    }
+}
