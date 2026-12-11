@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module F: \u5f02\u5e38\u4e0e\u6682\u505c",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/test_exception_verify.py"
+        ]
+    }
+}

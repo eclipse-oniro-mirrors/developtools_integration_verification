@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module G: \u5f02\u6b65\u8c03\u7528\u6808",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/test_async_stack_verify.py"
+        ]
+    }
+}

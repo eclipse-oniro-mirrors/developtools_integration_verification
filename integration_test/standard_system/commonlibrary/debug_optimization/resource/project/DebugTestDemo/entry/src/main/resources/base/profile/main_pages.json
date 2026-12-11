@@ -1,0 +1,20 @@
+{
+    "src": [
+        "pages/Index",
+        "pages/SessionPage",
+        "pages/BreakpointPage",
+        "pages/StepPage",
+        "pages/DropFramePage",
+        "pages/EvaluatePage",
+        "pages/ExceptionPage",
+        "pages/AsyncPage",
+        "pages/WorkerPage",
+        "pages/SendablePage",
+        "pages/CrossModulePage",
+        "pages/ScriptPage",
+        "pages/WebSocketPage",
+        "pages/CrossInteractPage",
+        "pages/StabilityPage",
+        "pages/SpecPage"
+    ]
+}

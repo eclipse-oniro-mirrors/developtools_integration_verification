@@ -1,0 +1,5 @@
+{
+    "description": "Config for test_debugger_flow_verify - breakpoint debug flow verification",
+    "environment": [{"type": "device", "label": "phone"}],
+    "driver": {"type": "DeviceTest", "py_file": ["toolchain/debug/test_debugger_flow_verify.py"]}
+}

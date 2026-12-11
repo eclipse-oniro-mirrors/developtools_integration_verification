@@ -1,0 +1,15 @@
+{
+    "description": "docs/03 条件断点：A01-A08、B01-B05",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/test_conditional_breakpoint_verify.py"
+        ]
+    }
+}

@@ -1,0 +1,15 @@
+{
+    "description": "docs/11 module C: \u5355\u6b65\u6267\u884c",
+    "environment": [
+        {
+            "type": "device",
+            "label": "phone"
+        }
+    ],
+    "driver": {
+        "type": "DeviceTest",
+        "py_file": [
+            "toolchain/debug/test_step_into_verify.py"
+        ]
+    }
+}
