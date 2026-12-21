@@ -1,0 +1,15 @@
+# design-docs 试点声明模板（oh-cicd issue #3 §3.5 迁移路径）
+#
+# 用法: 复制到 design-docs 仓 .gitcode/ci/prcheck.yaml（oh-cicd 合入 dispatcher 后生效）。
+# 迁移路径: mode: warn 灰度上线 → 观察误报 → 改 mode: strict 转强制。
+# 安全前提: .gitcode/ 变更受 CODEOWNERS（@OpenHarmony_CMO）强制审批。
+#
+# 前置: design-docs 的 .gitcode/scripts/validate.py 已就绪
+#       （OpenHarmonyAI/design-docs#2209，退出码 0/1/2 已对齐本框架约定）。
+version: 1
+checks:
+  - id: gate-config                          # 检查标识（≈ job id）
+    paths: [".gitcode/**"]                   # 触发范围（≈ on.pull_request.paths）
+    command: python3 .gitcode/scripts/validate.py ${CHANGED_PATHS}
+    timeout: 120                             # 秒（≈ job timeout，只能调小）
+    mode: warn                               # warn=只报告不拦截 / strict=退出码生效

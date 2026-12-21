@@ -1,0 +1,167 @@
+{
+  "schema_version": "1.0",
+  "event": "gate_run",
+  "run_id": "example-gate-run-20261216",
+  "started_at": "2026-12-16 01:59:54",
+  "finished_at": "2026-12-16 01:59:56",
+  "duration_ms": 2032,
+  "entry_exit_code": 0,
+  "comment_post_failed": false,
+  "tool": {
+    "name": "oh-cicd-prcheck",
+    "repo": "OpenHarmonyAI/oh-cicd",
+    "commit": "97cf18a2032c096ae239a67f23269a4d97e46bb0"
+  },
+  "ci": {
+    "system": "jenkins",
+    "job": "OpenHarmonyAI/oh-gate",
+    "build_number": "128",
+    "node": "build-01",
+    "trigger": "ci",
+    "build_url": "https://ci.openharmonyhub.cn/job/OpenHarmonyAI%2Foh-gate/128/"
+  },
+  "conclusion": "passed",
+  "counts": {
+    "total": 4,
+    "executed": 2,
+    "passed": 2,
+    "warned": 0,
+    "failed": 0,
+    "broken": 0,
+    "skipped": 2
+  },
+  "inputs": {
+    "pr_list_raw": "https://gitcode.com/OpenHarmonyAI/design-docs/pull/2659",
+    "pr_file_paths_raw": "{\"design-docs\": [\".gitcode/scripts/validate.py\"]}",
+    "change_info_repos": [
+      "design-docs"
+    ],
+    "workspace_root": "/tmp/opencode"
+  },
+  "config": {
+    "timeout_default_s": 300,
+    "timeout_overrides": {},
+    "pr_comment_enabled": true,
+    "w3_check_enabled": true,
+    "w3_bare_digits_enabled": true,
+    "stats_upload_enabled": true,
+    "stats_repo_whitelist": [
+      "OpenHarmonyAI/design-docs"
+    ],
+    "gitcode_api_base": "https://api.gitcode.com/api/v5",
+    "gitcode_verify_ssl": true
+  },
+  "prs": [
+    {
+      "pr": {
+        "url": "https://gitcode.com/OpenHarmonyAI/design-docs/pull/2659",
+        "owner": "OpenHarmonyAI",
+        "repo": "design-docs",
+        "pr_id": "2659"
+      },
+      "conclusion": "passed",
+      "comment": {
+        "posted": true,
+        "note_id": "9876543",
+        "error": ""
+      },
+      "detail": {
+        "comment_body": "## prcheck 检查报告\n\n（已回传 PR 评论的 markdown 原文，此处示意）"
+      },
+      "checks": [
+        {
+          "check_name": "账号信息检查",
+          "check_type": "central",
+          "script": "account_info_check.py",
+          "hit_kind": "account",
+          "status": "passed",
+          "executed": true,
+          "warning": false,
+          "rc": 0,
+          "hits": 0,
+          "files_checked": 0,
+          "checked_at": "2026-12-16 01:59:56",
+          "error_kind": null,
+          "hit_details": [],
+          "violations": [],
+          "raw_output": "",
+          "note": "状态 merged 非开放，跳过检查",
+          "result": "PR 状态 merged 非开放，跳过检查",
+          "duration_ms": 0
+        },
+        {
+          "check_name": "design-docs:gate-config",
+          "check_type": "repo_declared",
+          "repo_key": "design-docs",
+          "check_id": "gate-config",
+          "mode": "warn",
+          "decl_source": ".gitcode/ci/prcheck.yaml",
+          "status": "passed",
+          "executed": true,
+          "warning": false,
+          "rc": 0,
+          "hits": null,
+          "files_checked": null,
+          "checked_at": "2026-12-16 01:59:56",
+          "error_kind": null,
+          "hit_details": [],
+          "violations": [],
+          "violations_total": 0,
+          "raw_output": "[WARN] gate_config: 未设置 GITCODE_TOKEN，成员资格校验跳过\n[WARN] gate_config: 基线差分完成，存量 46 项违规豁免（仅报告本 PR 新引入问题）\n[PASS] 定向校验 1 个路径（范围：gate_config），2 项提示\n",
+          "raw_output_truncated": false,
+          "note": "",
+          "result": "通过",
+          "duration_ms": 892
+        },
+        {
+          "check_name": "design-docs:arkui-sdd",
+          "check_type": "repo_declared",
+          "repo_key": "design-docs",
+          "check_id": "arkui-sdd",
+          "mode": "strict",
+          "decl_source": ".gitcode/ci/prcheck.yaml",
+          "status": "skipped",
+          "executed": null,
+          "warning": false,
+          "rc": null,
+          "hits": null,
+          "files_checked": null,
+          "checked_at": "2026-12-16 01:59:56",
+          "error_kind": null,
+          "hit_details": [],
+          "violations": [],
+          "violations_total": 0,
+          "raw_output": "",
+          "raw_output_truncated": false,
+          "note": "",
+          "result": "跳过(paths未命中)",
+          "duration_ms": 0
+        },
+        {
+          "check_name": "design-docs:codespec-archive",
+          "check_type": "repo_declared",
+          "repo_key": "design-docs",
+          "check_id": "codespec-archive",
+          "mode": "strict",
+          "decl_source": ".gitcode/ci/prcheck.yaml",
+          "status": "skipped",
+          "executed": null,
+          "warning": false,
+          "rc": null,
+          "hits": null,
+          "files_checked": null,
+          "checked_at": "2026-12-16 01:59:56",
+          "error_kind": null,
+          "hit_details": [],
+          "violations": [],
+          "violations_total": 0,
+          "raw_output": "",
+          "raw_output_truncated": false,
+          "note": "",
+          "result": "跳过(paths未命中)",
+          "duration_ms": 0
+        }
+      ]
+    }
+  ]
+}
