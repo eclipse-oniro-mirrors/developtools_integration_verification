@@ -159,11 +159,11 @@ def build_command(shell_script, shell_args, runtime_config_rel):
     if old_config:
         command = [new_config_arg if c == old_config else c for c in command]
     else:
-        command.append(new_config_arg)
+        command.extend(["--gn-args", new_config_arg])
 
     has_precise_flag = any(c == "ohos_module_precise_build=true" for c in command)
     if not has_precise_flag:
-        command.append("ohos_module_precise_build=true")
+        command.extend(["--gn-args", "ohos_module_precise_build=true"])
 
     command.extend(["--build-target", "precise_module_build"])
     return command
